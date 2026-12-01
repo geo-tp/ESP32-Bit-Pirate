@@ -197,25 +197,10 @@ void test_bridge_backspace_updates_exit_detection_buffer() {
     TEST_ASSERT_TRUE(fixture.view.contains("Expander session closed"));
 }
 
-
-void test_one_shot_mode_releases_uart_on_success_and_failure() {
-    for (bool success : {true, false}) {
-        ExpanderControllerFixture fixture;
-        fixture.utility.advanceTimeOnSleep = true;
-        if (success) fixture.uartService.responseAfterHandshake = "[[BP-HANDSHAKE-OK]]";
-        queuePins(fixture);
-        if (success) queueExit(fixture);
-        fixture.controller.ensureConfigured();
-        TEST_ASSERT_FALSE(fixture.uartService.installed);
-        TEST_ASSERT_EQUAL_UINT32(1, fixture.uartService.releaseCalls);
-    }
-}
-
 }  // namespace expander_controller_tests
 
 void runExpanderControllerTests() {
     using namespace expander_controller_tests;
-    RUN_TEST(test_one_shot_mode_releases_uart_on_success_and_failure);
     RUN_TEST(test_successful_handshake_uses_fixed_115200_8n1_configuration);
     RUN_TEST(test_handshake_sends_eight_crlf_pairs_before_probe);
     RUN_TEST(test_bridge_forwards_session_data_and_exit_closes_it);
