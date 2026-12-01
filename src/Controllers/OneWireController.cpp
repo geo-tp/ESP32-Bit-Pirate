@@ -1,4 +1,8 @@
 #include "OneWireController.h"
+
+void OneWireController::ensureReleased() {
+    oneWireService.close();
+}
 #include <cstring>
 #include <cstdio>
 
@@ -122,18 +126,24 @@ void OneWireController::handleXfer(const TerminalCommand& command) {
         terminalView.println("Usage: xfer <read_count> [0xB1 ... 0xBn]");
         return;
     }
-    if (!argTransformer.isValidNumber(args[0])) {
-        terminalView.println("Error: Invalid read count. Use decimal or 0x-prefixed hex.");
+    uint32_t readCount = 0;
+    if (!argTransformer.parseUnsigned(args[0], readCount, 0, 255)) {
+        terminalView.println("Error: Invalid read count. Use decimal or 0x-prefixed hex in 0..255.");
         return;
     }
-    uint8_t readCount = (uint8_t)argTransformer.parseHexOrDec(args[0]);
+    if (args.size() > 257) {
+        terminalView.println("Error: At most 256 write bytes are allowed.");
+        return;
+    }
     std::vector<uint8_t> writeBytes;
+    writeBytes.reserve(args.size() - 1);
     for (size_t i = 1; i < args.size(); i++) {
-        if (!argTransformer.isValidNumber(args[i])) {
-            terminalView.println("Error: Invalid byte. Use decimal or 0x-prefixed hex.");
+        uint32_t value = 0;
+        if (!argTransformer.parseUnsigned(args[i], value, 0, 255)) {
+            terminalView.println("Error: Invalid byte. Use decimal or 0x-prefixed hex in 0..255.");
             return;
         }
-        writeBytes.push_back((uint8_t)argTransformer.parseHexOrDec(args[i]));
+        writeBytes.push_back(static_cast<uint8_t>(value));
     }
     if (!oneWireService.reset()) {
         terminalView.println("1WIRE XFER: no device");
@@ -147,7 +157,8 @@ void OneWireController::handleXfer(const TerminalCommand& command) {
         return;
     }
     std::string out = "1WIRE XFER:";
-    for (uint8_t i = 0; i < readCount; i++) {
+    out.reserve(out.size() + readCount * 3);
+    for (uint32_t i = 0; i < readCount; i++) {
         char buf[4];
         snprintf(buf, sizeof(buf), " %02X", oneWireService.read());
         out += buf;
@@ -418,6 +429,7 @@ void OneWireController::handleConfig() {
     uint8_t pin = userInputManager.readValidatedPinNumber("Data GPIO", state.getOneWirePin(), forbidden);
     state.setOneWirePin(pin);
     oneWireService.configure(pin);
+    configured = true;
 
     terminalView.println("OneWire configured.");
     terminalView.println("");

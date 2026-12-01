@@ -20,4 +20,5 @@ public:
     virtual std::string executeByteCode(const std::vector<ByteCode>& bytecodes) = 0;
     virtual void flush() = 0;
     virtual void end() = 0;
+    virtual bool isInstalled() const = 0;
 };

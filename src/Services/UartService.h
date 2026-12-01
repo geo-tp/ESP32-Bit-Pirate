@@ -96,6 +96,8 @@ private:
     };
 
     static constexpr size_t kBaudRatesCount = sizeof(kBaudRates) / sizeof(kBaudRates[0]);
-    HardwareSerial* _serial;
+    HardwareSerial* _serial = nullptr;
+    uint8_t rxPin = 0;
+    uint8_t txPin = 0;
     bool installed = false;
 };

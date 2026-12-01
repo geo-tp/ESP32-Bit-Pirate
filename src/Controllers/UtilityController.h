@@ -52,7 +52,7 @@ public:
     // Logic Analyzer on device screen
     void handleLogicAnalyzer(const TerminalCommand& cmd);
 
-    // Bounded non-interactive logic capture (hex levels) for the MCP driver
+    // Bounded non-interactive logic capture (hex levels)
     void handleLogicCap(const TerminalCommand& cmd);
 
     // Analogic plotter on device screen
@@ -62,6 +62,8 @@ public:
     void handleProfile();
 
 private:
+    bool validateCapturePin(uint8_t pin, const char* command);
+
     // Display help for utility commands
     void handleHelp();
 

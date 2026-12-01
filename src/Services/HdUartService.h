@@ -25,9 +25,11 @@ public:
     void flush() override;
     uart_config_t buildUartConfig(unsigned long baud, uint8_t bits, char parity, uint8_t stop);
     void end() override;
+    bool isInstalled() const override;
 
 private:
-    uint8_t ioPin;
+    uint8_t ioPin = 0;
+    bool installed = false;
     unsigned long baudRate;
     uint32_t serialConfig;
     bool isInverted;

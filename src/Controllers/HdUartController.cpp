@@ -1,5 +1,9 @@
 #include "HdUartController.h"
 
+void HdUartController::ensureReleased() {
+    hdUartService.end();
+}
+
 /*
 Constructor
 */
@@ -23,6 +27,10 @@ void HdUartController::handleCommand(const TerminalCommand& cmd) {
 Entry point for HDUART instructions
 */
 void HdUartController::handleInstruction(const std::vector<ByteCode>& bytecodes) {
+    if (!hdUartService.isInstalled()) {
+        terminalView.println("Error: HDUART is not initialized.");
+        return;
+    }
     auto result = hdUartService.executeByteCode(bytecodes);
     terminalView.println("");
     terminalView.print("HDUART Read: ");
@@ -34,6 +42,10 @@ void HdUartController::handleInstruction(const std::vector<ByteCode>& bytecodes)
 Bridge mode read/write
 */
 void HdUartController::handleBridge() {
+    if (!hdUartService.isInstalled()) {
+        terminalView.println("Error: HDUART is not initialized.");
+        return;
+    }
     terminalView.println("HDUART Bridge: In progress... Press [ANY ESP32 BUTTON] to stop.");
 
     std::string echoBuffer;
@@ -94,6 +106,11 @@ void HdUartController::handleConfig() {
 
     hdUartService.configure(baud, dataBits, parity, stopBits, pin, inverted);
 
+    configured = true; // Retain settings for a subsequent retry.
+    if (!hdUartService.isInstalled()) {
+        terminalView.println("Error: HDUART initialization failed.");
+        return;
+    }
     terminalView.println("HDUART configuration applied.\n");
 }
 
@@ -133,4 +150,7 @@ void HdUartController::ensureConfigured() {
     char parity = !parityStr.empty() ? parityStr[0] : 'N';
 
     hdUartService.configure(baud, dataBits, parity, stopBits, rx, inverted);
+    if (!hdUartService.isInstalled()) {
+        terminalView.println("Error: HDUART initialization failed.");
+    }
 }

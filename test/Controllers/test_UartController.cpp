@@ -495,10 +495,147 @@ void test_unknown_command_displays_uart_help() {
     TEST_ASSERT_TRUE(fixture.view.contains("Full-duplex mode"));
 }
 
+
+void test_uread_rejects_invalid_arguments_without_hardware_changes() {
+    for (const char* value : {"0", "-1", "65536", "4294967296", "bad", "1.5", "0x10000"}) {
+        UartControllerFixture fixture;
+        fixture.controller.handleCommand(TerminalCommand("uread", value));
+        fixture.controller.handleCommand(TerminalCommand("uread", "8", value));
+        TEST_ASSERT_TRUE(fixture.uartService.configurations.empty());
+        TEST_ASSERT_TRUE(fixture.view.contains("Error:"));
+    }
+    UartControllerFixture fixture;
+    fixture.controller.handleCommand(TerminalCommand("uread", "4097", "10"));
+    fixture.controller.handleCommand(TerminalCommand("uread", "8", "1001"));
+    fixture.controller.handleCommand(TerminalCommand("uread", "8", "10 extra"));
+    TEST_ASSERT_TRUE(fixture.uartService.configurations.empty());
+}
+
+void test_successive_uread_keeps_rx_and_configuration() {
+    UartControllerFixture fixture;
+    queueDefaultConfiguration(fixture);
+    fixture.controller.ensureConfigured();
+    fixture.uartService.queueRx("ABCD");
+    fixture.utility.advanceTimeOnSleep = true;
+    fixture.controller.handleCommand(TerminalCommand("uread", "2", "10"));
+    fixture.controller.handleCommand(TerminalCommand("uread", "2", "10"));
+    TEST_ASSERT_TRUE(fixture.view.contains("UART READ: 4142"));
+    TEST_ASSERT_TRUE(fixture.view.contains("UART READ: 4344"));
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.uartService.configurations.size());
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.uartService.endCalls);
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.uartService.flushCalls);
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.uartService.clearCalls);
+}
+
+void test_uart_release_and_external_end_invalidate_cached_hardware() {
+    UartControllerFixture fixture;
+    queueDefaultConfiguration(fixture);
+    fixture.controller.ensureConfigured();
+    for (int i = 0; i < 3; ++i) {
+        fixture.controller.ensureReleased();
+        fixture.controller.ensureReleased();
+        TEST_ASSERT_FALSE(fixture.uartService.installed);
+        fixture.controller.ensureConfigured();
+        TEST_ASSERT_TRUE(fixture.uartService.installed);
+        fixture.controller.ensureConfigured();
+    }
+    TEST_ASSERT_EQUAL_UINT32(4, fixture.uartService.configurations.size());
+    fixture.uartService.end();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(5, fixture.uartService.configurations.size());
+    TEST_ASSERT_EQUAL_UINT32(9600, GlobalState::getInstance().getUartBaudRate());
+}
+
+void test_uart_cache_tracks_pins_framing_inversion_and_swap() {
+    UartControllerFixture fixture;
+    queueDefaultConfiguration(fixture);
+    fixture.controller.ensureConfigured();
+    auto& state = GlobalState::getInstance();
+    state.setUartRxPin(6); fixture.controller.ensureConfigured();
+    state.setUartTxPin(7); fixture.controller.ensureConfigured();
+    state.setUartConfig(0x1234); fixture.controller.ensureConfigured();
+    state.setUartInverted(true); fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(5, fixture.uartService.configurations.size());
+    fixture.controller.handleCommand(TerminalCommand("swap"));
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(6, fixture.uartService.configurations.size());
+    const auto& config = fixture.uartService.configurations.back();
+    TEST_ASSERT_EQUAL_UINT8(7, config.rx);
+    TEST_ASSERT_EQUAL_UINT8(6, config.tx);
+    TEST_ASSERT_EQUAL_HEX32(0x1234, config.config);
+    TEST_ASSERT_TRUE(config.inverted);
+}
+
+void test_sniff_restores_an_already_cached_uart() {
+    UartControllerFixture fixture;
+    queueDefaultConfiguration(fixture);
+    fixture.controller.ensureConfigured();
+    fixture.controller.handleCommand(TerminalCommand("sniff", "raw"));
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.configurations.size());
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.configurations.size());
+}
+
+void test_uread_failed_initialization_does_not_read_or_wait_and_retries() {
+    UartControllerFixture fixture;
+    fixture.uartService.configureSucceeds = false;
+    fixture.uartService.queueRx("AB");
+    fixture.utility.advanceTimeOnSleep = true;
+    fixture.controller.handleCommand(TerminalCommand("uread", "2", "10"));
+    TEST_ASSERT_TRUE(fixture.view.contains("Error: UART initialization failed."));
+    TEST_ASSERT_FALSE(fixture.view.contains("UART READ:"));
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.utility.sleepMsCalls);
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.rxData.size());
+    TEST_ASSERT_FALSE(fixture.uartService.installed);
+    fixture.uartService.configureSucceeds = true;
+    fixture.view.output.clear();
+    fixture.controller.handleCommand(TerminalCommand("uread", "2", "10"));
+    TEST_ASSERT_TRUE(fixture.view.contains("UART READ: 4142"));
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.configurations.size());
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.configurations.size());
+}
+
+void test_failed_interactive_configuration_preserves_settings_for_retry() {
+    UartControllerFixture fixture;
+    queueCustomConfiguration(fixture);
+    fixture.uartService.configureSucceeds = false;
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_TRUE(fixture.view.contains("Error: UART initialization failed."));
+    TEST_ASSERT_FALSE(fixture.view.contains("UART configured."));
+    fixture.uartService.configureSucceeds = true;
+    fixture.view.output.clear();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_FALSE(fixture.view.contains("UART Configuration:"));
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.configurations.size());
+    TEST_ASSERT_EQUAL_UINT32(19200, fixture.uartService.configurations.back().baud);
+    TEST_ASSERT_TRUE(fixture.uartService.installed);
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.uartService.configurations.size());
+}
+
+void test_uread_timeout_across_clock_wrap() {
+    UartControllerFixture fixture;
+    fixture.utility.currentNowMs = UINT32_MAX - 3;
+    fixture.utility.advanceTimeOnSleep = true;
+    fixture.controller.handleCommand(TerminalCommand("uread", "4096", "10"));
+    TEST_ASSERT_EQUAL_UINT32(6, fixture.utility.currentNowMs);
+    TEST_ASSERT_TRUE(fixture.view.contains("UART READ: none"));
+}
+
 }  // namespace uart_controller_tests
 
 void runUartControllerTests() {
     using namespace uart_controller_tests;
+    RUN_TEST(test_uread_rejects_invalid_arguments_without_hardware_changes);
+    RUN_TEST(test_successive_uread_keeps_rx_and_configuration);
+    RUN_TEST(test_uart_release_and_external_end_invalidate_cached_hardware);
+    RUN_TEST(test_uart_cache_tracks_pins_framing_inversion_and_swap);
+    RUN_TEST(test_sniff_restores_an_already_cached_uart);
+    RUN_TEST(test_uread_timeout_across_clock_wrap);
+    RUN_TEST(test_uread_failed_initialization_does_not_read_or_wait_and_retries);
+    RUN_TEST(test_failed_interactive_configuration_preserves_settings_for_retry);
+
     RUN_TEST(test_config_applies_selected_serial_parameters);
     RUN_TEST(test_ensure_configured_configures_once_and_skips_redundant_reinit);
     RUN_TEST(test_ensure_configured_reapplies_when_saved_state_changes);

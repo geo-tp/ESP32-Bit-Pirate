@@ -228,16 +228,20 @@ void I2cController::handleFrequency() {
 }
 
 /*
-FrequencyMs (bounded non-interactive SCL frequency measurement for the MCP driver)
+FrequencyMs (bounded non-interactive SCL frequency measurement)
 */
 void I2cController::handleFrequencyMs(const TerminalCommand& cmd) {
-    if (cmd.getSubcommand().empty() || !argTransformer.isValidNumber(cmd.getSubcommand())) {
+    uint32_t durationMs = 0;
+    if (!cmd.getArgs().empty() ||
+        !argTransformer.parseUnsigned(cmd.getSubcommand(), durationMs, 1, 10000)) {
         terminalView.println("Usage: freqms <duration_ms>");
+        terminalView.println("Error: duration_ms must be 1..10000.");
         return;
     }
-
-    const uint32_t durationMs =
-        std::min<uint32_t>(argTransformer.toUint32(cmd.getSubcommand()), 10000UL);
+    if (state.isPinProtected(state.getI2cSclPin()) || state.isPinProtected(state.getI2cSdaPin())) {
+        terminalView.println("Freq error: GPIO is protected or reserved.");
+        return;
+    }
 
     terminalView.println("I2C Freq: Measuring SCL for " + std::to_string(durationMs) + " ms...");
 
@@ -450,6 +454,7 @@ void I2cController::handleConfig() {
     state.setI2cFrequency(freq);
 
     i2cService.configure(sda, scl, freq);
+    hasConfiguration = true;
 
     terminalView.println("I2C configured.\n");
 }
@@ -1478,9 +1483,8 @@ bool I2cController::tryParseAddress(const std::string& value, uint8_t& address) 
 Config
 */
 void I2cController::ensureConfigured() {
-    if (!configured) {
+    if (!hasConfiguration) {
         handleConfig();
-        configured = true;
         // Sniffer resources stay unallocated until the first sniff command.
         return;
     }
@@ -1502,5 +1506,5 @@ void I2cController::ensureReleased() {
     i2cSnifferService.release();
     std::string().swap(sniffLine); // release CLI text capacity on mode exit
     i2cService.end();
-    configured = false;
+    // Keep the user settings in GlobalState for the next mode entry.
 }

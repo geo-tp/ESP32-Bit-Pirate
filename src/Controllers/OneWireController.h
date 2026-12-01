@@ -39,6 +39,7 @@ public:
 
     // Ensure initialized/configured
     void ensureConfigured();
+    void ensureReleased();
 
 private:
     ITerminalView& terminalView;

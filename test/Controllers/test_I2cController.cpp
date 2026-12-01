@@ -557,20 +557,48 @@ void test_frequency_failure_and_enter_cancellation_restore_bus() {
     }
 }
 
-void test_release_frees_sniffer_and_forces_next_configuration_prompt() {
+void test_release_frees_sniffer_and_reapplies_saved_configuration() {
     I2cControllerFixture fixture;
-    fixture.configureOnce();
-    fixture.controller.ensureReleased();
     fixture.input.queueLine("4");
     fixture.input.queueLine("5");
     fixture.input.queueLine("400000");
-
     fixture.controller.ensureConfigured();
-
+    fixture.controller.ensureReleased();
     TEST_ASSERT_EQUAL_UINT32(1, fakeI2cSnifferReleaseCalls);
     TEST_ASSERT_EQUAL_UINT32(1, fixture.i2cService.endCalls);
+    fixture.view.output.clear();
+    fixture.input.queueLine("6"); // Must not be consumed by a new questionnaire.
+    fixture.controller.ensureConfigured();
+
     TEST_ASSERT_EQUAL_UINT32(2, fixture.i2cService.configurations.size());
     TEST_ASSERT_EQUAL_UINT8(4, fixture.i2cService.configurations[1].sda);
+    TEST_ASSERT_EQUAL_UINT8(5, fixture.i2cService.configurations[1].scl);
+    TEST_ASSERT_EQUAL_UINT32(400000, fixture.i2cService.configurations[1].frequency);
+    TEST_ASSERT_FALSE(fixture.view.contains("I2C Configuration:"));
+    TEST_ASSERT_FALSE(fixture.input.blockingChars.empty());
+}
+
+void test_explicit_config_is_retained_across_mode_exit() {
+    I2cControllerFixture fixture;
+    fixture.input.queueLine("4");
+    fixture.input.queueLine("5");
+    fixture.input.queueLine("400000");
+    fixture.controller.handleCommand(TerminalCommand("config"));
+    fixture.controller.ensureReleased();
+    fixture.view.output.clear();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_FALSE(fixture.view.contains("I2C Configuration:"));
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.i2cService.configurations.size());
+    fixture.input.queueLine("6");
+    fixture.input.queueLine("7");
+    fixture.input.queueLine("100000");
+    fixture.controller.handleCommand(TerminalCommand("config"));
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureConfigured();
+    const auto& config = fixture.i2cService.configurations.back();
+    TEST_ASSERT_EQUAL_UINT8(6, config.sda);
+    TEST_ASSERT_EQUAL_UINT8(7, config.scl);
+    TEST_ASSERT_EQUAL_UINT32(100000, config.frequency);
 }
 
 void test_identify_uses_known_address_database() {
@@ -591,10 +619,36 @@ void test_unknown_command_displays_i2c_help() {
     TEST_ASSERT_TRUE(fixture.view.contains("Find devices"));
 }
 
+
+void test_freqms_rejects_zero_overflow_and_extra_arguments() {
+    for (const char* duration : {"0", "-1", "10001", "4294967296", "0x100000000", "1.5"}) {
+        I2cControllerFixture fixture;
+        fixture.controller.handleCommand(TerminalCommand("freqms", duration));
+        TEST_ASSERT_EQUAL_UINT32(0, fixture.snifferService.frequencyCalls);
+        TEST_ASSERT_EQUAL_UINT32(0, fixture.i2cService.endCalls);
+    }
+    I2cControllerFixture fixture;
+    fixture.controller.handleCommand(TerminalCommand("freqms", "10", "extra"));
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.snifferService.frequencyCalls);
+}
+
+void test_freqms_failure_restores_bus_without_prompting() {
+    I2cControllerFixture fixture;
+    fixture.snifferService.frequencySuccess = false;
+    fixture.controller.handleCommand(TerminalCommand("freqms", "0x10"));
+    TEST_ASSERT_EQUAL_UINT32(16, fixture.snifferService.frequencyTimeoutMs);
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.i2cService.configurations.size());
+    TEST_ASSERT_TRUE(fixture.view.contains("Freq error:"));
+    TEST_ASSERT_FALSE(fixture.view.contains("Save frequency"));
+}
+
 }  // namespace i2c_controller_tests
 
 void runI2cControllerTests() {
     using namespace i2c_controller_tests;
+    RUN_TEST(test_freqms_rejects_zero_overflow_and_extra_arguments);
+    RUN_TEST(test_freqms_failure_restores_bus_without_prompting);
+
     RUN_TEST(test_instruction_delegates_bytecodes_and_displays_non_empty_result);
     RUN_TEST(test_instruction_keeps_terminal_quiet_for_empty_result);
     RUN_TEST(test_ping_sends_address_and_reports_ack);
@@ -633,7 +687,8 @@ void runI2cControllerTests() {
     RUN_TEST(test_freqms_reports_unreliable_capture);
     RUN_TEST(test_freqms_reports_usage_for_invalid_duration);
     RUN_TEST(test_frequency_failure_and_enter_cancellation_restore_bus);
-    RUN_TEST(test_release_frees_sniffer_and_forces_next_configuration_prompt);
+    RUN_TEST(test_release_frees_sniffer_and_reapplies_saved_configuration);
+    RUN_TEST(test_explicit_config_is_retained_across_mode_exit);
     RUN_TEST(test_identify_uses_known_address_database);
     RUN_TEST(test_unknown_command_displays_i2c_help);
 }

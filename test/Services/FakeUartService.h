@@ -43,12 +43,13 @@ public:
     uint8_t lastRxFIFOFull = 0;
     std::string rxAfterSetRxFIFOFull;
     bool installed = false;
+    bool configureSucceeds = true;
 
     void configure(unsigned long baud, uint32_t config, uint8_t rx, uint8_t tx,
                    bool inverted, HardwareSerial* serial = nullptr,
                    bool noAllocation = false) override {
         configurations.push_back({baud, config, rx, tx, inverted, serial, noAllocation});
-        installed = true;
+        installed = configureSucceeds;
     }
 
     void release() override {

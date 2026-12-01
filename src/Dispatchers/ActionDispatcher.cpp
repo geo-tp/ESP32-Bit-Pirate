@@ -303,7 +303,11 @@ void ActionDispatcher::setCurrentMode(ModeEnum newMode) {
             provider.getOneWireController().ensureConfigured();
             break;
         case ModeEnum::UART:
-            provider.getUartController().onModeEnter();
+            if (currentMode == newMode) provider.getUartController().ensureConfigured();
+            else provider.getUartController().onModeEnter();
+            break;
+        case ModeEnum::DIO:
+            provider.getDioController().ensureConfigured();
             break;
         case ModeEnum::HDUART:
             provider.getHdUartController().ensureConfigured();
@@ -414,7 +418,18 @@ void ActionDispatcher::releaseMode(ModeEnum currentMode, ModeEnum newMode) {
             provider.getLoRaController().ensureReleased();
             break;
 
-        // For now, no realy heavy resources in other modes 
+        case ModeEnum::DIO:
+            provider.getDioController().ensureReleased();
+            break;
+        case ModeEnum::OneWire:
+            provider.getOneWireController().ensureReleased();
+            break;
+        case ModeEnum::UART:
+            provider.getUartController().ensureReleased();
+            break;
+        case ModeEnum::HDUART:
+            provider.getHdUartController().ensureReleased();
+            break;
 
         default:
             break;

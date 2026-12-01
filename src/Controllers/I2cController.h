@@ -69,7 +69,7 @@ private:
     II2cEepromShell& eepromShell;
     HelpShell& helpShell;
     GlobalState& state = GlobalState::getInstance();
-    bool configured = false;
+    bool hasConfiguration = false; // User settings survive mode exit; the bus does not.
     std::string sniffLine; // lazily reserved on first sniff, released on I2C mode exit
     
     // Ping an I2C address

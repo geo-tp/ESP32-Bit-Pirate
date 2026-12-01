@@ -37,6 +37,7 @@ struct HdUartControllerFixture {
         state.setHdUartParity("N");
         state.setHdUartStopBits(1);
         state.setHdUartInverted(false);
+        hdUartService.installed = true; // Simulate entry into HDUART mode for direct command tests.
     }
 };
 
@@ -174,10 +175,47 @@ void test_unknown_command_displays_hduart_help() {
     TEST_ASSERT_TRUE(fixture.view.contains("Half-duplex I/O"));
 }
 
+
+void test_failed_hduart_configuration_reports_error_and_retries_saved_settings() {
+    HdUartControllerFixture fixture;
+    fixture.hdUartService.configureSucceeds = false;
+    queueDefaultConfiguration(fixture);
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_FALSE(fixture.hdUartService.installed);
+    TEST_ASSERT_TRUE(fixture.view.contains("Error: HDUART initialization failed."));
+    TEST_ASSERT_FALSE(fixture.view.contains("HDUART configuration applied."));
+    fixture.controller.handleInstruction({ByteCode(ByteCodeEnum::Read, 1)});
+    fixture.controller.handleCommand(TerminalCommand("bridge"));
+    TEST_ASSERT_TRUE(fixture.view.contains("Error: HDUART is not initialized."));
+    TEST_ASSERT_TRUE(fixture.hdUartService.lastBytecodes.empty());
+    TEST_ASSERT_FALSE(fixture.view.contains("HDUART Read: No data"));
+    TEST_ASSERT_FALSE(fixture.view.contains("HDUART Bridge: In progress"));
+    fixture.hdUartService.configureSucceeds = true;
+    fixture.view.output.clear();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_TRUE(fixture.hdUartService.installed);
+    TEST_ASSERT_FALSE(fixture.view.contains("HDUART Configuration:"));
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.hdUartService.configurations.size());
+    TEST_ASSERT_EQUAL_UINT32(9600, fixture.hdUartService.configurations.back().baud);
+}
+
+void test_release_preserves_hduart_settings_for_reentry() {
+    HdUartControllerFixture fixture;
+    queueDefaultConfiguration(fixture);
+    fixture.controller.ensureConfigured();
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.hdUartService.configurations.size());
+    TEST_ASSERT_EQUAL_UINT32(9600, GlobalState::getInstance().getHdUartBaudRate());
+}
+
 }  // namespace hd_uart_controller_tests
 
 void runHdUartControllerTests() {
     using namespace hd_uart_controller_tests;
+    RUN_TEST(test_release_preserves_hduart_settings_for_reentry);
+    RUN_TEST(test_failed_hduart_configuration_reports_error_and_retries_saved_settings);
     RUN_TEST(test_instruction_delegates_bytecodes_and_displays_result);
     RUN_TEST(test_instruction_reports_no_data_for_empty_service_result);
     RUN_TEST(test_config_applies_every_selected_serial_parameter);

@@ -77,6 +77,8 @@ public:
     uint8_t eepromDetectWriteTime(uint8_t testCount = 8) override;
 
 private:
+    mutable int8_t activeSda = -1;
+    mutable int8_t activeScl = -1;
     mutable void* probeDevice = nullptr;
     mutable uint32_t probeSpeed = 0;
     uint8_t txAddress = 0;

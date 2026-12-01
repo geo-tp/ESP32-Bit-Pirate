@@ -296,10 +296,64 @@ void test_xfer_zero_read_count_skips_reads() {
     TEST_ASSERT_TRUE(fixture.view.contains("1WIRE XFER: 0 bytes read"));
 }
 
+
+void test_xfer_rejects_invalid_counts_and_bytes_before_bus_access() {
+    for (const char* value : {"-1", "256", "65536", "4294967296", "0x100", "1foo", "1.5"}) {
+        OneWireControllerFixture fixture;
+        fixture.controller.handleCommand(TerminalCommand("xfer", value, "0x33"));
+        fixture.controller.handleCommand(TerminalCommand("xfer", "1", value));
+        TEST_ASSERT_EQUAL_UINT32(0, fixture.service.resetCalls);
+        TEST_ASSERT_TRUE(fixture.service.writes.empty());
+        TEST_ASSERT_TRUE(fixture.view.contains("Error:"));
+    }
+}
+
+void test_xfer_write_and_read_limits() {
+    OneWireControllerFixture fixture;
+    std::string bytes;
+    for (int i = 0; i < 257; ++i) bytes += "0xFF ";
+    fixture.controller.handleCommand(TerminalCommand("xfer", "0", bytes));
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.service.resetCalls);
+    TEST_ASSERT_TRUE(fixture.view.contains("At most 256"));
+    bytes.resize(bytes.size() - 5);
+    fixture.service.defaultResetResult = true;
+    fixture.controller.handleCommand(TerminalCommand("xfer", "255", bytes));
+    TEST_ASSERT_EQUAL_UINT32(256, fixture.service.writes.size());
+    TEST_ASSERT_EQUAL_UINT32(255, fixture.service.readCalls);
+}
+
+void test_onewire_release_keeps_saved_configuration_on_reentry() {
+    OneWireControllerFixture fixture;
+    fixture.input.queueLine("4");
+    fixture.controller.ensureConfigured();
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT8(4, GlobalState::getInstance().getOneWirePin());
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.service.configuredPins.size());
+    TEST_ASSERT_EQUAL_UINT8(4, fixture.service.configuredPins.back());
+}
+
+
+void test_explicit_onewire_config_does_not_prompt_again_on_reentry() {
+    OneWireControllerFixture fixture;
+    fixture.input.queueLine("6");
+    fixture.controller.handleCommand(TerminalCommand("config"));
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.service.configuredPins.size());
+    TEST_ASSERT_EQUAL_UINT8(6, fixture.service.configuredPins.back());
+}
+
 }  // namespace one_wire_controller_tests
 
 void runOneWireControllerTests() {
     using namespace one_wire_controller_tests;
+    RUN_TEST(test_explicit_onewire_config_does_not_prompt_again_on_reentry);
+    RUN_TEST(test_xfer_rejects_invalid_counts_and_bytes_before_bus_access);
+    RUN_TEST(test_xfer_write_and_read_limits);
+    RUN_TEST(test_onewire_release_keeps_saved_configuration_on_reentry);
+
     RUN_TEST(test_ping_reports_presence_and_absence);
     RUN_TEST(test_scan_lists_detected_roms);
     RUN_TEST(test_scan_reports_empty_bus);

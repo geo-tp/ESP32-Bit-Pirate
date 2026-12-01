@@ -3,16 +3,15 @@
 OneWireService::OneWireService() {}
 
 void OneWireService::configure(uint8_t pin) {
-    if (oneWire != nullptr) {
-        delete oneWire;
-        oneWire = nullptr;
-    }
+    close();
     oneWirePin = pin;
     oneWire = new OneWire(pin);
 }
 
 void OneWireService::close() {
     if (oneWire) {
+        oneWire->depower();
+        pinMode(oneWirePin, INPUT);
         delete oneWire;
         oneWire = nullptr;
     }

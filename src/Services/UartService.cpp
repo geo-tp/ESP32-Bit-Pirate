@@ -11,15 +11,23 @@ void UartService::configure(unsigned long baud,
                             HardwareSerial* serial,
                             bool noAllocation) {
 
+    end();
     _serial = serial != nullptr ? serial : &Serial1;
+    rxPin = rx;
+    txPin = tx;
 
-    _serial->end();
-
-    gpio_reset_pin((gpio_num_t)rx);
-    gpio_reset_pin((gpio_num_t)tx);
+    if (GPIO_IS_VALID_GPIO(rx)) gpio_reset_pin((gpio_num_t)rx);
+    if (GPIO_IS_VALID_GPIO(tx)) gpio_reset_pin((gpio_num_t)tx);
 
     _serial->begin(baud, config, rx, tx, inverted);
-    installed = true;
+    installed = static_cast<bool>(*_serial);
+    if (!installed) {
+        // Clean up a partially initialized port and leave its pins released.
+        _serial->end();
+        if (GPIO_IS_VALID_GPIO(rxPin)) pinMode(rxPin, INPUT);
+        if (GPIO_IS_VALID_GPIO(txPin)) pinMode(txPin, INPUT);
+        return;
+    }
 
     if (noAllocation) {
         return;
@@ -54,7 +62,7 @@ void UartService::configure(unsigned long baud,
 }
 
 void UartService::release() {
-    _serial->end();
+    end();
 
     if (buffersAllocated) {
         heap_caps_free((void*)edgeIntervals);
@@ -68,11 +76,14 @@ void UartService::release() {
 void UartService::end() {
     if (!installed) return;
     _serial->end();
+    if (GPIO_IS_VALID_GPIO(rxPin)) pinMode(rxPin, INPUT);
+    if (GPIO_IS_VALID_GPIO(txPin)) pinMode(txPin, INPUT);
     installed = false;
 }
 
 bool UartService::isInstalled() const {
-    return installed;
+    // Arduino's pin manager can tear down the driver when a GPIO tool claims a pin.
+    return installed && _serial && static_cast<bool>(*_serial);
 }
 
 std::string UartService::readLine() {

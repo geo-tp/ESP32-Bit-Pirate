@@ -44,8 +44,14 @@ UartController::UartController(
 Entry point for command
 */
 void UartController::handleCommand(const TerminalCommand& cmd) {
-    if (cmd.getRoot() == "autobaud") handleAutoBaud();
-    else if (cmd.getRoot() == "scan") handleScan();
+    if (cmd.getRoot() == "autobaud") {
+        handleAutoBaud();
+        if (configured) applyUartToHardware();
+    }
+    else if (cmd.getRoot() == "scan") {
+        handleScan();
+        if (configured) applyUartToHardware();
+    }
     else if (cmd.getRoot() == "ping") handlePing();
     else if (cmd.getRoot() == "read") handleRead(cmd);
     else if (cmd.getRoot() == "raw") handleRaw();
@@ -209,9 +215,8 @@ void UartController::handleRaw() {
 }
 
 /*
-Uread (MCP Phase 4): read up to max_bytes within timeout_ms, hex output.
-No ensureConfigured(): a reconfigure (_serial->end()) would flush the RX
-buffer and drop the very bytes we are reading.
+Uread: read up to max_bytes within timeout_ms, hex output.
+An unchanged configuration must not flush the receive buffer.
 First positional arrives as the subcommand (TerminalCommand quirk).
 */
 void UartController::handleUread(const TerminalCommand& cmd) {
@@ -224,19 +229,24 @@ void UartController::handleUread(const TerminalCommand& cmd) {
         args.push_back(a);
     }
 
-    uint16_t maxBytes = 256;
-    uint16_t timeoutMs = 150;
-    if (args.size() >= 1 && argTransformer.isValidNumber(args[0])) {
-        maxBytes = argTransformer.parseHexOrDec16(args[0]);
+    uint32_t maxBytes = 256;
+    uint32_t timeoutMs = 150;
+    if (args.size() > 2 ||
+        (args.size() >= 1 && !argTransformer.parseUnsigned(args[0], maxBytes, 1, 4096)) ||
+        (args.size() >= 2 && !argTransformer.parseUnsigned(args[1], timeoutMs, 1, 1000))) {
+        terminalView.println("Usage: uread [max_bytes] [timeout_ms]");
+        terminalView.println("Error: max_bytes must be 1..4096; timeout_ms must be 1..1000 (defaults 256, 150).");
+        return;
     }
-    if (args.size() >= 2 && argTransformer.isValidNumber(args[1])) {
-        timeoutMs = argTransformer.parseHexOrDec16(args[1]);
+    // No interactive configuration walk on this command path.
+    if (!uartService.isInstalled() || uartConfigChanged()) {
+        configured = true;
+        if (!applyUartToHardware()) return;
     }
-    if (maxBytes == 0) maxBytes = 256;
-    if (timeoutMs == 0 || timeoutMs > 1000) timeoutMs = 150;
 
     uint32_t start = utilityService.nowMs();
     std::string hex;
+    hex.reserve(maxBytes * 2);
     size_t n = 0;
     while (n < maxBytes && utilityService.nowMs() - start < timeoutMs) {
         if (uartService.available() > 0) {
@@ -391,6 +401,7 @@ void UartController::handlePing() {
 Scan
 */
 void UartController::handleScan() {
+    appliedValid = false;
     // Default pins to scan
     std::vector<uint8_t> defaultPins = state.getJtagScanPins();
 
@@ -492,6 +503,7 @@ void UartController::handleScan() {
 Autobaud
 */
 void UartController::handleAutoBaud() {
+    appliedValid = false;
     uint8_t rxPin = state.getUartRxPin();
     terminalView.println(
         "UART Autobaud: Listening on RX GPIO " + std::to_string(rxPin) +
@@ -864,7 +876,8 @@ void UartController::handleConfig() {
     uint32_t config = uartService.buildUartConfig(dataBits, parityChar, stopBits);
     state.setUartConfig(config);
     uartService.configure(baud, config, rxPin, txPin, inverted);
-    snapshotApplied();
+    configured = true; // Retain the chosen settings even if hardware init fails.
+    if (!snapshotApplied()) return;
 
     terminalView.println("UART configured.");
     terminalView.println("");
@@ -896,14 +909,7 @@ void UartController::handleSwap() {
     state.setUartRxPin(tx);
     state.setUartTxPin(rx);
 
-    // Reconfigure UART with swapped pins
-    uartService.end();
-
-    uint32_t baud = state.getUartBaudRate();
-    uint32_t config = state.getUartConfig();
-    bool inverted = state.isUartInverted();
-
-    uartService.configure(baud, config, state.getUartRxPin(), state.getUartTxPin(), inverted);
+    if (!applyUartToHardware()) return;
 
     terminalView.println(
         "UART Swap: RX/TX swapped. RX=" + std::to_string(state.getUartRxPin()) +
@@ -1107,6 +1113,7 @@ void UartController::handleSniffRaw() {
     terminalView.println(" Sniffing in WebUI may be unstable");
     terminalView.println(" It may lag and be difficult to stop\n");
 
+    ensureReleased();
     uartSnifferService.sniffRaw(terminalView, terminalInput, utilityService, baud, config, inverted, rxPin1, rxPin2);
     ensureConfigured();
 }
@@ -1138,6 +1145,7 @@ void UartController::handleSniffTxt() {
     terminalView.println(" Sniffing in WebUI may be unstable");
     terminalView.println(" It may lag and be difficult to stop\n");
 
+    ensureReleased();
     uartSnifferService.sniffText(terminalView, terminalInput, utilityService, baud, config, inverted, rxPin1, rxPin2);
     ensureConfigured();
 }
@@ -1152,14 +1160,7 @@ void UartController::ensureConfigured() {
         return;
     }
 
-    // Command path: re-init ONLY if the stored config changed since the
-    // last apply. A full end()+configure() floats the TX pin
-    // (gpio_reset_pin) and the target board receives spurious bytes
-    // (two-board rig: garbage ECHO lines ahead of the payload). Board
-    // caveat: if another mode reassigns the UART pins in the GPIO matrix
-    // during the session (e.g. DIO on the same pin), run `config` to
-    // force a re-apply; a mode entry re-applies via onModeEnter().
-    if (uartConfigChanged()) {
+    if (!uartService.isInstalled() || uartConfigChanged()) {
         applyUartToHardware();
     }
 }
@@ -1180,21 +1181,32 @@ void UartController::onModeEnter() {
     applyUartToHardware();
 }
 
-void UartController::applyUartToHardware() {
+void UartController::ensureReleased() {
+    uartService.release();
+    appliedValid = false;
+}
+
+bool UartController::applyUartToHardware() {
     uartService.end();
     uartService.configure(state.getUartBaudRate(), state.getUartConfig(),
                           state.getUartRxPin(), state.getUartTxPin(),
                           state.isUartInverted());
-    snapshotApplied();
+    return snapshotApplied();
 }
 
-void UartController::snapshotApplied() {
+bool UartController::snapshotApplied() {
+    appliedValid = false;
+    if (!uartService.isInstalled()) {
+        terminalView.println("Error: UART initialization failed.");
+        return false;
+    }
     appliedRx = state.getUartRxPin();
     appliedTx = state.getUartTxPin();
     appliedBaud = state.getUartBaudRate();
     appliedConfig = state.getUartConfig();
     appliedInverted = state.isUartInverted();
     appliedValid = true;
+    return true;
 }
 
 bool UartController::uartConfigChanged() const {

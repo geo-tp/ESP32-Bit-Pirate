@@ -1,12 +1,18 @@
 #include "HdUartService.h"
 
 void HdUartService::configure(unsigned long baud, uint8_t dataBits, char parity, uint8_t stopBits, uint8_t ioPin, bool inverted) {
+    end();
     this->ioPin = ioPin;
     baudRate = baud;
     isInverted = inverted;
 
+    if (!GPIO_IS_VALID_OUTPUT_GPIO(ioPin)) return;
+
     // Build config from raw values
     uart_config_t uart_config = buildUartConfig(baud, dataBits, parity, stopBits);
+
+    installed = uart_driver_install(HD_UART_PORT, UART_RX_BUFFER_SIZE, 0, 0, NULL, 0) == ESP_OK;
+    if (!installed) return;
 
     // Configure GPIO in open drain mode
     gpio_config_t gpioConf = {
@@ -16,18 +22,14 @@ void HdUartService::configure(unsigned long baud, uint8_t dataBits, char parity,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type = GPIO_INTR_DISABLE
     };
-    gpio_config(&gpioConf);
-
-    // Inverted
-    if (isInverted) {
-        uart_set_line_inverse(HD_UART_PORT, UART_SIGNAL_TXD_INV | UART_SIGNAL_RXD_INV);
-    } else {
-        uart_set_line_inverse(HD_UART_PORT, UART_SIGNAL_INV_DISABLE);
+    if (gpio_config(&gpioConf) != ESP_OK ||
+        uart_param_config(HD_UART_PORT, &uart_config) != ESP_OK ||
+        uart_set_line_inverse(HD_UART_PORT, isInverted
+            ? (UART_SIGNAL_TXD_INV | UART_SIGNAL_RXD_INV)
+            : UART_SIGNAL_INV_DISABLE) != ESP_OK) {
+        end();
+        return;
     }
-
-    // Apply UART config
-    uart_driver_install(HD_UART_PORT, UART_RX_BUFFER_SIZE, 0, 0, NULL, 0);
-    uart_param_config(HD_UART_PORT, &uart_config);
 
     // Route UART signals to shared pin
     esp_rom_gpio_connect_out_signal(ioPin, UART_PERIPH_SIGNAL(HD_UART_PORT, SOC_UART_TX_PIN_IDX), false, false);
@@ -35,9 +37,16 @@ void HdUartService::configure(unsigned long baud, uint8_t dataBits, char parity,
 }
 
 void HdUartService::end() {
-    uart_driver_delete(HD_UART_PORT);
+    if (!installed) return;
+    if (uart_is_driver_installed(HD_UART_PORT)) uart_driver_delete(HD_UART_PORT);
+    gpio_set_direction((gpio_num_t)ioPin, GPIO_MODE_INPUT);
+    gpio_set_pull_mode((gpio_num_t)ioPin, GPIO_FLOATING);
+    installed = false;
 }
 
+bool HdUartService::isInstalled() const {
+    return installed && uart_is_driver_installed(HD_UART_PORT);
+}
 
 void HdUartService::write(uint8_t data) {
     uart_write_bytes(HD_UART_PORT, &data, 1);

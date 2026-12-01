@@ -3,6 +3,14 @@
 #include <algorithm>
 #include <map>
 
+void DioController::ensureReleased() {
+    pinService.release();
+}
+
+void DioController::ensureConfigured() {
+    pinService.restorePulls();
+}
+
 /*
 Constructor
 */

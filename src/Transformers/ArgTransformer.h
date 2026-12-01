@@ -25,6 +25,9 @@ public:
     bool parseInt(const std::string& input, int& output);
     std::vector<std::string> splitArgs(const std::string& input);
     bool isValidNumber(const std::string& input);
+    // Strict decimal / 0x hexadecimal parsing, checked before narrowing.
+    bool parseUnsigned(const std::string& input, uint32_t& output,
+                       uint32_t minimum, uint32_t maximum) const;
     bool isValidFloat(const std::string& input);
     bool isValidNumericCode(const std::string& input, size_t minLen, size_t maxLen);
     bool isValidHostname(const std::string& input);

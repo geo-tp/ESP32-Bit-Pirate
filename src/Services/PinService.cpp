@@ -1,23 +1,36 @@
 #include "PinService.h"
-#
+#include <algorithm>
+#include "hal/gpio_ll.h"
 
 void PinService::setInput(uint8_t pin) {
+    detachSignal(pin);
     pinMode(pin, INPUT);
     pullState[pin] = NOPULL;
+    unmarkActiveOutputPin(pin);
 }
 
 void PinService::setInputPullup(uint8_t pin) {
+    detachSignal(pin);
     pinMode(pin, INPUT_PULLUP);
     pullState[pin] = PULL_UP;
+    unmarkActiveOutputPin(pin);
+    pullsReleased = false;
 }
 
 void PinService::setInputPullDown(uint8_t pin) {
+    detachSignal(pin);
     pinMode(pin, INPUT_PULLDOWN);
     pullState[pin] = PULL_DOWN;
+    unmarkActiveOutputPin(pin);
+    pullsReleased = false;
 }
 
 void PinService::setOutput(uint8_t pin) {
+    detachSignal(pin);
     pinMode(pin, OUTPUT);
+    if (std::find(activeOutputPins.begin(), activeOutputPins.end(), pin) == activeOutputPins.end()) {
+        activeOutputPins.push_back(pin);
+    }
 }
 
 void PinService::setHigh(uint8_t pin) {
@@ -43,6 +56,16 @@ bool PinService::isInputMode(uint8_t pin) {
     }
 }
 
+bool PinService::setInputEnabled(uint8_t pin, bool enabled) {
+    gpio_io_config_t config{};
+    if (gpio_get_io_config((gpio_num_t)pin, &config) != ESP_OK) return false;
+    if (enabled != config.ie) {
+        if (enabled) gpio_ll_input_enable(&GPIO, pin);
+        else gpio_ll_input_disable(&GPIO, pin);
+    }
+    return config.ie;
+}
+
 void PinService::togglePullup(uint8_t pin) {
     pullType enabled = pullState[pin];
 
@@ -63,8 +86,16 @@ void PinService::togglePullDown(uint8_t pin) {
     }
 }
 
+void PinService::setPullMode(uint8_t pin, pullType pull) {
+    // Resistor changes must not detach UART/I2C or change output direction.
+    gpio_set_pull_mode((gpio_num_t)pin, pull == PULL_UP ? GPIO_PULLUP_ONLY :
+                      pull == PULL_DOWN ? GPIO_PULLDOWN_ONLY : GPIO_FLOATING);
+    pullState[pin] = pull;
+    pullsReleased = false;
+}
+
 int PinService::readAnalog(uint8_t pin) {
-    pinMode(pin, INPUT); 
+    setInput(pin);
     return analogRead(pin);
 }
 
@@ -96,6 +127,9 @@ bool PinService::setupPwm(uint8_t pin, uint32_t freq, uint8_t dutyPercent) {
     bool writeResult = ledcWrite(pin, dutyVal);
     if (writeResult) {
         markActivePwmPin(pin);
+    } else {
+        ledcDetach(pin);
+        pinMode(pin, INPUT);
     }
 
     return writeResult;
@@ -108,7 +142,7 @@ bool PinService::setServoAngle(uint8_t pin, uint8_t angle) {
   detachSignal(pin); // detach if already active
 
   // setup et attach
-  ledcAttach(pin, freq, resolution);
+  if (!ledcAttach(pin, freq, resolution)) return false;
 
   // period and duty
   const uint32_t periodUs = 1000000UL / freq;    // 20000 us
@@ -121,6 +155,9 @@ bool PinService::setServoAngle(uint8_t pin, uint8_t angle) {
   bool writeResult = ledcWrite(pin, dutyVal);
   if (writeResult) {
       markActivePwmPin(pin);
+  } else {
+      ledcDetach(pin);
+      pinMode(pin, INPUT);
   }
   
   return writeResult;
@@ -146,6 +183,44 @@ void PinService::detachSignal(uint8_t pin) {
 
     ledcDetach(pin);
     unmarkActivePwmPin(pin);
+    pinMode(pin, INPUT);
+}
+
+void PinService::unmarkActiveOutputPin(uint8_t pin) {
+    activeOutputPins.erase(std::remove(activeOutputPins.begin(), activeOutputPins.end(), pin),
+                           activeOutputPins.end());
+}
+
+void PinService::releaseOutputPins() {
+    while (!activeOutputPins.empty()) {
+        const uint8_t pin = activeOutputPins.back();
+        activeOutputPins.pop_back();
+        pinMode(pin, INPUT);
+    }
+}
+
+void PinService::releaseActivePwmPins() {
+    while (!activePwmPins.empty()) detachSignal(activePwmPins.back());
+}
+
+void PinService::release() {
+    releaseActivePwmPins();
+    releaseOutputPins();
+    if (pullsReleased) return;
+    for (const auto& entry : pullState) {
+        if (entry.second != NOPULL) pinMode(entry.first, INPUT);
+    }
+    // Keep user pull preferences; restoring them is explicit on DIO entry.
+    pullsReleased = true;
+}
+
+void PinService::restorePulls() {
+    if (!pullsReleased) return;
+    for (const auto& entry : pullState) {
+        if (entry.second == PULL_UP) pinMode(entry.first, INPUT_PULLUP);
+        else if (entry.second == PULL_DOWN) pinMode(entry.first, INPUT_PULLDOWN);
+    }
+    pullsReleased = false;
 }
 
 bool PinService::isActivePwmPin(uint8_t pin) const {

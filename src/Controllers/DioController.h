@@ -21,6 +21,8 @@ public:
 
     // Entry point to handle a DIO command
     void handleCommand(const TerminalCommand& cmd);
+    void ensureReleased();
+    void ensureConfigured();
 
     // Build GPIO and pull configuration lines
     std::vector<std::string> buildPullConfigLines();

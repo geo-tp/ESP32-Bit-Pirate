@@ -46,6 +46,7 @@ public:
     // Ensure UART is configured before use (command path: no redundant
     // re-init — see ensureConfigured()).
     void ensureConfigured();
+    void ensureReleased();
 
     // Mode entry (ActionDispatcher::setCurrentMode): re-establish UART pin
     // ownership in the GPIO matrix (other modes may have reassigned the
@@ -62,15 +63,15 @@ private:
     // Perform hex read
     void handleRaw();
 
-    // Bounded hex read (MCP Phase 4): no reconfigure (would flush RX)
+    // Bounded, non-interactive hex read; keep RX when configuration is unchanged.
     void handleUread(const TerminalCommand& cmd);
 
     // Apply the stored UART config to the hardware (end + configure) and
     // update the applied cache.
-    void applyUartToHardware();
+    bool applyUartToHardware();
 
-    // Cache the currently stored UART config as last applied.
-    void snapshotApplied();
+    // Cache the stored UART config only if the driver is actually installed.
+    bool snapshotApplied();
 
     // True when the stored config differs from the last applied one.
     bool uartConfigChanged() const;

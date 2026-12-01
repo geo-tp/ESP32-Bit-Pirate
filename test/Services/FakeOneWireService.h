@@ -12,6 +12,8 @@ class FakeOneWireService final : public IOneWireService {
 public:
     std::vector<uint8_t> configuredPins;
     std::vector<uint8_t> configuredEepromPins;
+    uint32_t resetCalls = 0;
+    uint32_t readCalls = 0;
     uint32_t closeCalls = 0;
     uint32_t closeEepromCalls = 0;
     uint32_t beginPassiveSniffCalls = 0;
@@ -38,6 +40,7 @@ public:
     int readPinLevel() const override { return 1; }
 
     bool reset() override {
+        ++resetCalls;
         if (resetResults.empty()) return defaultResetResult;
         const bool result = resetResults.front();
         resetResults.pop_front();
@@ -51,6 +54,7 @@ public:
     }
 
     uint8_t read() override {
+        ++readCalls;
         if (readResults.empty()) return 0;
         const uint8_t value = readResults.front();
         readResults.pop_front();

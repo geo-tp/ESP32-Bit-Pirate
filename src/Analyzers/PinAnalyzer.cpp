@@ -2,17 +2,22 @@
 #include <algorithm>
 #include <sstream>
 #include <cmath>
+#include <new>
 
 PinAnalyzer::PinAnalyzer(IPinService& pinService, IUtilityService& utilityService)
     : pinService(pinService), utilityService(utilityService) {}
 
-void PinAnalyzer::begin(uint8_t pin_) {
+bool PinAnalyzer::begin(uint8_t pin_, bool configureInput) {
     end(); // clean up if rebeginning
-    pulseRing = new uint32_t[PULSE_RING];
-    riseUs    = new uint32_t[RISE_RING];
+    pulseRing = new (std::nothrow) uint32_t[PULSE_RING];
+    riseUs    = new (std::nothrow) uint32_t[RISE_RING];
+    if (!pulseRing || !riseUs) {
+        end();
+        return false;
+    }
 
     pin = pin_;
-    pinService.setInput(pin);
+    if (configureInput) pinService.setInput(pin);
 
     lastLevel = pinService.read(pin);
     startLevel = lastLevel;
@@ -40,6 +45,7 @@ void PinAnalyzer::begin(uint8_t pin_) {
     riseHead = 0;
     lastRiseUs = 0;
     lastHighPulseUs = 0;
+    return true;
 }
 
 void PinAnalyzer::end() {

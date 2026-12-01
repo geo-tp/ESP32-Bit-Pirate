@@ -25,6 +25,7 @@ public:
 
     // HDUART config check
     void ensureConfigured();
+    void ensureReleased();
 
 private:
     ITerminalView& terminalView;

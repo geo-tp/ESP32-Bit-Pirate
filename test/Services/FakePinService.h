@@ -9,6 +9,10 @@
 
 class FakePinService final : public IPinService {
 public:
+    uint32_t releaseCalls = 0;
+    uint32_t restorePullsCalls = 0;
+    void release() override { ++releaseCalls; }
+    void restorePulls() override { ++restorePullsCalls; }
     std::vector<uint8_t> inputCalls;
     std::vector<uint8_t> inputPullupCalls;
     std::vector<uint8_t> inputPulldownCalls;
@@ -19,6 +23,13 @@ public:
     std::vector<uint8_t> detachCalls;
     std::deque<bool> readValues;
     std::map<uint8_t, bool> inputModes;
+    std::map<uint8_t, bool> inputEnabled;
+    bool setInputEnabled(uint8_t pin, bool enabled) override {
+        const auto found = inputEnabled.find(pin);
+        const bool previous = found == inputEnabled.end() || found->second;
+        inputEnabled[pin] = enabled;
+        return previous;
+    }
     std::map<uint8_t, pullType> pulls;
     std::vector<uint8_t> configuredPullPins;
     bool defaultRead = false;
@@ -55,6 +66,11 @@ public:
 
     void togglePullup(uint8_t pin) override { pulls[pin] = PULL_UP; }
     void togglePullDown(uint8_t pin) override { pulls[pin] = PULL_DOWN; }
+    std::vector<uint8_t> pullModeCalls;
+    void setPullMode(uint8_t pin, pullType pull) override {
+        pullModeCalls.push_back(pin);
+        pulls[pin] = pull;
+    }
     int readAnalog(uint8_t) override { return analogValue; }
 
     bool setupPwm(uint8_t pin, uint32_t freq, uint8_t dutyPercent) override {

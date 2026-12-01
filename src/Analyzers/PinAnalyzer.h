@@ -67,7 +67,7 @@ public:
 public:
     PinAnalyzer(IPinService& pinService, IUtilityService& utilityService);
 
-    void begin(uint8_t pin);
+    bool begin(uint8_t pin, bool configureInput = true);
     void end();
     void sample(); 
     bool shouldReport(unsigned long nowMs) const; 

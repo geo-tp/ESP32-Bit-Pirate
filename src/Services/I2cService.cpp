@@ -7,9 +7,11 @@
 #endif
 
 void I2cService::configure(uint8_t sda, uint8_t scl, uint32_t frequency) {
-    releaseProbeDevice();
+    end();
     Wire.end();
-    Wire.begin(sda, scl, frequency);
+    activeSda = sda;
+    activeScl = scl;
+    if (!Wire.begin(sda, scl, frequency)) end();
 }
 
 void I2cService::beginTransmission(uint8_t address) {
@@ -106,7 +108,12 @@ bool I2cService::available() const {
 
 bool I2cService::end() const {
     releaseProbeDevice();
-    return Wire.end();
+    if (activeSda < 0 && activeScl < 0) return true;
+    const bool success = Wire.end();
+    if (activeSda >= 0) pinMode(activeSda, INPUT);
+    if (activeScl >= 0) pinMode(activeScl, INPUT);
+    activeSda = activeScl = -1;
+    return success;
 }
 
 std::string I2cService::executeByteCode(const std::vector<ByteCode>& bytecodes) {

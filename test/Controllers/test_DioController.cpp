@@ -320,10 +320,21 @@ void test_dio_unknown_command_displays_help() {
     TEST_ASSERT_TRUE(fixture.view.contains("pwm <gpio>"));
 }
 
+
+void test_dio_mode_lifecycle_delegates_to_pin_service() {
+    DioControllerFixture fixture;
+    fixture.controller.ensureReleased();
+    fixture.controller.ensureConfigured();
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.pinService.releaseCalls);
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.pinService.restorePullsCalls);
+}
+
 }  // namespace dio_controller_tests
 
 void runDioControllerTests() {
     using namespace dio_controller_tests;
+    RUN_TEST(test_dio_mode_lifecycle_delegates_to_pin_service);
+
     RUN_TEST(test_dio_read_requires_numeric_gpio);
     RUN_TEST(test_dio_read_displays_high_state);
     RUN_TEST(test_dio_rejects_gpio_above_esp32s3_range);

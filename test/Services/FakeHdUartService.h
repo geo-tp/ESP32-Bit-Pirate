@@ -27,10 +27,13 @@ public:
     uint32_t flushCalls = 0;
     uint32_t endCalls = 0;
     bool echoWrites = false;
+    bool installed = false;
+    bool configureSucceeds = true;
 
     void configure(unsigned long baud, uint8_t dataBits, char parity,
                    uint8_t stopBits, uint8_t ioPin, bool inverted) override {
         configurations.push_back({baud, dataBits, parity, stopBits, ioPin, inverted});
+        installed = configureSucceeds;
     }
 
     void write(uint8_t data) override {
@@ -64,7 +67,8 @@ public:
     }
 
     void flush() override { ++flushCalls; }
-    void end() override { ++endCalls; }
+    void end() override { ++endCalls; installed = false; }
+    bool isInstalled() const override { return installed; }
 
     void queueRx(const std::string& data) {
         for (const char value : data) rxData.push_back(value);
