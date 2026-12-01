@@ -10,6 +10,9 @@
 #include "soc/gpio_struct.h"
 #include "Interfaces/IInput.h"
 #include "Interfaces/IHostSerial.h"
+#include "Transformers/InfraredLabTransformer.h"
+
+class InfraredService;
 
 // Exclusive one-shot USB CDC adapter compatible with the USB IR Toy protocol.
 
@@ -28,6 +31,9 @@ private:
         SAMPLE_RX_MODE,
         TX_RECEIVE_CHUNKS,
         TX_TRANSMITTING,
+        LAB_IDLE,
+        LAB_RX_RAW,
+        LAB_RX_DECODED,
     };
 
     static constexpr uint32_t IRTOY_UNIT_US = 21;
@@ -41,6 +47,8 @@ private:
 
     static constexpr size_t RX_RING_CAPACITY = 512;
     static constexpr size_t MAX_TX_BYTES = 8192;
+    static constexpr size_t LAB_MAX_RAW_DURATIONS = 512;
+    static constexpr uint32_t LAB_FRAME_TIMEOUT_MS = 1000;
 
     static constexpr uint32_t INPUT_POLL_INTERVAL_MS = 25;
 
@@ -55,7 +63,7 @@ private:
     static bool allocateLazyBuffers();
     static void pollUsb();
 
-    static void ensureIrHardwareConfigured();
+    static bool ensureIrHardwareConfigured();
     static void startRxCapture();
     static void stopRxCapture();
 
@@ -64,6 +72,21 @@ private:
 
     static bool writeExact(const uint8_t* data, size_t len, uint32_t timeoutMs);
     static void sendVersion();
+    static bool trackLabHandshake(uint8_t b);
+    static void enterLabMode();
+    static void exitLabMode();
+    static void handleLabPacket(const InfraredLabTransformer::Packet& packet);
+    static bool sendLabPacket(uint8_t command, uint8_t sequence, const uint8_t* payload, uint16_t size);
+    static void sendLabStatus(const InfraredLabTransformer::Packet& packet, uint8_t status);
+    static void startLabRawRx();
+    static bool startLabDecodedRx();
+    static void stopLabReceiver();
+    static void releaseLabService();
+    static bool ensureLabService();
+    static void pollLabDecoded();
+    static void flushLabRawToUsb();
+    static bool sendLabProtocol(const uint8_t* payload, uint16_t length);
+    static bool transmitLabRaw();
 
     static void enterSampleMode();
     static void exitSampleMode();
@@ -73,7 +96,7 @@ private:
     static void requestTxChunk();
     static void processTxByte(uint8_t b);
     static void finishTransmit(bool success);
-    static void transmitUploadedDurations();
+    static bool transmitUploadedDurations();
     static void captureRxFrame();
 
     static bool pushRxDurationUs(uint32_t us);
@@ -149,4 +172,13 @@ private:
     static inline uint32_t rxLastEdgeUs = 0;
 
     static inline uint32_t rxOverflowCount = 0;
+    static inline uint32_t labSeenOverflow = 0;
+    static inline bool labOutputDropped = false;
+    static inline uint8_t labHandshakeIndex = 0;
+    static inline InfraredLabTransformer labParser{};
+    static inline uint32_t labLastByteMs = 0;
+    static inline uint8_t labEventSequence = 0;
+    static inline uint32_t labRawCarrierHz = 38000;
+    static inline uint16_t labRawExpected = 0;
+    static inline InfraredService* labService = nullptr;
 };

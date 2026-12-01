@@ -1,4 +1,6 @@
 #include "InfraredToyAdapter.h"
+#include "Services/InfraredService.h"
+#include "Transformers/InfraredCommandLimits.h"
 
 
 void InfraredToyAdapter::run(const InfraredToyConfig& config, IInput& input, IHostSerial& hostSerialRef) {
@@ -15,6 +17,12 @@ void InfraredToyAdapter::run(const InfraredToyConfig& config, IInput& input, IHo
             flushRxDurationsToUsb();
             captureRxFrame();
             flushRxDurationsToUsb();
+        } else if (state == ProtocolState::LAB_RX_RAW) {
+            flushLabRawToUsb();
+            captureRxFrame();
+            flushLabRawToUsb();
+        } else if (state == ProtocolState::LAB_RX_DECODED) {
+            pollLabDecoded();
         }
 
         uint32_t now = millis();
@@ -39,6 +47,7 @@ void InfraredToyAdapter::begin() {
     resetSequenceIndex = 0;
     txStartSequenceIndex = 0;
     lircTxPrefixIndex = 0;
+    labHandshakeIndex = 0;
 
     ioCommandBytesRemaining = 0;
     txExpectedBytes = 0;
@@ -77,8 +86,10 @@ void InfraredToyAdapter::begin() {
         }
     }
 
-    txDurationsUs.clear();
-    txDurationsUs.reserve(MAX_TX_BYTES / 2);
+    txDurationsUs.clear(); // Allocate only during TX, not for RX-only sessions.
+    labHandshakeIndex = 0;
+    labParser.reset();
+    labRawExpected = 0;
 }
 
 bool InfraredToyAdapter::allocateLazyBuffers() {
@@ -115,10 +126,8 @@ void InfraredToyAdapter::pollUsb() {
     }
 }
 
-void InfraredToyAdapter::ensureIrHardwareConfigured() {
-    if (irHardwareConfigured) {
-        return;
-    }
+bool InfraredToyAdapter::ensureIrHardwareConfigured() {
+    if (irHardwareConfigured) return true;
 
     gpio_set_direction(static_cast<gpio_num_t>(config.rxPin), GPIO_MODE_INPUT);
     gpio_pullup_en(static_cast<gpio_num_t>(config.rxPin));
@@ -126,15 +135,23 @@ void InfraredToyAdapter::ensureIrHardwareConfigured() {
     gpio_set_direction(static_cast<gpio_num_t>(config.txPin), GPIO_MODE_OUTPUT);
     fastWritePinLow(config.txPin);
 
-    rmtInit(config.txPin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_2, RMT_RESOLUTION_HZ);
-    rmtSetCarrier(config.txPin, true, IRTOY_TX_CARRIER_ACTIVE_LEVEL, 38000, 0.33f);
-    rmtSetEOT(config.txPin, LOW);
+    if (!rmtInit(config.txPin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_2, RMT_RESOLUTION_HZ))
+        return false;
+    if (!rmtSetCarrier(config.txPin, true, IRTOY_TX_CARRIER_ACTIVE_LEVEL, 38000, 0.33f) ||
+        !rmtSetEOT(config.txPin, LOW)) {
+        rmtDeinit(config.txPin);
+        return false;
+    }
 
     irHardwareConfigured = true;
+    return true;
 }
 
 void InfraredToyAdapter::startRxCapture() {
-    ensureIrHardwareConfigured();
+    if (!ensureIrHardwareConfigured()) {
+        rxCaptureActive = false;
+        return;
+    }
 
     rxIdleLevel = fastReadPin(config.rxPin);
     rxLastLevel = rxIdleLevel;
@@ -145,12 +162,7 @@ void InfraredToyAdapter::startRxCapture() {
 }
 
 void InfraredToyAdapter::stopRxCapture() {
-    if (!irHardwareConfigured) {
-        return;
-    }
-
-    rmtDeinit(config.txPin);
-
+    if (irHardwareConfigured) rmtDeinit(config.txPin);
     irHardwareConfigured = false;
     rxCaptureActive = false;
     rxFrameActive = false;
@@ -160,6 +172,30 @@ void InfraredToyAdapter::handleHostBytes(const uint8_t* data, size_t len) {
     for (size_t i = 0; i < len; ++i) {
         uint8_t b = data[i];
 
+        if (state == ProtocolState::LAB_IDLE ||
+            state == ProtocolState::LAB_RX_RAW || state == ProtocolState::LAB_RX_DECODED) {
+            // Binary payloads may contain the legacy IR Toy reset/TX sequences.
+            // Never inspect them unless Lab mode has explicitly exited.
+            if ((uint32_t)(millis() - labLastByteMs) > LAB_FRAME_TIMEOUT_MS) {
+                labParser.reset();
+                labHandshakeIndex = 0;
+            }
+            labLastByteMs = millis();
+            // A browser may close the CDC port without sending EXIT (tab crash,
+            // unplug, OS interruption). The firmware then remains in Lab mode.
+            // Permit a fresh !IRLAB? handshake, but ONLY between binary frames:
+            // never inspect the payload of a valid binary packet as text.
+            if (labParser.idle() && (labHandshakeIndex || b == '!')) {
+                if (trackLabHandshake(b)) {
+                    enterLabMode(); // Discard any stale capture/upload state.
+                    continue;
+                }
+                if (labHandshakeIndex) continue;
+            }
+            InfraredLabTransformer::Packet packet;
+            if (labParser.consume(b, packet)) handleLabPacket(packet);
+            continue;
+        }
         if (trackResetSequence(b)) {
             resetProtocolState();
             continue;
@@ -183,6 +219,10 @@ void InfraredToyAdapter::handleHostBytes(const uint8_t* data, size_t len) {
 }
 
 void InfraredToyAdapter::handleCommandByte(uint8_t b) {
+    if (state == ProtocolState::COMMAND_MODE && trackLabHandshake(b)) {
+        enterLabMode();
+        return;
+    }
     if (b == 'v') {
         sendVersion();
         return;
@@ -260,6 +300,9 @@ void InfraredToyAdapter::resetProtocolState() {
 
     txDurationsUs.clear();
     clearRxRing();
+    labHandshakeIndex = 0;
+    labParser.reset();
+    labRawExpected = 0;
 
     rxFrameActive = false;
     stopRxCapture();
@@ -368,8 +411,8 @@ void InfraredToyAdapter::finishTransmit(bool success) {
     }
 }
 
-void InfraredToyAdapter::transmitUploadedDurations() {
-    ensureIrHardwareConfigured();
+bool InfraredToyAdapter::transmitUploadedDurations() {
+    if (!ensureIrHardwareConfigured()) return false;
 
     std::vector<rmt_data_t> symbols;
     symbols.reserve(txDurationsUs.size());
@@ -380,13 +423,12 @@ void InfraredToyAdapter::transmitUploadedDurations() {
         pulse = !pulse;
     }
 
-    if (!symbols.empty()) {
-        rmtWrite(config.txPin, symbols.data(), symbols.size(), RMT_WAIT_FOR_EVER);
-    }
+    return !symbols.empty() &&
+           rmtWrite(config.txPin, symbols.data(), symbols.size(), RMT_WAIT_FOR_EVER);
 }
 
 void InfraredToyAdapter::captureRxFrame() {
-    if (state != ProtocolState::SAMPLE_RX_MODE) {
+    if (state != ProtocolState::SAMPLE_RX_MODE && state != ProtocolState::LAB_RX_RAW) {
         return;
     }
 
@@ -430,6 +472,7 @@ bool InfraredToyAdapter::pushRxDurationUs(uint32_t us) {
     static constexpr uint32_t maxUs = maxTicks * IRTOY_UNIT_US;
 
     if (us > maxUs) {
+        ++rxOverflowCount; // Mark this capture incomplete for Lab clients.
         pushRxDuration(IRTOY_END_MARKER);
         return false;
     }
@@ -621,4 +664,348 @@ uint16_t InfraredToyAdapter::popRxDuration() {
     uint16_t value = rxRing[rxTail];
     rxTail = (rxTail + 1) % RX_RING_CAPACITY;
     return value;
+}
+
+// Lab command/response IDs. Packet names and payloads are documented in
+// InfraredLabTransformer; legacy IR Toy never sees these packets.
+namespace {
+constexpr uint8_t LAB_CAPS = 0x01;
+constexpr uint8_t LAB_RAW_START = 0x02;
+constexpr uint8_t LAB_DECODE_START = 0x03;
+constexpr uint8_t LAB_RX_STOP = 0x04;
+constexpr uint8_t LAB_TX_PROTOCOL = 0x05;
+constexpr uint8_t LAB_TX_RAW_BEGIN = 0x06;
+constexpr uint8_t LAB_TX_RAW_CHUNK = 0x07;
+constexpr uint8_t LAB_TX_RAW_COMMIT = 0x08;
+constexpr uint8_t LAB_EXIT = 0x09;
+constexpr uint8_t LAB_TX_RAW_ABORT = 0x0A;
+constexpr uint8_t LAB_TX_PROTOCOL_NAME = 0x0B;
+constexpr uint8_t LAB_PROTOCOL_LIST = 0x0C;
+constexpr uint8_t LAB_RAW_EVENT = 0x90;
+constexpr uint8_t LAB_DECODE_EVENT = 0x91;
+constexpr uint8_t LAB_OK = 0;
+constexpr uint8_t LAB_BAD_ARGUMENT = 1;
+constexpr uint8_t LAB_BAD_STATE = 2;
+constexpr uint8_t LAB_TX_FAILED = 3;
+constexpr uint8_t LAB_NO_MEMORY = 4;
+}
+
+bool InfraredToyAdapter::trackLabHandshake(uint8_t b) {
+    // Deliberately avoid all IR Toy command bytes and start-of-TX prefixes.
+    static constexpr uint8_t hello[] = {'!', 'I', 'R', 'L', 'A', 'B', '?'};
+    if (b == hello[labHandshakeIndex]) {
+        ++labHandshakeIndex;
+        if (labHandshakeIndex == sizeof(hello)) {
+            labHandshakeIndex = 0;
+            return true;
+        }
+    } else {
+        labHandshakeIndex = (b == hello[0]) ? 1 : 0;
+    }
+    return false;
+}
+
+void InfraredToyAdapter::enterLabMode() {
+    stopRxCapture();
+    clearRxRing();
+    releaseLabService();
+    txDurationsUs.clear();
+    labParser.reset();
+    labRawExpected = 0;
+    labSeenOverflow = rxOverflowCount;
+    labOutputDropped = false;
+    labLastByteMs = millis();
+    labEventSequence = 0;
+    state = ProtocolState::LAB_IDLE;
+    static constexpr uint8_t ack[] = {'I', 'R', 'L', 'A', 'B', '1', '\n'};
+    writeExact(ack, sizeof(ack), 100);
+}
+
+void InfraredToyAdapter::exitLabMode() {
+    stopLabReceiver();
+    releaseLabService();
+    txDurationsUs.clear();
+    labRawExpected = 0;
+    labParser.reset();
+    labHandshakeIndex = 0;
+    resetProtocolState();
+}
+
+bool InfraredToyAdapter::sendLabPacket(uint8_t command, uint8_t sequence,
+                                        const uint8_t* payload, uint16_t length) {
+    uint8_t frame[InfraredLabTransformer::MAX_FRAME];
+    const size_t size = InfraredLabTransformer::encode(command, sequence, payload, length,
+                                                    frame, sizeof(frame));
+    return size && writeExact(frame, size, 100);
+}
+
+void InfraredToyAdapter::sendLabStatus(const InfraredLabTransformer::Packet& packet,
+                                        uint8_t status) {
+    sendLabPacket(static_cast<uint8_t>(packet.command | 0x80), packet.sequence, &status, 1);
+}
+
+void InfraredToyAdapter::stopLabReceiver() {
+    if (state == ProtocolState::LAB_RX_RAW) {
+        stopRxCapture();
+        clearRxRing();
+    } else if (state == ProtocolState::LAB_RX_DECODED && labService) {
+        labService->stopReceiver();
+    }
+    if (state == ProtocolState::LAB_RX_RAW || state == ProtocolState::LAB_RX_DECODED) {
+        state = ProtocolState::LAB_IDLE;
+    }
+}
+
+void InfraredToyAdapter::releaseLabService() {
+    if (labService) {
+        labService->stopReceiver();
+        delete labService;
+        labService = nullptr;
+    }
+}
+
+bool InfraredToyAdapter::ensureLabService() {
+    if (labService) return true;
+    // Allocate only when the browser actually requests a decoded IR service.
+    labService = new (std::nothrow) InfraredService();
+    if (!labService) return false;
+    labService->configure(config.txPin, config.rxPin);
+    return true;
+}
+
+void InfraredToyAdapter::startLabRawRx() {
+    stopLabReceiver();
+    releaseLabService();
+    clearRxRing();
+    labSeenOverflow = rxOverflowCount;
+    state = ProtocolState::LAB_RX_RAW;
+    startRxCapture();
+}
+
+bool InfraredToyAdapter::startLabDecodedRx() {
+    stopLabReceiver();
+    if (!ensureLabService()) return false;
+    state = ProtocolState::LAB_RX_DECODED;
+    labService->startReceiver();
+    return true;
+}
+
+bool InfraredToyAdapter::sendLabProtocol(const uint8_t* data, uint16_t len) {
+    if (len != 8 || labRawExpected) return false;
+    const int16_t protocol = InfraredLabTransformer::readI16(data);
+    if (protocol < 0 || protocol >= static_cast<int16_t>(_RAW)) return false;
+    const InfraredCommand command(static_cast<InfraredProtocolEnum>(protocol),
+        InfraredLabTransformer::readI16(data + 2),
+        InfraredLabTransformer::readI16(data + 4),
+        InfraredLabTransformer::readI16(data + 6));
+    if (!InfraredCommandLimits::valid(command)) return false;
+
+    const auto previous = state;
+    if (previous == ProtocolState::LAB_RX_RAW) stopRxCapture();
+    if (!ensureLabService()) {
+        if (previous == ProtocolState::LAB_RX_RAW) startRxCapture();
+        return false;
+    }
+    if (previous == ProtocolState::LAB_RX_DECODED) labService->stopReceiver();
+    const bool sent = labService->sendInfraredCommand(command);
+    if (previous == ProtocolState::LAB_RX_DECODED) labService->startReceiver();
+    if (previous == ProtocolState::LAB_RX_RAW) {
+        releaseLabService();
+        startRxCapture();
+    }
+    return sent;
+}
+
+bool InfraredToyAdapter::transmitLabRaw() {
+    if (labRawExpected == 0 || txDurationsUs.size() != labRawExpected) return false;
+    const auto previous = state;
+    if (previous == ProtocolState::LAB_RX_RAW) stopRxCapture();
+    releaseLabService();
+    if (!ensureIrHardwareConfigured()) {
+        if (previous == ProtocolState::LAB_RX_RAW) startRxCapture();
+        if (previous == ProtocolState::LAB_RX_DECODED && ensureLabService()) labService->startReceiver();
+        return false;
+    }
+    // Unlike legacy IR Toy (fixed 38 kHz), Lab supports the requested carrier.
+    const bool sent = rmtSetCarrier(config.txPin, true, IRTOY_TX_CARRIER_ACTIVE_LEVEL,
+                                    labRawCarrierHz, 0.33f) && transmitUploadedDurations();
+    stopRxCapture(); // Revert carrier to the legacy default on next initialization.
+    if (previous == ProtocolState::LAB_RX_RAW) startRxCapture();
+    if (previous == ProtocolState::LAB_RX_DECODED) {
+        if (ensureLabService()) labService->startReceiver();
+        else state = ProtocolState::LAB_IDLE;
+    }
+    return sent;
+}
+
+void InfraredToyAdapter::handleLabPacket(const InfraredLabTransformer::Packet& packet) {
+    const uint8_t* data = packet.payload.data();
+    const uint16_t size = packet.size;
+    switch (packet.command) {
+        case LAB_CAPS: {
+            if (size) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            // Status, flags: raw RX, decoded RX, protocol TX, raw TX, native details.
+            // Max packet payload, max raw TX durations, IR Toy tick (microseconds).
+            uint8_t caps[] = {0, 0x3F, 0x00, 0, 0, 0, 0, 21, 0, 0};
+            InfraredLabTransformer::writeU16(caps + 3, InfraredLabTransformer::MAX_PAYLOAD);
+            InfraredLabTransformer::writeU16(caps + 5, LAB_MAX_RAW_DURATIONS);
+            caps[9] = InfraredLabTransformer::VERSION;
+            sendLabPacket(packet.command | 0x80, packet.sequence, caps, sizeof(caps));
+            return;
+        }
+        case LAB_RAW_START:
+            if (size || labRawExpected) return sendLabStatus(packet, LAB_BAD_STATE);
+            startLabRawRx();
+            if (!rxCaptureActive) {
+                state = ProtocolState::LAB_IDLE;
+                return sendLabStatus(packet, LAB_TX_FAILED);
+            }
+            return sendLabStatus(packet, LAB_OK);
+        case LAB_DECODE_START:
+            if (size || labRawExpected) return sendLabStatus(packet, LAB_BAD_STATE);
+            return sendLabStatus(packet, startLabDecodedRx() ? LAB_OK : LAB_NO_MEMORY);
+        case LAB_RX_STOP:
+            if (size) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            stopLabReceiver();
+            releaseLabService();
+            return sendLabStatus(packet, LAB_OK);
+        case LAB_PROTOCOL_LIST: {
+            // Optional Infrared Lab extension. Paged replies avoid a large
+            // protocol-name allocation on memory-constrained ESP32 boards.
+            if (size != 1) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            uint8_t names[InfraredLabTransformer::MAX_PAYLOAD] = {};
+            const size_t used = InfraredLabTransformer::protocolPage(data[0], names, sizeof(names));
+            if (!used) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            sendLabPacket(packet.command | 0x80, packet.sequence, names,
+                          static_cast<uint16_t>(used));
+            return;
+        }
+        case LAB_TX_PROTOCOL:
+            return sendLabStatus(packet, sendLabProtocol(data, size) ? LAB_OK : LAB_TX_FAILED);
+        case LAB_TX_PROTOCOL_NAME: {
+            // Let a web client send the firmware's MakeHex name without
+            // hardcoding the numeric InfraredProtocolEnum values in JS.
+            if (size < 8 || data[0] == 0 || data[0] > 32 ||
+                size != static_cast<uint16_t>(1 + data[0] + 6))
+                return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            const std::string name(reinterpret_cast<const char*>(data + 1), data[0]);
+            const auto protocol = InfraredProtocolMapper::toEnum(name);
+            if (protocol == _RAW || protocol == _IR_UNKNOWN)
+                return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            uint8_t parameters[8];
+            InfraredLabTransformer::writeU16(parameters, static_cast<uint16_t>(protocol));
+            for (uint8_t i = 0; i < 6; ++i) parameters[2 + i] = data[1 + data[0] + i];
+            return sendLabStatus(packet,
+                                 sendLabProtocol(parameters, sizeof(parameters)) ? LAB_OK : LAB_TX_FAILED);
+        }
+        case LAB_TX_RAW_BEGIN: {
+            if (size != 6 || labRawExpected) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            const uint32_t frequency = InfraredLabTransformer::readU32(data);
+            const uint16_t count = InfraredLabTransformer::readU16(data + 4);
+            if (frequency < 20000 || frequency > 100000 || count == 0 ||
+                count > LAB_MAX_RAW_DURATIONS)
+                return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            txDurationsUs.clear();
+            labRawExpected = count;
+            labRawCarrierHz = frequency;
+            return sendLabStatus(packet, LAB_OK);
+        }
+        case LAB_TX_RAW_CHUNK: {
+            if (!labRawExpected || size < 6 || (size - 2) % 4) {
+                return sendLabStatus(packet, LAB_BAD_STATE);
+            }
+            const uint16_t offset = InfraredLabTransformer::readU16(data);
+            const uint16_t count = (size - 2) / 4;
+            if (offset != txDurationsUs.size() ||
+                txDurationsUs.size() + count > labRawExpected)
+                return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            for (uint16_t i = 0; i < count; ++i) {
+                const uint32_t us = InfraredLabTransformer::readU32(data + 2 + 4 * i);
+                if (us == 0 || us > 1000000) {
+                    txDurationsUs.clear();
+                    labRawExpected = 0;
+                    return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+                }
+                txDurationsUs.push_back(us);
+            }
+            return sendLabStatus(packet, LAB_OK);
+        }
+        case LAB_TX_RAW_COMMIT: {
+            if (size || !labRawExpected) return sendLabStatus(packet, LAB_BAD_STATE);
+            const bool sent = transmitLabRaw();
+            txDurationsUs.clear();
+            labRawExpected = 0;
+            return sendLabStatus(packet, sent ? LAB_OK : LAB_TX_FAILED);
+        }
+        case LAB_TX_RAW_ABORT:
+            if (size) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            txDurationsUs.clear();
+            labRawExpected = 0;
+            return sendLabStatus(packet, LAB_OK);
+        case LAB_EXIT:
+            if (size) return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+            sendLabStatus(packet, LAB_OK);
+            exitLabMode();
+            return;
+        default:
+            return sendLabStatus(packet, LAB_BAD_ARGUMENT);
+    }
+}
+
+void InfraredToyAdapter::flushLabRawToUsb() {
+    if (state != ProtocolState::LAB_RX_RAW || rxRingEmpty()) return;
+    // Binary event: flags, number of 21-us ticks, LE16 tick values (FFFF=end).
+    // Adapt to 64-byte USB FIFO availability; requiring a 105-byte FIFO
+    // would prevent the stream from ever draining on some CDC backends.
+    const int available = hostSerial->availableForWrite();
+    if (available < 13) return; // 9-byte frame + 2-byte header + 1 sample.
+    const size_t maxCount = std::min<size_t>(48, (available - 11) / 2);
+    uint8_t data[2 + 48 * 2] = {};
+    if (labOutputDropped) data[0] |= 2;
+    if (rxOverflowCount != labSeenOverflow) {
+        data[0] = 1; // At least one sample was lost; signal is not trustworthy.
+        labSeenOverflow = rxOverflowCount;
+    }
+    uint8_t count = 0;
+    while (count < maxCount && !rxRingEmpty()) {
+        const auto ticks = popRxDuration();
+        InfraredLabTransformer::writeU16(data + 2 + count * 2, ticks);
+        ++count;
+        if (ticks == IRTOY_END_MARKER) break;
+    }
+    data[1] = count;
+    labOutputDropped = !sendLabPacket(LAB_RAW_EVENT, labEventSequence++, data,
+                                       static_cast<uint16_t>(2 + count * 2));
+}
+
+void InfraredToyAdapter::pollLabDecoded() {
+    if (state != ProtocolState::LAB_RX_DECODED || !labService) return;
+    const auto cmd = labService->receiveInfraredCommand();
+    if (!cmd.hasNativeDecode() &&
+        (cmd.getProtocol() == _RAW || cmd.getProtocol() == _IR_UNKNOWN)) return;
+
+    // flags (repeat/truncated), mapped protocol, device/subdevice/function,
+    // native bit length, native value LE64, name length, state length, bytes.
+    uint8_t data[21 + 48 + InfraredCommand::MAX_DECODED_STATE_BYTES] = {};
+    data[0] = (cmd.isDecodedRepeat() ? 1 : 0) |
+              (cmd.isDecodedStateTruncated() ? 2 : 0);
+    InfraredLabTransformer::writeU16(data + 1, static_cast<uint16_t>(cmd.getProtocol()));
+    InfraredLabTransformer::writeU16(data + 3, static_cast<uint16_t>(cmd.getDevice()));
+    InfraredLabTransformer::writeU16(data + 5, static_cast<uint16_t>(cmd.getSubdevice()));
+    InfraredLabTransformer::writeU16(data + 7, static_cast<uint16_t>(cmd.getFunction()));
+    InfraredLabTransformer::writeU16(data + 9, cmd.getDecodedBits());
+    const uint64_t value = cmd.getDecodedRawData();
+    for (uint8_t i = 0; i < 8; ++i) data[11 + i] = static_cast<uint8_t>(value >> (8 * i));
+    const std::string name = cmd.getDisplayProtocolName();
+    const auto& decoded = cmd.getDecodedState();
+    const size_t nameSize = std::min<size_t>(name.size(), 48);
+    if (name.size() > nameSize) data[0] |= 4;
+    if (labOutputDropped) data[0] |= 8;
+    const size_t stateSize = std::min<size_t>(decoded.size(), 96);
+    data[19] = static_cast<uint8_t>(nameSize);
+    data[20] = static_cast<uint8_t>(stateSize);
+    for (size_t i = 0; i < nameSize; ++i) data[21 + i] = static_cast<uint8_t>(name[i]);
+    for (size_t i = 0; i < stateSize; ++i) data[21 + nameSize + i] = decoded[i];
+    labOutputDropped = !sendLabPacket(LAB_DECODE_EVENT, labEventSequence++, data,
+                                      static_cast<uint16_t>(21 + nameSize + stateSize));
 }
