@@ -1,3 +1,5 @@
+#include <cmath>
+#include <cstdlib>
 #include <Transformers/SubGhzTransformer.h>
 #include <sstream>
 #include <algorithm>
@@ -521,5 +523,39 @@ bool SubGhzTransformer::parseHexToU64(const std::string& hexIn, uint64_t& out) {
     unsigned long long v = std::strtoull(s.c_str(), &end, 16);
     if (end == s.c_str() || *end != '\0') return false;
     out = static_cast<uint64_t>(v);
+    return true;
+}
+
+static bool supportedSweepFrequency(uint32_t khz) {
+    return (khz >= 300000 && khz <= 348000) ||
+           (khz >= 387000 && khz <= 464000) ||
+           (khz >= 779000 && khz <= 928000);
+}
+
+bool SubGhzTransformer::parseSweepPlan(const char* input, SweepPlan& plan) {
+    if (!input) return false;
+    float nums[3] = {};
+    const char* p = input;
+    for (int i = 0; i < 3; ++i) {
+        char* end = nullptr;
+        nums[i] = std::strtof(p, &end);
+        if (end == p || !std::isfinite(nums[i])) return false;
+        if (i < 2) {
+            if (*end != ',') return false;
+            p = end + 1;
+        } else if (*end != '\0') return false;
+    }
+    if (nums[0] < 300 || nums[1] > 928 || nums[2] < .025f || nums[2] > 5.0f || nums[1] <= nums[0]) return false;
+    const uint32_t start = static_cast<uint32_t>(std::lround(nums[0] * 1000.f));
+    const uint32_t stop = static_cast<uint32_t>(std::lround(nums[1] * 1000.f));
+    const uint32_t step = static_cast<uint32_t>(std::lround(nums[2] * 1000.f));
+    if (step < 25 || !supportedSweepFrequency(start) || !supportedSweepFrequency(stop)) return false;
+    const uint32_t count = (stop - start) / step + 1;
+    if (count < 2 || count > SweepPlan::MAX_POINTS) return false;
+    // Each point must stay in one continuous supported CC1101 band.
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!supportedSweepFrequency(start + i * step)) return false;
+    }
+    plan = {start, step, static_cast<uint16_t>(count)};
     return true;
 }

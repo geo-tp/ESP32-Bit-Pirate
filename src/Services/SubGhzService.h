@@ -46,6 +46,17 @@ public:
     std::pair<std::string, size_t> readRawPulses();
     std::vector<rmt_symbol_word_t> readRawSymbolsUntil(size_t numSamples, uint32_t timeoutMs);
     std::vector<rmt_symbol_word_t> readRawChunk();
+    // Web Lab stream: RMT partial-receive chunks belong to a single RF frame.
+    struct RawRxItem {
+        rmt_symbol_word_t symbol{};
+        uint16_t frameId = 0;
+        uint8_t flags = 0; // 1: last symbol of transaction; 2: ring overflow
+    };
+    struct RawRxBatch {
+        std::vector<RawRxItem> items;
+        bool receiveFailed = false;
+    };
+    RawRxBatch readRawBatch();
     std::vector<rmt_symbol_word_t> readRawFrame();
     void stopRawSniffer();
 
@@ -94,17 +105,26 @@ private:
 
     rmt_channel_handle_t rx_chan_ = nullptr;
     std::vector<rmt_symbol_word_t> rx_buf_;
-    std::vector<rmt_symbol_word_t> rx_ring_;
+    std::vector<RawRxItem> rx_ring_;
     size_t rx_ring_head_ = 0;
     size_t rx_ring_tail_ = 0;
-    size_t last_symbols_ = 0;
-    bool rx_done_ = false;
+    volatile bool rx_rearm_needed_ = false;
+    volatile bool rx_receive_failed_ = false;
+    // ISR-owned; ensures a dropped sample invalidates the entire transaction,
+    // even if the first overflow marker is itself later overwritten.
+    bool rx_frame_overflow_ = false;
+    uint16_t rx_frame_id_ = 0;
     uint32_t rx_resolution_hz_ = 0;
     uint32_t rx_tick_per_us_   = 0;
     TaskHandle_t rx_task_ = nullptr;
     bool rx_task_running_ = false;
     portMUX_TYPE rx_ring_mux_ = portMUX_INITIALIZER_UNLOCKED;
     
+    // Conservative OOK pulse filter: discard sub-40us glitches; a 15ms idle
+    // gap completes a frame.  Both values apply to initial RX and re-arming.
+    // Protocols with shorter genuine pulses need a dedicated capture profile.
+    static constexpr uint32_t kRxMinPulseNs = 40'000;
+    static constexpr uint32_t kRxFrameGapNs = 15'000'000;
     static constexpr size_t kRxDmaSymbols = 1024;
     static constexpr size_t kRxRingSymbols = 2048;
     static constexpr size_t kRxChunkSymbols = 256;
@@ -121,6 +141,6 @@ private:
     static void rxTaskEntry(void* arg);
     void rxTaskLoop();
     bool restartRxReceive();
-    void pushRxSymbols(const rmt_symbol_word_t* src, size_t count);
+    void IRAM_ATTR pushRxSymbols(const rmt_symbol_word_t* src, size_t count, bool isLast);
     size_t popRxSymbols(std::vector<rmt_symbol_word_t>& out, size_t maxSymbols);
 };

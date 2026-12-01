@@ -1,4 +1,34 @@
 #include <unity.h>
+#include "Transformers/SubGhzTransformer.h"
+namespace subghz_sweep_plan_tests {
+void valid() {
+    SubGhzTransformer::SweepPlan plan;
+    TEST_ASSERT_TRUE(SubGhzTransformer::parseSweepPlan("387,464,0.5", plan));
+    TEST_ASSERT_EQUAL_UINT16(155, plan.count);
+    TEST_ASSERT_EQUAL_UINT32(387000, plan.startKHz);
+    TEST_ASSERT_EQUAL_UINT32(500, plan.stepKHz);
+    TEST_ASSERT_TRUE(SubGhzTransformer::parseSweepPlan("779,928,1", plan));
+    TEST_ASSERT_EQUAL_UINT16(150, plan.count);
+    TEST_ASSERT_TRUE(SubGhzTransformer::parseSweepPlan("433.05,434.75,0.025", plan));
+    TEST_ASSERT_EQUAL_UINT16(69, plan.count);
+}
+void invalid() {
+    SubGhzTransformer::SweepPlan plan;
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("0,999,1", plan));
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("348,387,1", plan));
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("300,348,0.025", plan));
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("433,434,0", plan));
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("433,434,nan", plan));
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("433,434,0.5extra", plan));
+    TEST_ASSERT_FALSE(SubGhzTransformer::parseSweepPlan("433,432,0.5", plan));
+}
+}
+void runSubGhzSweepPlanTests() {
+    RUN_TEST(subghz_sweep_plan_tests::valid);
+    RUN_TEST(subghz_sweep_plan_tests::invalid);
+}
+
+#include <unity.h>
 
 #include <string>
 #include <vector>
@@ -186,6 +216,7 @@ void test_repeat_frame_adds_low_gaps_between_small_frames() {
 }  // namespace subghz_transformer_tests
 
 void runSubGhzTransformerTests() {
+    runSubGhzSweepPlanTests();
     using namespace subghz_transformer_tests;
     RUN_TEST(test_validation_accepts_flipper_subghz_header_with_bom);
     RUN_TEST(test_parse_raw_file_collects_signed_timings_and_metadata);

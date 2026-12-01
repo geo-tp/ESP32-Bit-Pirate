@@ -11,6 +11,14 @@
 
 class SubGhzTransformer {
 public:
+    struct SweepPlan {
+        uint32_t startKHz = 0;
+        uint32_t stepKHz = 0;
+        uint16_t count = 0;
+        static constexpr uint16_t MAX_POINTS = 192;
+
+    };
+    static bool parseSweepPlan(const char* input, SweepPlan& plan);
 
     // Validate sub file
     bool isValidSubGhzFile(const std::string& fileContent);

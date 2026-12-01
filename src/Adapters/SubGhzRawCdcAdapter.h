@@ -31,6 +31,8 @@ private:
     static constexpr uint32_t RSSI_HOLD_MS = 20;
     static constexpr size_t MAX_COMMAND_LENGTH = 32 * 1024;
     static constexpr size_t MAX_TX_TIMINGS = 4096;
+    // Bound synchronous bit-bang TX, including malformed or imported RAW files.
+    static constexpr uint64_t MAX_TX_DURATION_US = 15'000'000ULL;
     static constexpr bool RAW_RX_INVERT_LEVEL = true;
     static constexpr bool RAW_TX_INVERT_POLARITY = true;
 
@@ -42,7 +44,10 @@ private:
     static void handlePresetCommand(const std::string& value);
     static void handleRxModeCommand(const std::string& value);
     static void handleRawSendCommand(const std::string& value);
+    static void handleSweepCommand(const std::string& value);
     static void pollRawRx();
+    static void printRaw2Chunk(bool final, bool lost = false);
+    static void receiveRaw2Item(const SubGhzService::RawRxItem& item);
     static void startRxReporting();
     static void stopRxReporting();
     static void restartRxReporting();
@@ -67,5 +72,13 @@ private:
     static inline bool commandOverflow = false;
     static inline bool hardwareReady = false;
     static inline bool rxReporting = false;
+    static inline bool rxExtended = false;
+    static inline bool raw2Active = false;
+    static inline bool raw2Invalid = false;
+    static inline bool raw2Discard = false;
+    static inline uint16_t raw2DiscardId = 0;
+    static inline uint16_t raw2FrameId = 0;
+    static inline uint16_t raw2Part = 0;
+    static inline std::vector<int32_t> raw2Durations;
     static inline uint32_t lastInputPollMs = 0;
 };
