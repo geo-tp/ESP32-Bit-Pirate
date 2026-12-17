@@ -66,18 +66,21 @@ private:
     uint16_t getKaseikyoVendorIdCode(const std::string& input);
     static uint16_t packAddress(uint8_t device, int subdevice);
     
+    void releaseHardware();
     bool _configured = false;
     uint8_t _txPin = 0xFF;
     uint8_t _rxPin = 0xFF;
     IRsend* _sender = nullptr;
     IRrecv* _receiver = nullptr;
-    decode_results _results;
+    bool _receiverRunning = false;
+    decode_results _results{};
 };
 
 #else
 
 class InfraredService : public IInfraredService {
 public:
+    ~InfraredService();
     enum class JamMode : uint8_t { CARRIER, SWEEP, RANDOM };
     void configure(uint8_t tx, uint8_t rx);
     void startReceiver();
@@ -101,6 +104,9 @@ protected:
     inline static constexpr uint32_t IR_DEFAULT_FREQUENCY_KHZ = 38;
 
 private:
+    void releaseHardware();
+    uint8_t _txPin = 0xFF;
+    uint8_t _rxPin = 0xFF;
     bool _configured = false;
     bool sendMakeHexCommand(const InfraredCommand& command);
     bool sendRawSequence(const std::vector<float>& timings, uint32_t frequencyHz);

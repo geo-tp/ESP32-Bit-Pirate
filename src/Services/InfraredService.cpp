@@ -1,4 +1,5 @@
 #include "InfraredService.h"
+#include <Arduino.h>
 
 #include <algorithm>
 #include <Vendors/MakeHex.h>
@@ -18,49 +19,55 @@ IRremoteESP8266
 #include <IRremoteESP8266.h>
 #include <IRutils.h>
 
-void InfraredService::configure(uint8_t tx, uint8_t rx) {
-    if (tx == _txPin && rx == _rxPin) return;
-
-    _txPin = tx;
-    _rxPin = rx;
-
+void InfraredService::releaseHardware() {
     if (_receiver) {
-        _receiver->disableIRIn();
+        stopReceiver();
+        // Detach the edge source before the library destroys its timer/buffer.
+        detachInterrupt(_rxPin);
+        vTaskDelay(1);
         delete _receiver;
         _receiver = nullptr;
+        _results = {};
+        pinMode(_rxPin, INPUT);
     }
-
     if (_sender) {
         delete _sender;
         _sender = nullptr;
+        pinMode(_txPin, INPUT);
     }
+    _receiverRunning = false;
+    _configured = false;
+    _txPin = _rxPin = 0xFF;
+}
 
+void InfraredService::configure(uint8_t tx, uint8_t rx) {
+    if (_configured && tx == _txPin && rx == _rxPin) return;
+    releaseHardware();
+    _txPin = tx;
+    _rxPin = rx;
     _sender = new IRsend(_txPin);
     _sender->begin();
-
-    _receiver = new IRrecv(_rxPin, kRawBufferSize);
-
     _configured = true;
 }
 
 InfraredService::~InfraredService() {
-    if (_receiver) {
-        _receiver->disableIRIn();
-        delete _receiver;
-        _receiver = nullptr;
-    }
-    if (_sender) {
-        delete _sender;
-        _sender = nullptr;
-    }
+    releaseHardware();
 }
 
 void InfraredService::startReceiver() {
-    if (_receiver) _receiver->enableIRIn();
+    if (!_configured || _receiverRunning) return;
+    if (!_receiver) {
+        _receiver = new IRrecv(_rxPin, kRawBufferSize);
+        _receiver->enableIRIn();
+    } else {
+        _receiver->resume();
+    }
+    _receiverRunning = true;
 }
 
 void InfraredService::stopReceiver() {
-    if (_receiver) _receiver->disableIRIn();
+    if (_receiver && _receiverRunning) _receiver->pause();
+    _receiverRunning = false;
 }
 
 bool InfraredService::sendInfraredCommand(InfraredCommand command) {
@@ -136,7 +143,7 @@ void InfraredService::sendRaw(const std::vector<uint16_t>& timings, uint32_t khz
 
 InfraredCommand InfraredService::receiveInfraredCommand() {
     InfraredCommand command;
-    if (!_receiver || !_receiver->decode(&_results)) return command;
+    if (!_receiver || !_receiverRunning || !_receiver->decode(&_results)) return command;
 
     struct ResumeGuard {
         IRrecv* receiver;
@@ -237,7 +244,7 @@ InfraredCommand InfraredService::receiveInfraredCommand() {
 }
 
 bool InfraredService::receiveRaw(std::vector<uint16_t>& timings, uint32_t& khz) {
-    if (!_receiver) return false;
+    if (!_receiver || !_receiverRunning) return false;
 
     if (!_receiver->decode(&_results)) return false;
 
@@ -434,7 +441,26 @@ void InfraredService::configureTransmitter(uint8_t tx) {
     _configured = true;
 }
 
+void InfraredService::releaseHardware() {
+    if (!_configured) return;
+    stopReceiver();
+    IrSender.IRLedOff();
+    pinMode(_txPin, INPUT);
+#if defined(ESP32) && defined(SEND_PWM_BY_TIMER) && !defined(IR_SEND_PIN)
+    sLastSendPin = 0;
+#endif
+    pinMode(_rxPin, INPUT);
+    _configured = false;
+    _txPin = _rxPin = 0xFF;
+}
+
+InfraredService::~InfraredService() { releaseHardware(); }
+
 void InfraredService::configure(uint8_t tx, uint8_t rx) {
+    if (_configured && tx == _txPin && rx == _rxPin) return;
+    releaseHardware();
+    _txPin = tx;
+    _rxPin = rx;
 #if defined(INFRARED_RMT)
     stopReceiver();
     rxPin = rx;
