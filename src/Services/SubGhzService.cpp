@@ -1,5 +1,11 @@
 #include "SubGhzService.h"
 #include <sstream>
+#include <esp_heap_caps.h>
+#include <esp32-hal-rmt.h>
+#include <memory>
+#include <new>
+#include <cstdio>
+#include <esp_err.h>
 
 // Base
 
@@ -91,6 +97,10 @@ int SubGhzService::measurePeakRssi(uint32_t holdMs)
     return peak;
 }
 
+int SubGhzService::readRssi() {
+    return isConfigured_ ? ELECHOUSE_cc1101.getRssi() : -127;
+}
+
 std::vector<std::string> SubGhzService::getSupportedBand() const {
     return std::vector<std::string>(std::begin(kSubGhzScanBandNames), std::end(kSubGhzScanBandNames));
 }
@@ -151,12 +161,42 @@ bool IRAM_ATTR SubGhzService::on_rx_done(rmt_channel_handle_t,
     // Only the final callback requires rmt_receive() to be re-armed.
     self->pushRxSymbols(edata->received_symbols, edata->num_symbols,
                         edata->flags.is_last != 0);
-    if (edata->flags.is_last) self->rx_rearm_needed_ = true;
-    return false;
+    BaseType_t woken = pdFALSE;
+    if (edata->flags.is_last) {
+        portENTER_CRITICAL_ISR(&self->rx_ring_mux_);
+        self->rx_rearm_needed_ = true;
+        if (self->rx_task_running_ && self->rx_task_) {
+            vTaskNotifyGiveFromISR(self->rx_task_, &woken);
+        }
+        portEXIT_CRITICAL_ISR(&self->rx_ring_mux_);
+    }
+    return woken == pdTRUE;
 }
 
 bool SubGhzService::startRawSniffer(int pin) {
+    return startRawSniffer(pin, false);
+}
+
+bool SubGhzService::startRawSniffer(int pin, bool allowCompact, bool ookBursts) {
     stopRawSniffer();
+    rx_ook_bursts_ = ookBursts;
+    const size_t reserve = allowCompact ? 24 * 1024 : 0;
+    constexpr size_t allowance = 8 * 1024;
+    const auto caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    const auto dmaCaps = caps | MALLOC_CAP_DMA;
+    const auto fits = [&](size_t dma, size_t ring) {
+        const size_t ringBytes = ring * sizeof(RawRxItem);
+        const size_t dmaBytes = dma * sizeof(rmt_symbol_word_t);
+        const size_t need = ringBytes + dmaBytes + kRxTaskStackWords +
+                            kRxChunkSymbols * sizeof(RawRxItem) + allowance;
+        return heap_caps_get_free_size(caps) >= need + reserve &&
+               heap_caps_get_largest_free_block(caps) >= ringBytes &&
+               heap_caps_get_largest_free_block(caps) >= kRxTaskStackWords &&
+               heap_caps_get_largest_free_block(dmaCaps) >= dmaBytes + 63;
+    };
+    rx_start_error_ = "RXSTART:MEM";
+    if (!fits(kRxDmaSymbols, kRxRingSymbols) &&
+        (!allowCompact || !fits(kRxDmaSymbols / 2, kRxRingSymbols / 2))) return false;
 
     // --- RX channel config (new driver)
     rmt_rx_channel_config_t cfg{};
@@ -171,6 +211,7 @@ bool SubGhzService::startRawSniffer(int pin) {
     rx_tick_per_us_   = (rx_resolution_hz_ / 1000000U);
     if (rx_tick_per_us_ == 0) rx_tick_per_us_ = 1;
 
+    rx_start_error_ = "RXSTART:CHANNEL";
     esp_err_t err = rmt_new_rx_channel(&cfg, &rx_chan_);
     if (err != ESP_OK || !rx_chan_) {
         rx_chan_ = nullptr;
@@ -180,6 +221,7 @@ bool SubGhzService::startRawSniffer(int pin) {
     // --- callbacks
     rmt_rx_event_callbacks_t cbs{};
     cbs.on_recv_done = &on_rx_done;
+    rx_start_error_ = "RXSTART:CALLBACK";
     err = rmt_rx_register_event_callbacks(rx_chan_, &cbs, this);
     if (err != ESP_OK) {
         stopRawSniffer();
@@ -187,22 +229,36 @@ bool SubGhzService::startRawSniffer(int pin) {
     }
 
     // --- enable channel
+    rx_start_error_ = "RXSTART:ENABLE";
     err = rmt_enable(rx_chan_);
     if (err != ESP_OK) {
         stopRawSniffer();
         return false;
     }
 
-    // --- buffers
-    rx_buf_.assign(kRxDmaSymbols, {});
-    rx_ring_.assign(kRxRingSymbols, {});
+    // Recheck after the driver has consumed internal RAM. Use non-throwing
+    // allocations so a failed RX allocation returns an error, not abort().
+    rx_start_error_ = "RXSTART:MEM";
+    for (unsigned attempt = 0; attempt < (allowCompact ? 2u : 1u); ++attempt) {
+        const size_t dma = attempt ? kRxDmaSymbols / 2 : kRxDmaSymbols;
+        const size_t ring = attempt ? kRxRingSymbols / 2 : kRxRingSymbols;
+        if (!fits(dma, ring)) continue;
+        rx_buf_ = static_cast<rmt_symbol_word_t*>(heap_caps_aligned_alloc(
+            64, dma * sizeof(rmt_symbol_word_t), dmaCaps));
+        if (!rx_buf_) continue;
+        rx_ring_ = static_cast<RawRxItem*>(heap_caps_malloc(ring * sizeof(RawRxItem), caps));
+        if (rx_ring_) {
+            for (size_t i = 0; i < ring; ++i) new (rx_ring_ + i) RawRxItem{};
+            rx_buf_symbols_ = dma;
+            rx_ring_symbols_ = ring;
+            break;
+        }
+        heap_caps_free(rx_buf_);
+        rx_buf_ = nullptr;
+    }
+    if (!rx_buf_ || !rx_ring_) { stopRawSniffer(); return false; }
     rx_ring_head_ = 0;
     rx_ring_tail_ = 0;
-
-    if (rx_buf_.empty() || rx_ring_.empty()) {
-        stopRawSniffer();
-        return false;
-    }
 
     // --- receive config
     rmt_receive_config_t rcfg{};
@@ -210,50 +266,54 @@ bool SubGhzService::startRawSniffer(int pin) {
     rcfg.signal_range_max_ns = kRxFrameGapNs;
     rcfg.flags.en_partial_rx = 1;            // allow piece-by-piece for long streams
 
-    rx_rearm_needed_ = false;
     rx_receive_failed_ = false;
     rx_frame_overflow_ = false;
+    rx_partial_active_ = false;
+    rx_quiet_recovery_ = false;
     rx_frame_id_ = 0;
-
-    err = rmt_receive(rx_chan_,
-                      rx_buf_.data(),
-                      rx_buf_.size() * sizeof(rmt_symbol_word_t),
-                      &rcfg);
-
+    rx_rearm_needed_ = false;
+    rx_start_error_ = "RXSTART:RECEIVE";
+    err = rmt_receive(rx_chan_, rx_buf_,
+                      rx_buf_symbols_ * sizeof(rmt_symbol_word_t), &rcfg);
     if (err != ESP_OK) {
+        snprintf(rx_start_detail_, sizeof(rx_start_detail_), "RXSTART:RECEIVE:%s:0x%X",
+                 esp_err_to_name(err), static_cast<unsigned>(err));
+        rx_start_error_ = rx_start_detail_;
         stopRawSniffer();
         return false;
     }
-
+    rx_start_error_ = "RXSTART:TASK";
+    taskENTER_CRITICAL(&rx_ring_mux_);
     rx_task_running_ = true;
-    BaseType_t taskOk = xTaskCreatePinnedToCore(
-        &SubGhzService::rxTaskEntry,
-        "subghz_rx",
-        kRxTaskStackWords,
-        this,
-        2,
-        &rx_task_,
-        tskNO_AFFINITY
-    );
-    if (taskOk != pdPASS || rx_task_ == nullptr) {
+    taskEXIT_CRITICAL(&rx_ring_mux_);
+    TaskHandle_t task = nullptr;
+    const BaseType_t taskOk = xTaskCreatePinnedToCore(
+        &SubGhzService::rxTaskEntry, "subghz_rx", kRxTaskStackWords,
+        this, 2, &task, xPortGetCoreID());
+    if (taskOk != pdPASS || !task) {
         stopRawSniffer();
         return false;
     }
+    taskENTER_CRITICAL(&rx_ring_mux_);
+    rx_task_ = task;
+    taskEXIT_CRITICAL(&rx_ring_mux_);
+    rx_start_error_ = nullptr;
 
     return true;
 }
 
 void SubGhzService::stopRawSniffer() {
+    // Wait for the worker (which checks shutdown every tick) before
+    // destroying the RMT channel. Do not delete it inside a driver call.
+    taskENTER_CRITICAL(&rx_ring_mux_);
     rx_task_running_ = false;
-    if (rx_task_ != nullptr) {
-        const unsigned long waitStart = millis();
-        while (rx_task_ != nullptr && (millis() - waitStart) < 50) {
-            vTaskDelay(pdMS_TO_TICKS(1));
-        }
-        if (rx_task_ != nullptr) {
-            vTaskDelete(rx_task_);
-            rx_task_ = nullptr;
-        }
+    taskEXIT_CRITICAL(&rx_ring_mux_);
+    for (;;) {
+        taskENTER_CRITICAL(&rx_ring_mux_);
+        const bool stopped = rx_task_ == nullptr;
+        taskEXIT_CRITICAL(&rx_ring_mux_);
+        if (stopped) break;
+        vTaskDelay(1);
     }
 
     if (rx_chan_) {
@@ -262,11 +322,18 @@ void SubGhzService::stopRawSniffer() {
         rx_chan_ = nullptr;
     }
 
-    std::vector<rmt_symbol_word_t>().swap(rx_buf_);
-    std::vector<RawRxItem>().swap(rx_ring_);
+    if (rx_buf_) heap_caps_free(rx_buf_);
+    rx_buf_ = nullptr;
+    if (rx_ring_) heap_caps_free(rx_ring_);
+    rx_ring_ = nullptr;
+    rx_ring_symbols_ = 0;
+    rx_ook_bursts_ = false;
+    rx_partial_active_ = false;
+    rx_quiet_recovery_ = false;
+    rx_buf_symbols_ = 0;
+    rx_rearm_needed_ = false;
     rx_ring_head_ = 0;
     rx_ring_tail_ = 0;
-    rx_rearm_needed_ = false;
     rx_receive_failed_ = false;
     rx_frame_overflow_ = false;
     rx_frame_id_ = 0;
@@ -283,9 +350,15 @@ std::vector<rmt_symbol_word_t> SubGhzService::readRawChunk() {
 
 SubGhzService::RawRxBatch SubGhzService::readRawBatch() {
     RawRxBatch out;
+    readRawBatch(out);
+    return out;
+}
+
+void SubGhzService::readRawBatch(RawRxBatch& out) {
+    out.items.clear();
     out.items.reserve(kRxChunkSymbols);
     taskENTER_CRITICAL(&rx_ring_mux_);
-    const size_t cap = rx_ring_.size();
+    const size_t cap = rx_ring_symbols_;
     while (cap && out.items.size() < kRxChunkSymbols && rx_ring_tail_ != rx_ring_head_) {
         out.items.push_back(rx_ring_[rx_ring_tail_]);
         rx_ring_tail_ = (rx_ring_tail_ + 1) % cap;
@@ -293,7 +366,6 @@ SubGhzService::RawRxBatch SubGhzService::readRawBatch() {
     out.receiveFailed = rx_receive_failed_;
     rx_receive_failed_ = false;
     taskEXIT_CRITICAL(&rx_ring_mux_);
-    return out;
 }
 
 std::vector<rmt_symbol_word_t> SubGhzService::readRawFrame() {
@@ -388,28 +460,87 @@ std::vector<rmt_symbol_word_t> SubGhzService::readRawSymbolsUntil(size_t numSamp
 
 void SubGhzService::rxTaskEntry(void* arg) {
     auto* self = static_cast<SubGhzService*>(arg);
+    // The parent publishes the task handle after xTaskCreate returns.
+    for (;;) {
+        taskENTER_CRITICAL(&self->rx_ring_mux_);
+        const bool published = self->rx_task_ != nullptr;
+        taskEXIT_CRITICAL(&self->rx_ring_mux_);
+        if (published) break;
+        vTaskDelay(1);
+    }
     self->rxTaskLoop();
+    taskENTER_CRITICAL(&self->rx_ring_mux_);
     self->rx_task_ = nullptr;
+    taskEXIT_CRITICAL(&self->rx_ring_mux_);
     vTaskDelete(nullptr);
 }
 
 void SubGhzService::rxTaskLoop() {
-    while (rx_task_running_) {
-        if (!rx_rearm_needed_) {
-            vTaskDelay(pdMS_TO_TICKS(1));
-            continue;
-        }
+    for (;;) {
+        taskENTER_CRITICAL(&rx_ring_mux_);
+        const bool running = rx_task_running_;
+        const bool rearm = rx_rearm_needed_;
+        const bool recover = rx_ook_bursts_ && rx_quiet_recovery_ && rx_partial_active_;
+        rx_quiet_recovery_ = false;
         rx_rearm_needed_ = false;
-        // Partial callbacks do NOT end a transaction. Only rearm on is_last.
-        if (!restartRxReceive()) {
-            rx_receive_failed_ = true;
-            break;
+        taskEXIT_CRITICAL(&rx_ring_mux_);
+        if (!running) break;
+        if (rearm) {
+            if (!restartRxReceive()) {
+                taskENTER_CRITICAL(&rx_ring_mux_);
+                rx_receive_failed_ = true;
+                taskEXIT_CRITICAL(&rx_ring_mux_);
+                break;
+            }
+        } else if (recover) {
+            if (!recoverQuietRx()) {
+                taskENTER_CRITICAL(&rx_ring_mux_);
+                rx_receive_failed_ = true;
+                taskEXIT_CRITICAL(&rx_ring_mux_);
+                break;
+            }
+        } else {
+            // Notification on final callback; one tick also checks shutdown.
+            ulTaskNotifyTake(pdTRUE, 1);
         }
     }
 }
 
+void SubGhzService::requestRawQuietRecovery(bool requested) {
+    taskENTER_CRITICAL(&rx_ring_mux_);
+    rx_quiet_recovery_ = requested;
+    taskEXIT_CRITICAL(&rx_ring_mux_);
+}
+
+// IDF 5.5 RX disable also stops a running DMA transaction. This is executed
+// by the same core/task that normally rearms RMT. No allocations or SPI here.
+bool SubGhzService::recoverQuietRx() {
+    if (!rx_chan_ || !rx_buf_) return false;
+    if (rmt_disable(rx_chan_) != ESP_OK) return false;
+    // The disabled channel will not append more symbols. Insert a distinct
+    // discontinuity event after queued data; never turn a reset into a valid
+    // hardware end-of-frame or join the old tail to the next reception.
+    taskENTER_CRITICAL(&rx_ring_mux_);
+    const size_t cap=rx_ring_symbols_;
+    if (cap) {
+        RawRxItem marker{};
+        marker.frameId=rx_frame_id_++;
+        marker.flags=4;
+        const size_t next=(rx_ring_head_+1)%cap;
+        if(next==rx_ring_tail_) { rx_ring_tail_=rx_ring_head_; marker.flags|=2; }
+        rx_ring_[rx_ring_head_]=marker;
+        rx_ring_head_=next;
+    }
+    rx_frame_overflow_=false;
+    rx_rearm_needed_=false;
+    rx_partial_active_ = false;
+    taskEXIT_CRITICAL(&rx_ring_mux_);
+    if (rmt_enable(rx_chan_) != ESP_OK) return false;
+    return restartRxReceive();
+}
+
 bool SubGhzService::restartRxReceive() {
-    if (!rx_chan_ || rx_buf_.empty()) return false;
+    if (!rx_chan_ || !rx_buf_) return false;
 
     rmt_receive_config_t rcfg{};
     rcfg.signal_range_min_ns = kRxMinPulseNs;
@@ -418,15 +549,15 @@ bool SubGhzService::restartRxReceive() {
 
     return rmt_receive(
         rx_chan_,
-        rx_buf_.data(),
-        rx_buf_.size() * sizeof(rmt_symbol_word_t),
+        rx_buf_,
+        rx_buf_symbols_ * sizeof(rmt_symbol_word_t),
         &rcfg
     ) == ESP_OK;
 }
 
 void IRAM_ATTR SubGhzService::pushRxSymbols(const rmt_symbol_word_t* src, size_t count, bool isLast) {
-    if (rx_ring_.empty()) return;
-    const size_t cap = rx_ring_.size();
+    if (!rx_ring_) return;
+    const size_t cap = rx_ring_symbols_;
     // Always insert an event for an empty final callback as well.
     const size_t n = count ? count : (isLast ? 1 : 0);
     portENTER_CRITICAL_ISR(&rx_ring_mux_);
@@ -439,13 +570,18 @@ void IRAM_ATTR SubGhzService::pushRxSymbols(const rmt_symbol_word_t* src, size_t
         if (next == rx_ring_tail_) {
             // Never silently overwrite samples: mark the whole current frame
             // as corrupt, including its final event if earlier markers vanish.
-            rx_ring_tail_ = (rx_ring_tail_ + 1) % cap;
+            rx_ring_tail_ = rx_ring_head_; // discard queued fragments, not just one symbol
             rx_frame_overflow_ = true;
         }
-        if (rx_frame_overflow_) entry.flags |= 2;
+        if (rx_frame_overflow_) {
+            entry.flags |= 2;
+            // The OOK segmenter seeks a new measured gap after loss.
+            if (rx_ook_bursts_) rx_frame_overflow_ = false;
+        }
         rx_ring_[rx_ring_head_] = entry;
         rx_ring_head_ = next;
     }
+    if (rx_ook_bursts_) rx_partial_active_ = !isLast;
     if (isLast) {
         ++rx_frame_id_;
         rx_frame_overflow_ = false;
@@ -454,9 +590,9 @@ void IRAM_ATTR SubGhzService::pushRxSymbols(const rmt_symbol_word_t* src, size_t
 }
 
 size_t SubGhzService::popRxSymbols(std::vector<rmt_symbol_word_t>& out, size_t maxSymbols) {
-    if (maxSymbols == 0 || rx_ring_.empty()) return 0;
+    if (maxSymbols == 0 || !rx_ring_) return 0;
     size_t moved = 0;
-    const size_t cap = rx_ring_.size();
+    const size_t cap = rx_ring_symbols_;
     taskENTER_CRITICAL(&rx_ring_mux_);
     while (moved < maxSymbols && rx_ring_tail_ != rx_ring_head_) {
         out.push_back(rx_ring_[rx_ring_tail_].symbol);
@@ -853,6 +989,54 @@ bool SubGhzService::sendBinRaw_(const std::vector<uint8_t>& bytes,
 
 bool SubGhzService::sendRawTimings(const std::vector<int32_t>& timings) {
     return sendTimingsRawSigned_(timings);
+}
+
+bool SubGhzService::sendRawTimingsRmt(const std::vector<int32_t>& timings, float mhz) {
+    if (!isConfigured_ || timings.size() < 2 || timings.size() > 4096) return false;
+    size_t halves = 0;
+    uint64_t total = 0;
+    for (int32_t t : timings) {
+        if (!t || t == INT32_MIN) return false;
+        const uint32_t us = t < 0 ? -t : t;
+        total += us;
+        if (total > 15000000) return false;
+        halves += (us + 32766) / 32767;
+    }
+    const size_t count = (halves + 1) / 2;
+    const size_t bytes = count * sizeof(rmt_data_t);
+    const auto caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    if (heap_caps_get_free_size(caps) < bytes + 4096 ||
+        heap_caps_get_largest_free_block(caps) < bytes)
+        return applyRawSendProfile(mhz) && sendRawTimings(timings);
+    std::unique_ptr<rmt_data_t[]> symbols(new (std::nothrow) rmt_data_t[count]{});
+    if (!symbols) return applyRawSendProfile(mhz) && sendRawTimings(timings);
+    size_t half = 0;
+    for (int32_t t : timings) {
+        uint32_t us = t < 0 ? -t : t;
+        while (us) {
+            const uint16_t part = us > 32767 ? 32767 : us;
+            auto& symbol = symbols[half / 2];
+            if (half & 1) { symbol.level1 = t > 0; symbol.duration1 = part; }
+            else { symbol.level0 = t > 0; symbol.duration0 = part; }
+            ++half;
+            us -= part;
+        }
+    }
+    // Set up RMT before putting the CC1101 into TX. Do not retry after a
+    // possible partial transmission. The adapter restores its RX profile.
+    ELECHOUSE_cc1101.setSidle();
+    pinMode(gdo0_, OUTPUT);
+    digitalWrite(gdo0_, LOW);
+    if (!rmtInit(gdo0_, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_2, 1000000)) {
+        pinMode(gdo0_, INPUT);
+        return false;
+    }
+    const bool sent = rmtSetEOT(gdo0_, LOW) && applyRawSendProfile(mhz) &&
+                      rmtWrite(gdo0_, symbols.get(), count, 16000);
+    ELECHOUSE_cc1101.setSidle();
+    rmtDeinit(gdo0_);
+    pinMode(gdo0_, INPUT);
+    return sent;
 }
 
 bool SubGhzService::sendTimingsRawSigned_(const std::vector<int32_t>& timings) {
