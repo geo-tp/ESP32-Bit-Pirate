@@ -7,6 +7,10 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cmath>
+#include <new>
+
+std::unique_ptr<SubGhzRawCdcAdapter::SubGhzOokBurst> SubGhzRawCdcAdapter::ookBurst;
+SubGhzRawCdcAdapter::SubGhzOokQuiet SubGhzRawCdcAdapter::ookQuiet;
 
 void SubGhzRawCdcAdapter::run(const SubGhzRawCdcConfig& adapterConfig, IInput& deviceInput, IHostSerial& hostSerialRef) {
     hostSerial = &hostSerialRef;
@@ -50,7 +54,10 @@ void SubGhzRawCdcAdapter::begin() {
     hardwareReady = false;
     rxReporting = false;
     rxExtended = false;
+    rxRecovery = false;
+    rawRssiThreshold = -128;
     raw2Active = false; raw2Invalid = false; raw2Discard = false; raw2Durations.clear();
+    nextRaw2OutputId = 0;
     lastInputPollMs = millis();
 
     hostSerial->disableReboot();
@@ -86,17 +93,22 @@ void SubGhzRawCdcAdapter::begin() {
 
 bool SubGhzRawCdcAdapter::allocateLazyObjects() {
     if (spi == nullptr) {
-        spi = new SPIClass(HSPI);
+        spi = new (std::nothrow) SPIClass(HSPI);
     }
 
     if (subGhzService == nullptr) {
-        subGhzService = new SubGhzService();
+        subGhzService = new (std::nothrow) SubGhzService();
     }
 
     if (commandBuffer == nullptr) {
-        commandBuffer = new char[MAX_COMMAND_LENGTH + 1];
+        commandBuffer = new (std::nothrow) char[MAX_COMMAND_LENGTH + 1];
     }
 
+    if (rawLineBuffer == nullptr) {
+        rawLineBuffer = new (std::nothrow) char[RAW_LINE_CAPACITY];
+    }
+
+    if (!spi || !subGhzService || !commandBuffer || !rawLineBuffer) return false;
     commandBuffer[0] = '\0';
     return true;
 }
@@ -126,6 +138,7 @@ void SubGhzRawCdcAdapter::pollUsb() {
             continue;
         }
 
+        if (commandOverflow) continue;
         if (commandLength < MAX_COMMAND_LENGTH && std::isprint(static_cast<unsigned char>(c))) {
             commandBuffer[commandLength++] = static_cast<char>(c);
             commandBuffer[commandLength] = '\0';
@@ -151,7 +164,7 @@ void SubGhzRawCdcAdapter::handleLine(const std::string& line) {
     }
 
     if (line == "I" || line == "i") {
-        hostSerial->println("CAPS:SUBGHZ-CDC:3:CC1101:RSSI-SWEEP,RAW-RX,RAW-RX2,RAW-TX");
+        hostSerial->println("CAPS:SUBGHZ-CDC:3:CC1101:RSSI-SWEEP,RAW-RX,RAW-RX2,RAW-TX,RAW-RSSI,RAW-RECOVERY,RAW-RSSI-GATE,OOK-BURST-RX,OOK-QUIET-RECOVERY");
         return;
     }
 
@@ -168,12 +181,30 @@ void SubGhzRawCdcAdapter::handleLine(const std::string& line) {
         }
 
         hostSerial->print("RSSI:");
-        hostSerial->println(std::to_string(subGhzService->measurePeakRssi(RSSI_HOLD_MS)).c_str());
+        hostSerial->println(std::to_string(rxExtended && rxReporting ? subGhzService->readRssi() : subGhzService->measurePeakRssi(RSSI_HOLD_MS)).c_str());
         return;
     }
 
     char command = line[0];
     std::string value = line.size() > 1 ? trim(line.substr(1)) : "";
+
+    // Opt-in source filtering. Legacy clients never set T and keep full RAW.
+    if (command == 'T') {
+        if (value == "OFF") {
+            rawRssiThreshold = -128;
+        } else {
+            if (value.size() < 3 || value.size() > 4 || value[0] != '-' ||
+                !std::all_of(value.begin() + 1, value.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+                printError("RSSI_THRESHOLD"); return;
+            }
+            const int threshold = std::atoi(value.c_str());
+            if (threshold < -110 || threshold > -30) { printError("RSSI_THRESHOLD"); return; }
+            rawRssiThreshold = threshold;
+        }
+        ookQuiet.reset();
+        if (subGhzService) subGhzService->requestRawQuietRecovery(false);
+        printOk(); return;
+    }
 
     if (command == 'F' || command == 'f') {
         handleFrequencyCommand(value);
@@ -234,12 +265,13 @@ void SubGhzRawCdcAdapter::handleFrequencyCommand(const std::string& value) {
     }
 
     runtimeConfig->frequencyMhz = mhz;
+    const bool wasReporting = rxReporting;
+    stopRxReporting();
     subGhzService->tune(mhz);
     subGhzService->applySniffProfile(mhz);
-    const bool wasReporting = rxReporting;
-    restartRxReporting();
+    if (wasReporting) startRxReporting();
     if (wasReporting && !rxReporting) {
-        printError("RXSTART");
+        printError(subGhzService->rawStartError() ? subGhzService->rawStartError() : "RXSTART:MEM");
         return;
     }
     printOk();
@@ -258,12 +290,13 @@ void SubGhzRawCdcAdapter::handlePresetCommand(const std::string& value) {
     }
 
     runtimeConfig->frequencyMhz = mhz;
+    const bool wasReporting = rxReporting;
+    stopRxReporting();
     subGhzService->tune(runtimeConfig->frequencyMhz);
     subGhzService->applySniffProfile(runtimeConfig->frequencyMhz);
-    const bool wasReporting = rxReporting;
-    restartRxReporting();
+    if (wasReporting) startRxReporting();
     if (wasReporting && !rxReporting) {
-        printError("RXSTART");
+        printError(subGhzService->rawStartError() ? subGhzService->rawStartError() : "RXSTART:MEM");
         return;
     }
     printOk();
@@ -272,7 +305,7 @@ void SubGhzRawCdcAdapter::handlePresetCommand(const std::string& value) {
 void SubGhzRawCdcAdapter::handleRxModeCommand(const std::string& value) {
     if (value.empty()) {
         hostSerial->print("X:");
-        hostSerial->println(rxReporting ? (rxExtended ? "22" : "21") : "00");
+        hostSerial->println(rxReporting ? (rxExtended ? (rxRecovery ? "23" : "22") : "21") : "00");
         return;
     }
 
@@ -282,7 +315,7 @@ void SubGhzRawCdcAdapter::handleRxModeCommand(const std::string& value) {
         return;
     }
 
-    if (value == "21" || value == "22") {
+    if (value == "21" || value == "22" || value == "23") {
         if (!hardwareReady) {
             printError("CC1101");
             return;
@@ -290,13 +323,14 @@ void SubGhzRawCdcAdapter::handleRxModeCommand(const std::string& value) {
 
         // X21 remains byte-for-byte compatible for legacy Linux tools.
         stopRxReporting();
-        rxExtended = value == "22";
+        rxExtended = value != "21";
+        rxRecovery = value == "23";
         raw2Active = false;
         raw2Invalid = false;
         raw2Durations.clear();
         startRxReporting();
         if (!rxReporting) {
-            printError("RXSTART");
+            printError(subGhzService->rawStartError() ? subGhzService->rawStartError() : "RXSTART:MEM");
             return;
         }
         printOk();
@@ -326,16 +360,7 @@ void SubGhzRawCdcAdapter::handleRawSendCommand(const std::string& value) {
 
     bool wasReporting = rxReporting;
     stopRxReporting();
-    bool txProfileOk = subGhzService->applyRawSendProfile(runtimeConfig->frequencyMhz);
-    if (!txProfileOk) {
-        if (wasReporting) {
-            startRxReporting();
-        }
-        printError("TXPROFILE");
-        return;
-    }
-
-    bool sent = subGhzService->sendRawTimings(timings);
+    bool sent = subGhzService->sendRawTimingsRmt(timings, runtimeConfig->frequencyMhz);
     subGhzService->applySniffProfile(runtimeConfig->frequencyMhz);
     if (wasReporting) {
         startRxReporting();
@@ -380,19 +405,31 @@ void SubGhzRawCdcAdapter::handleSweepCommand(const std::string& value) {
 
 void SubGhzRawCdcAdapter::pollRawRx() {
     if (rxExtended) {
+        const uint32_t now = millis();
+        if (uint32_t(now - lastRssiSample) >= (ookBurst ? 1u : 2u)) {
+            lastRssiSample = now;
+            batchRssi = subGhzService->readRssi();
+            if (uint32_t(now - recentRssiAt) > (ookBurst ? 60u : 30u)) recentRssiPeak = -127;
+            if (batchRssi >= recentRssiPeak) { recentRssiPeak = batchRssi; recentRssiAt = now; }
+            if (raw2Active) raw2Peak = std::max(raw2Peak, batchRssi);
+            if (ookBurst) subGhzService->requestRawQuietRecovery(
+                ookQuiet.observe(now, batchRssi, rawRssiThreshold));
+        }
         // Drain more than one RMT callback per main-loop iteration.  The ISR
         // may have queued 1024 symbols while a previous USB line was sent.
         // Keep the work bounded so incoming USB commands still get serviced.
         constexpr unsigned kMaxBatchesPerPoll = 4;
         for (unsigned batchNo = 0; batchNo < kMaxBatchesPerPoll; ++batchNo) {
-            auto batch = subGhzService->readRawBatch();
-            if (batch.receiveFailed) {
+            subGhzService->readRawBatch(rawBatch);
+            if (rawBatch.receiveFailed) {
                 printError("RXSTOP");
                 stopRxReporting();
                 return;
             }
-            if (batch.items.empty()) break;
-            for (const auto& item : batch.items) receiveRaw2Item(item);
+            if (rawBatch.items.empty()) break;
+            for (const auto& item : rawBatch.items) {
+                if (ookBurst) receiveOokItem(item); else receiveRaw2Item(item);
+            }
         }
         return;
     }
@@ -409,15 +446,15 @@ void SubGhzRawCdcAdapter::printRaw2Chunk(bool final, bool lost) {
     if (!lost && raw2Durations.empty() && !final) return;
 
     // Formatting each timing directly to USB requires hundreds of writes per
-    // fragment, starving the RMT ring reader. Build one bounded line on the
-    // stack and submit it in one operation. No capture-sized heap allocation.
+    // fragment, starving the RMT ring reader. Reuse the buffer allocated at
+    // adapter startup and submit each bounded line in one operation.
     // 128 timings x (sign + 5 digits + comma) < 900 bytes.
-    char line[1024];
+    char* line = rawLineBuffer;
     const unsigned part = raw2Part++;
-    int written = std::snprintf(line, sizeof(line), "RAW2:%u:%u:%c:",
-                                static_cast<unsigned>(raw2FrameId), part,
+    int written = std::snprintf(line, RAW_LINE_CAPACITY, "RAW2:%u:%u:%c:",
+                                static_cast<unsigned>(raw2OutputId), part,
                                 lost ? 'X' : final ? 'E' : 'M');
-    if (written < 0 || static_cast<size_t>(written) >= sizeof(line)) {
+    if (written < 0 || static_cast<size_t>(written) >= RAW_LINE_CAPACITY) {
         raw2Durations.clear();
         printError("RAW2FORMAT");
         return;
@@ -425,25 +462,33 @@ void SubGhzRawCdcAdapter::printRaw2Chunk(bool final, bool lost) {
     size_t length = static_cast<size_t>(written);
     if (!lost) {
         for (size_t i = 0; i < raw2Durations.size(); ++i) {
-            written = std::snprintf(line + length, sizeof(line) - length,
+            written = std::snprintf(line + length, RAW_LINE_CAPACITY - length,
                                     "%s%+ld", i ? "," : "",
                                     static_cast<long>(raw2Durations[i]));
-            if (written < 0 || static_cast<size_t>(written) >= sizeof(line) - length) {
+            if (written < 0 || static_cast<size_t>(written) >= RAW_LINE_CAPACITY - length) {
                 // An impossible oversize should fail closed rather than send
                 // what looks like a complete but truncated RF transmission.
-                std::snprintf(line, sizeof(line), "RAW2:%u:%u:X:",
-                              static_cast<unsigned>(raw2FrameId), part);
+                std::snprintf(line, RAW_LINE_CAPACITY, "RAW2:%u:%u:X:",
+                              static_cast<unsigned>(raw2OutputId), part);
                 break;
             }
             length += static_cast<size_t>(written);
         }
+    }
+    if (final && !lost) {
+        char tag[48];
+        snprintf(tag, sizeof(tag), "RAWRSSI:%u:%d", unsigned(raw2OutputId), raw2Peak);
+        hostSerial->println(tag);
     }
     hostSerial->println(line);
     raw2Durations.clear();
 }
 
 void SubGhzRawCdcAdapter::receiveRaw2Item(const SubGhzService::RawRxItem& item) {
-    if (raw2Discard && item.frameId == raw2DiscardId) return;
+    if (raw2Discard && item.frameId == raw2DiscardId) {
+        if (item.flags & 1) raw2Discard = false;
+        return;
+    }
     raw2Discard = false;
     if (!raw2Active || item.frameId != raw2FrameId) {
         if (raw2Active) {
@@ -452,10 +497,13 @@ void SubGhzRawCdcAdapter::receiveRaw2Item(const SubGhzService::RawRxItem& item) 
         }
         raw2Active = true;
         raw2FrameId = item.frameId;
+        raw2OutputId = nextRaw2OutputId++;
+        raw2Peak = recentRssiPeak;
         raw2Part = 0;
         raw2Invalid = false;
         raw2Durations.clear();
     }
+    raw2Peak = std::max(raw2Peak, batchRssi);
     if (item.flags & 2) raw2Invalid = true;
     if (!raw2Invalid) {
         const auto append = [](uint8_t level, uint16_t duration) {
@@ -470,14 +518,82 @@ void SubGhzRawCdcAdapter::receiveRaw2Item(const SubGhzService::RawRxItem& item) 
         printRaw2Chunk(false, true);
         raw2Active = false;
         raw2Invalid = false;
-        raw2Discard = true;
+        raw2Discard = !(item.flags & 1);
         raw2DiscardId = item.frameId;
-    } else if (item.flags & 1) {
-        printRaw2Chunk(true);
-        raw2Active = false;
-    } else if (raw2Durations.size() >= 128) {
-        printRaw2Chunk(false);
+    } else if ((item.flags & 1) || raw2Durations.size() >= 128) {
+        const bool final = item.flags & 1;
+        // As in Workbench, decide before sending the first fragment. Once
+        // published, finish the frame even if RSSI subsequently falls.
+        if (raw2Part == 0 && rawRssiThreshold != -128 && raw2Peak < rawRssiThreshold) {
+            raw2Durations.clear();
+            raw2Active = false;
+            raw2Discard = !final;
+            raw2DiscardId = item.frameId;
+            recentRssiPeak = -127;
+            return;
+        }
+        printRaw2Chunk(final);
+        if (final) {
+            raw2Active = false;
+            recentRssiPeak = -127;
+        }
     }
+}
+
+void SubGhzRawCdcAdapter::emitOokBurst(const int16_t* timings, size_t count, int peak) {
+    if (rawRssiThreshold != -128 && peak < rawRssiThreshold) {
+        return;
+    }
+    // Independent transport IDs: one RMT transaction can contain several
+    // clean runs. Publish only after a real boundary, never a speculative prefix.
+    char* line = rawLineBuffer;
+    const unsigned id = nextRaw2OutputId++;
+    for (size_t offset=0, part=0; offset<count; offset+=128, ++part) {
+        const size_t n=std::min<size_t>(128,count-offset);
+        const bool final=offset+n==count;
+        size_t used=std::snprintf(line,RAW_LINE_CAPACITY,"RAW2:%u:%u:%c:",id,unsigned(part),final?'E':'M');
+        for (size_t i=0;i<n;++i) {
+            const int wrote=std::snprintf(line+used,RAW_LINE_CAPACITY-used,"%s%+d",i?",":"",int(timings[offset+i]));
+            if (wrote<0 || size_t(wrote)>=RAW_LINE_CAPACITY-used) {
+                std::snprintf(line,RAW_LINE_CAPACITY,"RAW2:%u:%u:X:",id,unsigned(part));
+                hostSerial->println(line);return;
+            }
+            used+=size_t(wrote);
+        }
+        if(final) { char tag[48]; std::snprintf(tag,sizeof(tag),"RAWRSSI:%u:%d",id,peak); hostSerial->println(tag); }
+        hostSerial->println(line);
+    }
+}
+
+void SubGhzRawCdcAdapter::receiveOokItem(const SubGhzService::RawRxItem& item) {
+    const auto emit=[](const int16_t* p,size_t n,int peak){emitOokBurst(p,n,peak);};
+    if(item.flags & 4) {
+        // Quiet watchdog: queued data before the reset may include a clean
+        // delimited prefix, but an unfinished tail must never be published.
+        if(!(item.flags & 2) && ookHaveInput && item.frameId==ookInputId) ookBurst->discontinuity(emit);
+        ookBurst->clear(); ookHaveInput=false; ookInputLost=false;
+        return;
+    }
+    if (!ookHaveInput || item.frameId!=ookInputId) {
+        if (ookHaveInput) ookBurst->lost(); // missing final event: no stitching
+        ookHaveInput=true;ookInputId=item.frameId;ookInputLost=false;
+        ookBurst->clear();
+    }
+    if (item.flags & 2) {
+        ookBurst->lost();
+        if (!ookInputLost) {
+            ookInputLost=true;
+            char line[48];std::snprintf(line,sizeof(line),"RAW2:%u:0:X:",unsigned(nextRaw2OutputId++));hostSerial->println(line);
+        }
+    } else {
+        const auto add=[&](uint8_t level,uint16_t us){
+            if(us) ookBurst->add((RAW_RX_INVERT_LEVEL?!level:level)?int32_t(us):-int32_t(us),recentRssiPeak,emit);
+        };
+        add(item.symbol.level0,item.symbol.duration0);
+        add(item.symbol.level1,item.symbol.duration1);
+        if(item.flags&1) ookBurst->finish(emit);
+    }
+    if(item.flags&1) {ookHaveInput=false;ookInputLost=false;ookBurst->clear();}
 }
 
 void SubGhzRawCdcAdapter::startRxReporting() {
@@ -486,8 +602,16 @@ void SubGhzRawCdcAdapter::startRxReporting() {
     }
 
     subGhzService->applySniffProfile(runtimeConfig->frequencyMhz);
-    raw2Active = false; raw2Durations.clear();
-    rxReporting = subGhzService->startRawSniffer(runtimeConfig->gdo0Pin);
+    raw2Active = false; raw2Invalid = false; raw2Discard = false; raw2Durations.clear();
+    recentRssiPeak = batchRssi = -127; lastRssiSample = recentRssiAt = millis();
+    ookBurst.reset(); ookQuiet.reset(); ookHaveInput = ookInputLost = false;
+    if (rxRecovery) {
+        ookBurst.reset(new (std::nothrow) SubGhzOokBurst());
+        if (!ookBurst) { rxReporting = false; return; }
+    }
+    rxReporting = subGhzService->startRawSniffer(runtimeConfig->gdo0Pin, true, bool(ookBurst));
+    if (!rxReporting) ookBurst.reset();
+    if (rxReporting && rxExtended) hostSerial->println(subGhzService->rawCompact() ? "RXMODE:COMPACT" : "RXMODE:FULL");
 }
 
 void SubGhzRawCdcAdapter::stopRxReporting() {
@@ -496,18 +620,10 @@ void SubGhzRawCdcAdapter::stopRxReporting() {
     }
 
     subGhzService->stopRawSniffer();
-    raw2Active = false; raw2Durations.clear();
+    ookBurst.reset(); ookQuiet.reset(); ookHaveInput = ookInputLost = false;
+    raw2Active = false; raw2Invalid = false; raw2Discard = false; raw2Durations.clear();
+    std::vector<SubGhzService::RawRxItem>().swap(rawBatch.items);
     rxReporting = false;
-}
-
-void SubGhzRawCdcAdapter::restartRxReporting() {
-    if (!rxReporting) {
-        return;
-    }
-
-    subGhzService->stopRawSniffer();
-    raw2Active = false; raw2Durations.clear();
-    rxReporting = subGhzService->startRawSniffer(runtimeConfig->gdo0Pin);
 }
 
 void SubGhzRawCdcAdapter::printHelp() {
@@ -520,8 +636,10 @@ void SubGhzRawCdcAdapter::printHelp() {
     hostSerial->println("X00        disable RX reporting");
     hostSerial->println("X21        legacy RAW RX (independent 512-timing segments)");
     hostSerial->println("X22        RAW2 framed RX (Web Lab, complete transactions)");
+    hostSerial->println("X23        RAW2 clean OOK bursts + quiet recovery");
     hostSerial->println("X          show RX reporting state");
     hostSerial->println("R          peak RSSI");
+    hostSerial->println("T-85 / TOFF  RAW2 source RSSI filter");
     hostSerial->println("G+350,-1050,+350,-350  send raw timings us (15s max)");
 }
 
