@@ -9,17 +9,25 @@
 
 class RfidService : public IRfidService {
 public:
+    ~RfidService() override { release(); }
     // Base, I2C only
     void configure(uint8_t sda, uint8_t scl) override;
     void release();
     bool begin() override;
+    bool isReady() const override { return _begun && _rfid; }
 
     // Operations
-    RfidResult read(int cardBaudRate = 0) override;  // 0 = MIFARE, 1 = FeliCa
-    RfidResult write(int cardBaudRate = 0) override;
+    RfidResult read(int cardBaudRate = 0, const MifareClassicKey& key = {}) override;
+    RfidResult pollScan(RfidScan& scan) override;
+    RfidResult readSector(unsigned sector, const MifareClassicKey& key,
+                          RfidSingleSector::Snapshot& snapshot) override;
+    RfidResult write(int cardBaudRate = 0, const MifareClassicKey& key = {}) override;
+    RfidResult pollWrite(RfidWriteSession& session) override;
     int  write_ndef();
-    RfidResult erase() override;
-    RfidResult clone(bool checkSak = true) override;
+    RfidResult erase(const MifareClassicKey& key = {}, bool type2Only = false) override;
+    RfidResult pollErase(RfidEraseSession& session) override;
+    RfidResult pollTarget(RfidTarget& target) override;
+    RfidResult clone(bool checkSak = true, const RfidTarget* confirmed = nullptr) override;
 
     // Getters
     std::string uid() const override;          // ex: "04 A2 1B ..."
@@ -33,8 +41,13 @@ public:
     void  setAtqa(const std::string& atqaHex) override;
     
     // Pages
-    int  totalPages() const;
-    int  dataPages() const;
+    int  totalPages() const override;
+    int  dataPages() const override;
+    unsigned readRetries() const override;
+    std::string readDiagnostics() const override;
+    std::vector<RfidSectorResult> sectorResults() const override;
+    std::string_view readDump() const override;
+    RfidResult dataReadResult() const override;
     bool pageReadOk() const;
     std::string allPages() const;     // dump
     void loadDump(const std::string& dump) override;
@@ -52,4 +65,6 @@ private:
     bool     _begun      = false;
 
     PN532* _rfid = nullptr;
+    bool _lastOperationWasMutation = false;
+    RfidResult _lastMutationResult = RfidResult::NotReady;
 };

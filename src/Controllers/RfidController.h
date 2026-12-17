@@ -33,7 +33,12 @@ public:
 
 private:
     // Command handlers
+    void handleScan(const TerminalCommand& cmd);
     void handleRead(const TerminalCommand& cmd);
+    void handleReadSector(const TerminalCommand& cmd);
+    void handleBruteforce();
+    void handleTagBruteforce();
+    void handleSectorBruteforce();
     void handleWrite(const TerminalCommand& cmd);
     void handleWriteUid(); 
     void handleWriteBlock();
@@ -41,7 +46,13 @@ private:
     void handleClone(const TerminalCommand& cmd);
     void handleConfig();
     void handleHelp();
-
+    
+    void showClassicIssue(const RfidClassicSession& session, RfidResult result);
+    void scanTag(const TerminalCommand& cmd, int mode, const MifareClassicKey& key);
+    void showReadResult(const MifareClassicKey& key, bool showIdentity = true);
+    bool showReadDump(bool wide = false);
+    void showSectorReport();
+    
 private:
 bool configured = false;
 

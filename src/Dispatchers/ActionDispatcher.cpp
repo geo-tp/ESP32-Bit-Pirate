@@ -430,7 +430,10 @@ void ActionDispatcher::releaseMode(ModeEnum currentMode, ModeEnum newMode) {
         case ModeEnum::HDUART:
             provider.getHdUartController().ensureReleased();
             break;
-
+        case ModeEnum::RFID:
+            provider.getRfidService().release();
+            break;
+            
         default:
             break;
     }

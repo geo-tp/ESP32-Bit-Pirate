@@ -13,6 +13,8 @@
 #include <ctype.h>
 #include <cstdint>
 #include <cstddef>
+#include "Models/MifareClassicKey.h"
+#include "Models/RfidTarget.h"
 
 class RFIDInterface {
 public:
@@ -33,12 +35,12 @@ public:
 
     typedef struct {
         byte begin = 0x03;
-        byte messageSize;
+        byte messageSize = 0;
         byte header = 0xD1;
         byte tnf = 0x01;
-        byte payloadSize;
-        byte payloadType;
-        byte payload[140];
+        byte payloadSize = 0;
+        byte payloadType = 0;
+        byte payload[140] = {};
         byte end = 0xFE;
     } NdefMessage;
 
@@ -49,6 +51,9 @@ public:
         TAG_NOT_MATCH = 3,
         TAG_AUTH_ERROR = 4,
         NOT_IMPLEMENTED = 5,
+        INVALID_DATA = 6,
+        WRITE_PROTECTED = 7,
+        NOT_READY = 8,
     };
 
     enum NDEF_Payload_Type { NDEF_TEXT = 0x54, NDEF_URI = 0x55 };
@@ -72,7 +77,7 @@ public:
         {0x00, 0x00, 0x0F, 0xFE, 0x24, 0x88}
     };
 
-    Uid uid;
+    Uid uid{};
     PrintableUID printableUID;
     NdefMessage ndefMessage;
     String strAllPages = "";
@@ -91,21 +96,24 @@ public:
     /////////////////////////////////////////////////////////////////////////////////////
     // Operations
     /////////////////////////////////////////////////////////////////////////////////////
-    virtual int read(int cardBaudRate = 0) = 0; // cardBaudRate = 0 means MIFARE, 1 means FeliCa
-    virtual int clone(bool checkSak = true) = 0;
-    virtual int erase() = 0;
-    virtual int write(int cardBaudRate = 0) = 0;
+    virtual int read(int cardBaudRate = 0, MifareClassicKey key = {}) = 0;
+    virtual int clone(bool checkSak = true, const RfidTarget* confirmed = nullptr) = 0;
+    virtual int erase(MifareClassicKey key = {}, bool type2Only = false) = 0;
+    virtual int write(int cardBaudRate = 0, MifareClassicKey key = {}) = 0;
     virtual int write_ndef() = 0;
 
 
-    String statusMessage(int status) const {
+    static String statusMessage(int status) {
         switch (status) {
             case SUCCESS: return String(F("Success"));
-            case FAILURE: return String(F("Failed reading data blocks"));
-            case TAG_NOT_PRESENT: return String(F("Failed reading. Tag not found"));
+            case FAILURE: return String(F("RFID operation failed"));
+            case TAG_NOT_PRESENT: return String(F("Tag not found"));
             case TAG_NOT_MATCH: return String(F("Error! Tags don't match"));
             case TAG_AUTH_ERROR: return String(F("Failed authenticating"));
             case NOT_IMPLEMENTED: return String(F("Not implemented"));
+            case INVALID_DATA: return String(F("Invalid data or block/page outside tag capacity"));
+            case WRITE_PROTECTED: return String(F("No writable data blocks (reserved or protected area)"));
+            case NOT_READY: return String(F("PN532 is not initialized"));
             default: return String();
         }
     }

@@ -446,8 +446,10 @@ void HelpShell::cmdSubGhz() {
 void HelpShell::cmdRfid() {
     printHeader("RFID (PN532)");
     static const char* const lines[] = {
-        "read                 - Read RFID tag data",
+        "scan                 - Scan RFID tag data",
+        "read                 - Read whole tag or one sector",
         "write                - Write UID/Block to tag",
+        "bruteforce           - Attempt to find auth keys",
         "clone                - Clone Mifare UID",
         "erase                - Erase RFID tag",
         "config               - Configure PN532 settings"
