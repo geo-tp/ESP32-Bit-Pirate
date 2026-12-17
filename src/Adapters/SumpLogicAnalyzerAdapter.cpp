@@ -132,7 +132,7 @@ void SumpLogicAnalyzerAdapter::handleCommand(uint8_t command) {
     if (command == SUMP_SET_DIVIDER) {
         uint32_t divider = readLe32();
 
-        uint32_t requestedSampleRate = SUMP_CLOCK_HZ / (divider + 1);
+        uint32_t requestedSampleRate = static_cast<uint32_t>(SUMP_CLOCK_HZ / (static_cast<uint64_t>(divider) + 1ULL));
 
         lastDebugRequestedDivider = divider;
         lastDebugRequestedSampleRate = requestedSampleRate;

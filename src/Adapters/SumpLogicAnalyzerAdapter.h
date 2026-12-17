@@ -5,7 +5,7 @@
 #include "Interfaces/IInput.h"
 #include "Interfaces/IHostSerial.h"
 
-// Exclusive one-shot USB CDC adapter for PulseView/sigrok SUMP capture.
+// Exclusive USB CDC adapter for PulseView/sigrok and repeated SUMP captures.
 // samples up to 8 GPIOs by polling
 
 struct SumpLogicAnalyzerConfig {
@@ -50,7 +50,7 @@ private:
 
     static constexpr uint32_t DEFAULT_SAMPLE_COUNT = 4096;
     static constexpr uint32_t MIN_CAPTURE_HEAP_RESERVE = 8 * 1024;
-    static constexpr uint32_t MAX_PROTOCOL_SAMPLE_COUNT = 0x00FFFFFF;
+    static constexpr uint32_t MAX_PROTOCOL_SAMPLE_COUNT = 4UL * 65536UL;
     static constexpr uint8_t MAX_CHANNELS = 8;
     static constexpr uint32_t CAPTURE_ABORT_CHECK_INTERVAL = 256;
     static constexpr uint32_t UPLOAD_ABORT_CHECK_INTERVAL = 256;
