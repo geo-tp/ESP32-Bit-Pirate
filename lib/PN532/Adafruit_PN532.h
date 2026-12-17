@@ -197,6 +197,13 @@ public:
   bool startPassiveTargetIDDetection(uint8_t cardbaudrate = PN532_MIFARE_ISO14443A);
   bool readDetectedPassiveTargetID(uint8_t *uid, uint8_t *uidLength);
   bool readDetectedPassiveTargetID();
+  enum class DetectionStatus : uint8_t {
+    NotRun, CommandFailed, AwaitingResponse, TransportError, InvalidFrame,
+    NoTarget, TargetFound
+  };
+  DetectionStatus lastDetectionStatus() const { return _lastDetectionStatus; }
+  // Last observed authentication response, -1 if no valid status was captured.
+  int lastAuthenticationStatus() const { return _lastAuthenticationStatus; }
   bool inDataExchange(uint8_t *send, uint8_t sendLength, uint8_t *response,
                       uint8_t *responseLength);
   bool inListPassiveTarget();
@@ -217,7 +224,11 @@ public:
                                           uint32_t blockNumber,
                                           uint8_t keyNumber, uint8_t *keyData);
   uint8_t mifareclassic_ReadDataBlock(uint8_t blockNumber, uint8_t *data);
+  // Validated readback for explicit erase recovery.
+  int mifareclassic_ReadDataBlockChecked(uint8_t blockNumber, uint8_t *data);
   uint8_t mifareclassic_WriteDataBlock(uint8_t blockNumber, uint8_t *data);
+  // Validated response for explicit data writes; -1 = no valid response.
+  int mifareclassic_WriteDataBlockChecked(uint8_t blockNumber, uint8_t *data);
   uint8_t mifareclassic_FormatNDEF(void);
   uint8_t mifareclassic_WriteNDEFURI(uint8_t sectorNumber,
                                      uint8_t uriIdentifier, const char *url);
@@ -255,6 +266,9 @@ public:
   static void PrintHexChar(const byte *pbtData, const uint32_t numBytes);
 
 private:
+  DetectionStatus _lastDetectionStatus = DetectionStatus::NotRun;
+  int _lastAuthenticationStatus = -1;
+  bool readPassiveFrame(uint8_t *buffer, uint8_t size);
   int8_t _irq = -1, _reset = -1, _cs = -1;
   int8_t _uid[7];        // ISO14443A uid
   int8_t _uidLen;        // uid len

@@ -566,10 +566,16 @@ bool Adafruit_PN532::setPassiveActivationRetries(uint8_t maxRetries) {
   PN532DEBUGPRINT.println(F(" "));
 #endif
 
-  if (!sendCommandCheckAck(pn532_packetbuffer, 5))
-    return 0x0; // no ACK
+  if (!sendCommandCheckAck(pn532_packetbuffer, 5)) return false;
 
-  return 1;
+  // RFConfiguration returns D5 33 with no payload. Consume the response
+  // before issuing another command, or the next ACK may be misidentified.
+  uint8_t frame[9] = {};
+  if (!readPassiveFrame(frame, sizeof(frame))) return false;
+  return frame[0] == 0 && frame[1] == 0 && frame[2] == 0xFF &&
+         frame[3] == 2 && frame[4] == 0xFE && frame[5] == 0xD5 &&
+         frame[6] == 0x33 && frame[8] == 0 &&
+         static_cast<uint8_t>(frame[5] + frame[6] + frame[7]) == 0;
 }
 
 /***** ISO14443A Commands ******/
@@ -618,7 +624,12 @@ bool Adafruit_PN532::startPassiveTargetIDDetection(uint8_t cardbaudrate) {
   pn532_packetbuffer[1] = 1; // max 1 cards at once (we can set this to 2 later)
   pn532_packetbuffer[2] = cardbaudrate;
 
-  return sendCommandCheckAck(pn532_packetbuffer, 3);
+  // Allow the finite passive-activation attempt(s) to finish. The generic
+  // 100 ms command deadline is too short for some no-target responses.
+  const bool ok = sendCommandCheckAck(pn532_packetbuffer, 3, 350);
+  _lastDetectionStatus = ok ? DetectionStatus::AwaitingResponse
+                            : DetectionStatus::CommandFailed;
+  return ok;
 }
 
 /**************************************************************************/
@@ -695,55 +706,80 @@ bool Adafruit_PN532::readDetectedPassiveTargetID(uint8_t *uid,
     @returns 1 if everything executed properly, 0 for an error
 */
 /**************************************************************************/
+// Checked transport read for passive UID detection and validated data responses.
+bool Adafruit_PN532::readPassiveFrame(uint8_t *buffer, uint8_t size) {
+  memset(buffer, 0, size);
+  if (spi_dev) {
+    uint8_t cmd = PN532_SPI_DATAREAD;
+    return spi_dev->write_then_read(&cmd, 1, buffer, size);
+  }
+  if (i2c_dev) {
+    uint8_t frame[27] = {};
+    if (size >= sizeof(frame) || !i2c_dev->read(frame, size + 1) ||
+        frame[0] != PN532_I2C_READY) return false;
+    memcpy(buffer, frame + 1, size);
+    return true;
+  }
+  if (ser_dev) {
+    const size_t received = ser_dev->readBytes(buffer, size);
+    if (size == 6) return received == size; // ACK frame
+    if (received < 8) return false;
+    const size_t expected = static_cast<size_t>(buffer[3]) + 7;
+    return received >= (expected < size ? expected : size);
+  }
+  return false;
+}
+
 bool Adafruit_PN532::readDetectedPassiveTargetID() {
-  // read data packet
-  readdata(pn532_packetbuffer, 20);
-  // check some basic stuff
-
-  /* ISO14443A card response should be in the following format:
-
-    byte            Description
-    -------------   ------------------------------------------
-    b0..6           Frame header and preamble
-    b7              Tags Found
-    b8              Tag Number (only one used in this example)
-    b9..10          SENS_RES
-    b11             SEL_RES
-    b12             NFCID Length
-    b13..NFCIDLen   NFCID                                      */
-
-#ifdef MIFAREDEBUG
-  PN532DEBUGPRINT.print(F("Found "));
-  PN532DEBUGPRINT.print(pn532_packetbuffer[7], DEC);
-  PN532DEBUGPRINT.println(F(" tags"));
-#endif
-  if (pn532_packetbuffer[7] != 1)
-    return 0;
-
-  for (int i = 0; i < 2; i++) targetUid.atqaByte[i] = pn532_packetbuffer[9 + i];
-  targetUid.sak = pn532_packetbuffer[11];
-  targetUid.size = pn532_packetbuffer[12];
-  for (uint8_t i = 0; i < pn532_packetbuffer[12]; i++) {
-    targetUid.uidByte[i] = pn532_packetbuffer[13 + i];
+  // 13 bytes before the UID, up to 10 UID bytes, then DCS and postamble.
+  uint8_t frame[25] = {};
+  if (!readPassiveFrame(frame, sizeof(frame))) {
+    _lastDetectionStatus = DetectionStatus::TransportError;
+    return false;
   }
-
-#ifdef MIFAREDEBUG
-  PN532DEBUGPRINT.print(F("ATQA:"));
-  for (uint8_t i = 0; i < 2; i++) {
-    PN532DEBUGPRINT.print(F(" 0x"));
-    PN532DEBUGPRINT.print(targetUid.atqaByte[i], HEX);
+  if (frame[0] != 0 || frame[1] != 0 || frame[2] != 0xFF ||
+      static_cast<uint8_t>(frame[3] + frame[4]) != 0 ||
+      frame[3] < 3 || frame[5] != 0xD5 || frame[6] != 0x4B) {
+    _lastDetectionStatus = DetectionStatus::InvalidFrame;
+    return false;
   }
-  PN532DEBUGPRINT.print(F("SAK: 0x"));
-  PN532DEBUGPRINT.println(targetUid.sak, HEX);
-  PN532DEBUGPRINT.print(F("UID:"));
-  for (uint8_t i = 0; i < targetUid.size; i++) {
-    PN532DEBUGPRINT.print(F(" 0x"));
-    PN532DEBUGPRINT.print(targetUid.uidByte[i], HEX);
+  if (frame[7] == 0) {
+    const bool valid = frame[3] == 3 && frame[9] == 0 &&
+        static_cast<uint8_t>(frame[5] + frame[6] + frame[7] + frame[8]) == 0;
+    _lastDetectionStatus = valid ? DetectionStatus::NoTarget
+                                 : DetectionStatus::InvalidFrame;
+    return false;
   }
-  PN532DEBUGPRINT.println();
-#endif
-
-  return 1;
+  const uint8_t uidSize = frame[12];
+  if (frame[7] != 1 || frame[8] != 1 ||
+      (uidSize != 4 && uidSize != 7 && uidSize != 10) ||
+      frame[3] < 8u + uidSize) {
+    _lastDetectionStatus = DetectionStatus::InvalidFrame;
+    return false;
+  }
+  const unsigned length = frame[3];
+  if (length + 7 <= sizeof(frame)) {
+    uint8_t sum = 0;
+    for (unsigned i = 5; i <= 5 + length; ++i) sum += frame[i];
+    if (sum != 0 || frame[6 + length] != 0) {
+      _lastDetectionStatus = DetectionStatus::InvalidFrame;
+      return false;
+    }
+  } else if (frame[11] == 0x08 || frame[11] == 0x09 || frame[11] == 0x18) {
+    // Classic responses do not include an ATS. Do not trust a truncated
+    // Classic identity when it may be used for a later mutation.
+    _lastDetectionStatus = DetectionStatus::InvalidFrame;
+    return false;
+  }
+  Uid parsed{};
+  parsed.atqaByte[0] = frame[9];
+  parsed.atqaByte[1] = frame[10];
+  parsed.sak = frame[11];
+  parsed.size = uidSize;
+  memcpy(parsed.uidByte, frame + 13, uidSize);
+  targetUid = parsed;
+  _lastDetectionStatus = DetectionStatus::TargetFound;
+  return true;
 }
 
 String Adafruit_PN532::PICC_GetTypeName(byte sak) {
@@ -1123,6 +1159,9 @@ uint8_t Adafruit_PN532::mifareclassic_AuthenticateBlock(uint8_t *uid,
                                                         uint32_t blockNumber,
                                                         uint8_t keyNumber,
                                                         uint8_t *keyData) {
+  _lastAuthenticationStatus = -1;
+  if (!uid || !keyData || (uidLen != 4 && uidLen != 7) ||
+      blockNumber > 255 || keyNumber > 1) return 0;
   // uint8_t len;
   uint8_t i;
 
@@ -1155,22 +1194,18 @@ uint8_t Adafruit_PN532::mifareclassic_AuthenticateBlock(uint8_t *uid,
   if (!sendCommandCheckAck(pn532_packetbuffer, 10 + _uidLen))
     return 0;
 
-  // Read the response packet
-  readdata(pn532_packetbuffer, 12);
-
-  // check if the response is valid and we are authenticated???
-  // for an auth success it should be bytes 5-7: 0xD5 0x41 0x00
-  // Mifare auth error is technically byte 7: 0x14 but anything other and 0x00
-  // is not good
-  if (pn532_packetbuffer[7] != 0x00) {
-#ifdef PN532DEBUG
-    PN532DEBUGPRINT.print(F("Authentification failed: "));
-    Adafruit_PN532::PrintHexChar(pn532_packetbuffer, 12);
-#endif
+  // A normal InDataExchange status response is exactly ten bytes.
+  // Never interpret stale packet-buffer contents after a transport failure.
+  uint8_t frame[10] = {};
+  if (!readPassiveFrame(frame, sizeof(frame))) return 0;
+  if (frame[0] != 0 || frame[1] != 0 || frame[2] != 0xFF ||
+      frame[3] != 3 || frame[4] != 0xFD || frame[5] != 0xD5 ||
+      frame[6] != 0x41 || frame[9] != 0 ||
+      static_cast<uint8_t>(frame[5] + frame[6] + frame[7] + frame[8]) != 0)
     return 0;
-  }
 
-  return 1;
+  _lastAuthenticationStatus = frame[7];
+  return frame[7] == 0 ? 1 : 0;
 }
 
 /**************************************************************************/
@@ -1274,6 +1309,51 @@ uint8_t Adafruit_PN532::mifareclassic_WriteDataBlock(uint8_t blockNumber,
   readdata(pn532_packetbuffer, 26);
 
   return 1;
+}
+
+// Strict readback: never use an unvalidated frame to confirm an erase.
+int Adafruit_PN532::mifareclassic_ReadDataBlockChecked(uint8_t blockNumber,
+                                                      uint8_t *data) {
+  pn532_packetbuffer[0] = PN532_COMMAND_INDATAEXCHANGE;
+  pn532_packetbuffer[1] = 1;
+  pn532_packetbuffer[2] = MIFARE_CMD_READ;
+  pn532_packetbuffer[3] = blockNumber;
+  if (!sendCommandCheckAck(pn532_packetbuffer, 4)) return -1;
+  uint8_t frame[26] = {};
+  if (!readPassiveFrame(frame, sizeof(frame))) return -1;
+  if (frame[0] != 0 || frame[1] != 0 || frame[2] != 0xFF ||
+      static_cast<uint8_t>(frame[3] + frame[4]) != 0 ||
+      frame[5] != 0xD5 || frame[6] != 0x41) return -1;
+  const unsigned length = frame[3];
+  if (length != 3 && length != 19) return -1;
+  uint8_t sum = 0;
+  for (unsigned i = 5; i <= 5 + length; ++i) sum += frame[i];
+  if (sum != 0 || frame[6 + length] != 0) return -1;
+  if (frame[7] != 0) return frame[7];
+  if (length != 19) return -1;
+  memcpy(data, frame + 8, 16);
+  return 0;
+}
+
+// Keep the legacy API untouched for other commands. Report the actual
+// InDataExchange response for the explicit data-write path.
+int Adafruit_PN532::mifareclassic_WriteDataBlockChecked(uint8_t blockNumber,
+                                                       uint8_t *data) {
+  pn532_packetbuffer[0] = PN532_COMMAND_INDATAEXCHANGE;
+  pn532_packetbuffer[1] = 1;
+  pn532_packetbuffer[2] = MIFARE_CMD_WRITE;
+  pn532_packetbuffer[3] = blockNumber;
+  memcpy(pn532_packetbuffer + 4, data, 16);
+  if (!sendCommandCheckAck(pn532_packetbuffer, 20)) return -1;
+  delay(10);
+  uint8_t frame[10] = {};
+  if (!readPassiveFrame(frame, sizeof(frame))) return -1;
+  if (frame[0] != 0 || frame[1] != 0 || frame[2] != 0xFF ||
+      frame[3] != 3 || frame[4] != 0xFD || frame[5] != 0xD5 ||
+      frame[6] != 0x41 || frame[9] != 0 ||
+      static_cast<uint8_t>(frame[5] + frame[6] + frame[7] + frame[8]) != 0)
+    return -1;
+  return frame[7];
 }
 
 /**************************************************************************/
@@ -2081,16 +2161,9 @@ uint8_t Adafruit_PN532::felica_Release() {
 */
 /**************************************************************************/
 bool Adafruit_PN532::readack() {
-  uint8_t ackbuff[6];
-
-  if (spi_dev) {
-    uint8_t cmd = PN532_SPI_DATAREAD;
-    spi_dev->write_then_read(&cmd, 1, ackbuff, 6);
-  } else if (i2c_dev || ser_dev) {
-    readdata(ackbuff, 6);
-  }
-
-  return (0 == memcmp((char *)ackbuff, (char *)pn532ack, 6));
+  uint8_t ackbuff[6] = {};
+  return readPassiveFrame(ackbuff, sizeof(ackbuff)) &&
+         memcmp(ackbuff, pn532ack, sizeof(ackbuff)) == 0;
 }
 
 /**************************************************************************/
@@ -2102,14 +2175,13 @@ bool Adafruit_PN532::isready() {
   if (spi_dev) {
     // SPI ready check via Status Request
     uint8_t cmd = PN532_SPI_STATREAD;
-    uint8_t reply;
-    spi_dev->write_then_read(&cmd, 1, &reply, 1);
-    return reply == PN532_SPI_READY;
+    uint8_t reply = 0;
+    return spi_dev->write_then_read(&cmd, 1, &reply, 1) &&
+           reply == PN532_SPI_READY;
   } else if (i2c_dev) {
     // I2C ready check via reading RDY byte
-    uint8_t rdy[1];
-    i2c_dev->read(rdy, 1);
-    return rdy[0] == PN532_I2C_READY;
+    uint8_t rdy[1] = {};
+    return i2c_dev->read(rdy, 1) && rdy[0] == PN532_I2C_READY;
   } else if (ser_dev) {
     // Serial ready check based on non-zero read buffer
     return (ser_dev->available() != 0);
