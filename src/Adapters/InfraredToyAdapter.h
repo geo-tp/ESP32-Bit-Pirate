@@ -96,7 +96,7 @@ private:
     static void requestTxChunk();
     static void processTxByte(uint8_t b);
     static void finishTransmit(bool success);
-    static bool transmitUploadedDurations();
+    static bool transmitUploadedDurations(uint32_t timeoutMs = RMT_WAIT_FOR_EVER);
     static void captureRxFrame();
 
     static bool pushRxDurationUs(uint32_t us);
@@ -160,6 +160,7 @@ private:
     static inline uint8_t txHighByte = 0;
 
     static inline bool irHardwareConfigured = false;
+    static inline bool rawPinsTouched = false;
     static inline bool rxCaptureActive = false;
     static inline bool rxFrameActive = false;
 
@@ -175,7 +176,7 @@ private:
     static inline uint32_t labSeenOverflow = 0;
     static inline bool labOutputDropped = false;
     static inline uint8_t labHandshakeIndex = 0;
-    static inline InfraredLabTransformer labParser{};
+    static inline InfraredLabTransformer* labParser = nullptr;
     static inline uint32_t labLastByteMs = 0;
     static inline uint8_t labEventSequence = 0;
     static inline uint32_t labRawCarrierHz = 38000;

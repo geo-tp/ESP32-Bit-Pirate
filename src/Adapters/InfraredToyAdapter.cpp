@@ -55,6 +55,7 @@ void InfraredToyAdapter::begin() {
     txHighByte = 0;
 
     irHardwareConfigured = false;
+    rawPinsTouched = false;
     rxCaptureActive = false;
     rxFrameActive = false;
     txPendingHighByte = false;
@@ -88,19 +89,23 @@ void InfraredToyAdapter::begin() {
 
     txDurationsUs.clear(); // Allocate only during TX, not for RX-only sessions.
     labHandshakeIndex = 0;
-    labParser.reset();
+    labParser->reset();
     labRawExpected = 0;
 }
 
 bool InfraredToyAdapter::allocateLazyBuffers() {
     if (rxRing == nullptr) {
-        rxRing = new uint16_t[RX_RING_CAPACITY];
+        rxRing = new (std::nothrow) uint16_t[RX_RING_CAPACITY];
         if (rxRing == nullptr) {
             return false;
         }
     }
 
-    return true;
+    if (labParser == nullptr) {
+        labParser = new (std::nothrow) InfraredLabTransformer();
+    }
+
+    return labParser != nullptr;
 }
 
 void InfraredToyAdapter::pollUsb() {
@@ -129,17 +134,21 @@ void InfraredToyAdapter::pollUsb() {
 bool InfraredToyAdapter::ensureIrHardwareConfigured() {
     if (irHardwareConfigured) return true;
 
+    rawPinsTouched = true;
     gpio_set_direction(static_cast<gpio_num_t>(config.rxPin), GPIO_MODE_INPUT);
     gpio_pullup_en(static_cast<gpio_num_t>(config.rxPin));
 
     gpio_set_direction(static_cast<gpio_num_t>(config.txPin), GPIO_MODE_OUTPUT);
     fastWritePinLow(config.txPin);
 
-    if (!rmtInit(config.txPin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_2, RMT_RESOLUTION_HZ))
+    if (!rmtInit(config.txPin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_2, RMT_RESOLUTION_HZ)) {
+        stopRxCapture();
         return false;
+    }
     if (!rmtSetCarrier(config.txPin, true, IRTOY_TX_CARRIER_ACTIVE_LEVEL, 38000, 0.33f) ||
         !rmtSetEOT(config.txPin, LOW)) {
         rmtDeinit(config.txPin);
+        stopRxCapture();
         return false;
     }
 
@@ -163,6 +172,11 @@ void InfraredToyAdapter::startRxCapture() {
 
 void InfraredToyAdapter::stopRxCapture() {
     if (irHardwareConfigured) rmtDeinit(config.txPin);
+    if (rawPinsTouched) {
+        pinMode(config.txPin, INPUT);
+        pinMode(config.rxPin, INPUT);
+        rawPinsTouched = false;
+    }
     irHardwareConfigured = false;
     rxCaptureActive = false;
     rxFrameActive = false;
@@ -177,7 +191,7 @@ void InfraredToyAdapter::handleHostBytes(const uint8_t* data, size_t len) {
             // Binary payloads may contain the legacy IR Toy reset/TX sequences.
             // Never inspect them unless Lab mode has explicitly exited.
             if ((uint32_t)(millis() - labLastByteMs) > LAB_FRAME_TIMEOUT_MS) {
-                labParser.reset();
+                labParser->reset();
                 labHandshakeIndex = 0;
             }
             labLastByteMs = millis();
@@ -185,7 +199,7 @@ void InfraredToyAdapter::handleHostBytes(const uint8_t* data, size_t len) {
             // unplug, OS interruption). The firmware then remains in Lab mode.
             // Permit a fresh !IRLAB? handshake, but ONLY between binary frames:
             // never inspect the payload of a valid binary packet as text.
-            if (labParser.idle() && (labHandshakeIndex || b == '!')) {
+            if (labParser->idle() && (labHandshakeIndex || b == '!')) {
                 if (trackLabHandshake(b)) {
                     enterLabMode(); // Discard any stale capture/upload state.
                     continue;
@@ -193,7 +207,7 @@ void InfraredToyAdapter::handleHostBytes(const uint8_t* data, size_t len) {
                 if (labHandshakeIndex) continue;
             }
             InfraredLabTransformer::Packet packet;
-            if (labParser.consume(b, packet)) handleLabPacket(packet);
+            if (labParser->consume(b, packet)) handleLabPacket(packet);
             continue;
         }
         if (trackResetSequence(b)) {
@@ -301,7 +315,7 @@ void InfraredToyAdapter::resetProtocolState() {
     txDurationsUs.clear();
     clearRxRing();
     labHandshakeIndex = 0;
-    labParser.reset();
+    labParser->reset();
     labRawExpected = 0;
 
     rxFrameActive = false;
@@ -411,7 +425,7 @@ void InfraredToyAdapter::finishTransmit(bool success) {
     }
 }
 
-bool InfraredToyAdapter::transmitUploadedDurations() {
+bool InfraredToyAdapter::transmitUploadedDurations(uint32_t timeoutMs) {
     if (!ensureIrHardwareConfigured()) return false;
 
     std::vector<rmt_data_t> symbols;
@@ -424,7 +438,7 @@ bool InfraredToyAdapter::transmitUploadedDurations() {
     }
 
     return !symbols.empty() &&
-           rmtWrite(config.txPin, symbols.data(), symbols.size(), RMT_WAIT_FOR_EVER);
+           rmtWrite(config.txPin, symbols.data(), symbols.size(), timeoutMs);
 }
 
 void InfraredToyAdapter::captureRxFrame() {
@@ -710,7 +724,7 @@ void InfraredToyAdapter::enterLabMode() {
     clearRxRing();
     releaseLabService();
     txDurationsUs.clear();
-    labParser.reset();
+    labParser->reset();
     labRawExpected = 0;
     labSeenOverflow = rxOverflowCount;
     labOutputDropped = false;
@@ -726,7 +740,7 @@ void InfraredToyAdapter::exitLabMode() {
     releaseLabService();
     txDurationsUs.clear();
     labRawExpected = 0;
-    labParser.reset();
+    labParser->reset();
     labHandshakeIndex = 0;
     resetProtocolState();
 }
@@ -818,6 +832,9 @@ bool InfraredToyAdapter::sendLabProtocol(const uint8_t* data, uint16_t len) {
 
 bool InfraredToyAdapter::transmitLabRaw() {
     if (labRawExpected == 0 || txDurationsUs.size() != labRawExpected) return false;
+    uint64_t totalUs = 0;
+    for (uint32_t us : txDurationsUs) totalUs += us;
+    if (totalUs > 5000000) return false;
     const auto previous = state;
     if (previous == ProtocolState::LAB_RX_RAW) stopRxCapture();
     releaseLabService();
@@ -828,7 +845,7 @@ bool InfraredToyAdapter::transmitLabRaw() {
     }
     // Unlike legacy IR Toy (fixed 38 kHz), Lab supports the requested carrier.
     const bool sent = rmtSetCarrier(config.txPin, true, IRTOY_TX_CARRIER_ACTIVE_LEVEL,
-                                    labRawCarrierHz, 0.33f) && transmitUploadedDurations();
+                                    labRawCarrierHz, 0.33f) && transmitUploadedDurations(6000);
     stopRxCapture(); // Revert carrier to the legacy default on next initialization.
     if (previous == ProtocolState::LAB_RX_RAW) startRxCapture();
     if (previous == ProtocolState::LAB_RX_DECODED) {
