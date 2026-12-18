@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" class="notranslate" translate="no"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121212"><meta name="description" content="Web Sub-GHz Lab: CC1101 stepped RSSI spectrum, narrowband activity and RAW capture/replay with ESP32 Bit Pirate.">
+<title>Web Sub-GHz Lab — ESP32 Bit Pirate</title>
+<link rel="icon" href="../../favicon.ico"><link rel="stylesheet" href="../styles/main.css"><link rel="stylesheet" href="src/styles.css">
+</head><body>
+<main class="sg-app">
+  <header class="app-header">
+    <div class="identity"><a class="brand-mark" href="../" aria-label="All Web Tools">B</a><h1>Sub-GHz Lab</h1></div>
+    <div class="header-actions"><span id="connectionState" class="state-pill">● Disconnected</span><button class="button primary" id="connectButton">Connect device</button><button class="button" id="disconnectButton" hidden>Disconnect</button><button class="icon-control" id="themeButton" aria-label="Toggle dark and light theme" title="Change theme">☼</button><button class="icon-control" data-help-open aria-expanded="false" id="helpButton" aria-label="Help" title="Help"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sub-GHz tools">
+    <button type="button" class="tab active" data-tab="wide" role="tab" aria-selected="true">◫ Wideband</button>
+    <button type="button" class="tab" data-tab="focus" role="tab" aria-selected="false">◎ Focus</button>
+    <button type="button" class="tab" data-tab="captures" role="tab" aria-selected="false">▤ Saved signals <span id="captureCount" class="count">0</span></button>
+    <span class="nav-help">CC1101 · RSSI scan + RAW OOK</span>
+  </nav>
+  <p class="notice error" id="unsupported" hidden>Web Serial is not available. Use Chrome or Edge on HTTPS or localhost.</p>
+  <section class="view active" id="wideView" aria-label="Wideband spectrum">
+    <aside class="side-card">
+      <div class="section-title"><h2>Explore frequencies</h2><span class="pill">RSSI sweep</span></div>
+      
+      <label class="field">Frequency band<select id="bandSelect"><option value="all">Full range · all 3 bands</option><option value="0">300–348 MHz · 315</option><option value="1" selected>387–464 MHz · 433</option><option value="2">779–928 MHz · 868 / 915</option></select></label>
+      <label class="field">Scan speed<select id="scanDetail"><option value="quick" selected>Quick · fewer points</option><option value="detailed">Detailed · more points</option></select></label>
+      <div class="threshold-setting"><label for="rssiThreshold">Activity threshold <strong id="thresholdValue">−85 dBm</strong></label><input id="rssiThreshold" type="range" min="-110" max="-45" step="5" value="-85" aria-describedby="thresholdHint"><span id="thresholdHint" class="muted">Display filter only.</span></div>
+      <button id="scanButton" class="button primary full" disabled>Start scanning</button>
+      <div class="inline-actions"><button id="scanStop" class="button full" disabled>Stop</button><button id="scanOnce" class="button full" disabled>Single scan</button></div>
+      <div class="stat-block"><div class="muted">Strongest frequency</div><div class="big-number" id="peakFrequency">—</div><span class="small-stat" id="peakPower">—</span><span class="threshold-hits" id="thresholdHits">No scan yet</span></div>
+      
+      
+    </aside>
+    <section class="main-card wide-main">
+      <div class="section-title"><div><h2>RF activity</h2><p class="muted" id="wideStatus">Connect a CC1101 adapter to start.</p></div><span class="live-chip" id="wideLive">IDLE</span></div>
+      <div class="plot-label"><span>Spectrum · RSSI (dBm) <i class="threshold-key"></i> threshold</span><span id="spectrumPointCount">0 points</span></div>
+      <canvas id="spectrum" tabindex="0" aria-label="Stepped RSSI spectrum" aria-describedby="spectrumHint"></canvas>
+      <div class="plot-label"><span>Waterfall · latest scans</span><span id="wideRange">387–464 MHz</span></div>
+      <canvas id="waterfall" aria-label="Frequency waterfall history"></canvas>
+      <div class="main-footer" id="spectrumHint">Click to open Focus.</div>
+    </section>
+  </section>
+  <section class="view" id="focusView" aria-label="Focused frequency reception" hidden>
+    <aside class="side-card focus-controls">
+      <div class="section-title"><h2>Focus frequency</h2><span class="pill">RAW OOK</span></div>
+      <div class="field">
+        <label for="focusFrequency">Frequency (MHz)</label>
+        <input id="focusFrequency" type="number" min="300" max="928" step=".001" value="433.920" aria-describedby="frequencyHint">
+        <span id="frequencyHint">Tune to the exact frequency.<br><strong>433.92 MHz ≠ 434 MHz</strong></span>
+      </div>
+      <div class="quick-freqs"><button data-freq="315.000">315</button><button data-freq="433.920">433.92</button><button data-freq="868.350">868.35</button><button data-freq="915.000">915</button></div>
+      <label class="field">Capture mode<select id="captureMode" aria-describedby="captureHint"><option value="raw">Full RAW</option><option value="ook" selected>Clean OOK bursts</option></select></label>
+      <div class="threshold-setting"><label for="focusThreshold">Activity threshold <strong id="focusThresholdValue">−85 dBm</strong></label><input id="focusThreshold" type="range" min="-110" max="-45" step="5" value="-85"><label class="muted"><input type="checkbox" id="filterCaptures" checked disabled> Filter live captures by RSSI</label></div>
+      <button id="tuneButton" class="button primary full" disabled>Tune & listen</button>
+      <div class="inline-actions"><button id="listenToggle" class="button full" disabled>Pause</button><button id="clearCaptures" class="button full">Clear list</button></div>
+      <div class="stat-block"><div class="muted">Latest RSSI</div><div class="big-number" id="focusRssi">—</div><span class="small-stat" id="focusStatus">Not listening</span><span class="focus-threshold-state" id="focusThresholdState">No signal measured</span></div>
+      
+    </aside>
+    <section class="main-card focus-main">
+      <div class="section-title"><div><h2>Live signal activity</h2></div><span class="live-chip" id="focusLive">IDLE</span></div>
+      <canvas id="rssiPlot" aria-label="Received signal strength over time"></canvas>
+      <div class="section-title capture-head"><h2>Captured RAW signals</h2><button class="text-button" data-tab-open="captures">View all →</button></div>
+      <p class="muted" id="captureHint"></p>
+      <div class="signal-list" id="liveCaptures"><div class="empty">No captures yet.</div></div>
+    </section>
+  </section>
+  <section class="view" id="capturesView" aria-label="RAW captures and transmission" hidden>
+    <aside class="side-card captured-sidebar">
+      <div class="section-title"><h2>Saved signals</h2><span class="pill" id="savedCount">0</span></div>
+      
+      <button class="button full" id="importButton">Import .sub</button><input id="importInput" type="file" accept=".sub,text/plain" hidden>
+      <div id="savedCaptures" class="signal-list saved-list"><div class="empty">No saved signals.</div></div>
+    </aside>
+    <section class="main-card detail-main">
+      <div class="section-title"><div><h2 id="selectedName">Choose a signal</h2><p class="muted" id="selectedSubtitle"></p></div><span class="pill" id="selectedTag">RAW</span></div>
+      <canvas id="rawWaveform" aria-label="Captured RAW pulse waveform"></canvas>
+      <div class="details-stats"><div><small>Frequency</small><strong id="detailFrequency">—</strong></div><div><small>Durations</small><strong id="detailCount">—</strong></div><div><small>Length</small><strong id="detailLength">—</strong></div><div><small>RSSI</small><strong id="detailRssi">—</strong></div></div>
+      <div class="detail-actions"><button class="button primary" id="replayButton" disabled>▶ Replay RAW</button><button class="button" id="downloadButton" disabled>↓ Download .sub</button><button class="button" id="renameButton" disabled>Rename</button><button class="button danger" id="removeButton" disabled>Delete</button></div>
+      <details class="raw-details"><summary>RAW timing data</summary><pre id="rawText">No signal selected.</pre></details>
+      <p class="fineprint">Replay limit: 15 s. Transmit only on authorized frequencies and devices.</p>
+    </section>
+  </section>
+  <footer class="app-footer"><span id="feedback" role="status">Connect the Sub-GHz Raw CDC adapter to begin.</span><button id="logButton" class="text-button" aria-expanded="false">Activity log ▾</button></footer>
+  <pre id="activityLog" class="activity-log" hidden></pre>
+</main>
+<dialog id="renameDialog"><form id="renameForm" method="dialog"><h2>Name your signal</h2><label>Signal name<input id="renameValue" maxlength="52" required placeholder="Doorbell, Power switch…"></label><div class="dialog-actions"><button id="renameCancel" type="button" class="button">Cancel</button><button type="submit" class="button primary">Save</button></div></form></dialog>
+<section id="toolHelpContent" hidden><h2 id="toolHelpTitle">Sub-GHz Lab help</h2>
+  <section><h3>Connect and scan</h3><p>Select <b>USB → SubGHz Raw CDC</b> on Bit Pirate, then connect in Chrome/Chromium. In <b>Wideband</b>, scan one band or the full range; Quick uses fewer points. Click the spectrum to open Focus, or use arrow keys (1 kHz, Shift: 10 kHz) and Enter.</p></section>
+  <section><h3>Focus and capture</h3><p>Tune to the transmitter’s exact frequency (433.92 MHz is not 434 MHz). <b>Clean OOK bursts</b> can split a press into captures; try <b>Full RAW</b> to retain all timings in each frame. A 15 ms pause can still end a frame. Use <b>Saved signals</b> to inspect, replay, rename or export Flipper RAW <code>.sub</code> files.</p></section>
+  <section><h3>Threshold and limitations</h3><p>The activity threshold highlights RSSI; it does not change CC1101 sensitivity. Focus capture filtering is enabled by default on supported firmware and can be disabled. The waterfall uses sequential RSSI sweeps, not SDR/IQ, and can miss brief signals. Replay only on authorized frequencies and equipment.</p></section>
+</section>
+<script type="module" src="../shared/help-modal.js"></script>
+<script type="module" src="src/App.js"></script>
+</body></html>
