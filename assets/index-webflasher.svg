@@ -1,33 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" role="img" aria-labelledby="title desc">
-  <title id="title">Web flasher page visual</title>
-  <desc id="desc">A compact browser interface for selecting a board and flashing firmware.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="600" viewBox="0 0 1040 600" role="img" aria-labelledby="title desc">
+  <title id="title">Web firmware flasher</title>
+  <desc id="desc">A browser installer connected to an ESP32 development board, with a completed progress bar.</desc>
   <defs>
     <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset="1" stop-color="#0f0f0f"/></linearGradient>
     <radialGradient id="cyanGlow" cx="16%" cy="20%" r="64%"><stop offset="0" stop-color="#00ffcc" stop-opacity=".13"/><stop offset="1" stop-color="#00ffcc" stop-opacity="0"/></radialGradient>
     <radialGradient id="greenGlow" cx="88%" cy="82%" r="65%"><stop offset="0" stop-color="#00ff70" stop-opacity=".10"/><stop offset="1" stop-color="#00ff70" stop-opacity="0"/></radialGradient>
-    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="progress"><stop stop-color="#00d9bf"/><stop offset="1" stop-color="#75ef9c"/></linearGradient>
   </defs>
   <rect width="1040" height="600" rx="18" fill="url(#bg)"/>
   <rect width="1040" height="600" rx="18" fill="url(#cyanGlow)"/>
   <rect width="1040" height="600" rx="18" fill="url(#greenGlow)"/>
-  <g stroke="#22312d" stroke-width="1.4" opacity=".72">
-    <path d="M70 470h900M70 390h900M70 310h900M70 230h900M70 150h900"/>
-    <path d="M170 72v456M330 72v456M490 72v456M650 72v456M810 72v456"/>
-    <path d="M-50 540L520 40M160 575L790 35M500 620L1070 120" opacity=".28"/>
-  </g>
-  
-  <rect x="106" y="92" width="828" height="416" rx="24" fill="#0b0d0c" stroke="#40514b" stroke-width="3"/>
-  <rect x="106" y="92" width="828" height="58" rx="24" fill="#141917"/><circle cx="146" cy="121" r="8" fill="#00ffcc"/><circle cx="176" cy="121" r="8" fill="#00ff70"/><circle cx="206" cy="121" r="8" fill="#ffc257"/>
-  <text x="252" y="128" fill="#d8fff2" font-family="Menlo, Courier New, monospace" font-size="21" font-weight="700">ESP32 Bit Pirate · Web Flasher</text>
-  <text x="160" y="211" fill="#f4fff9" font-family="Menlo, Courier New, monospace" font-size="29" font-weight="700">Flash your device</text>
-  <rect x="160" y="282" width="330" height="58" rx="12" fill="#101615" stroke="#40514b" stroke-width="2"/>
-  <text x="185" y="318" fill="#d8fff2" font-family="Menlo, Courier New, monospace" font-size="18" font-weight="700">ESP32-S3 DevKit</text><path d="M452 306l11 11 11-11" fill="none" stroke="#00ffcc" stroke-width="4"/>
-  <rect x="160" y="366" width="220" height="48" rx="12" fill="#1b4430" stroke="#00ffcc" stroke-width="2"/>
-  <text x="197" y="397" fill="#d8fff2" font-family="Menlo, Courier New, monospace" font-size="18" font-weight="700">FLASH DEVICE</text>
-  <rect x="560" y="196" width="310" height="238" rx="20" fill="#101615" stroke="#335149" stroke-width="2"/>
-  <text x="596" y="240" fill="#b8ffb8" font-family="Menlo, Courier New, monospace" font-size="18" font-weight="700">Ready to install</text>
-  <path d="M596 278h238" stroke="#2f3a36" stroke-width="12" stroke-linecap="round"/><path d="M596 278h151" stroke="#00ffcc" stroke-width="12" stroke-linecap="round" filter="url(#glow)"/>
-  <rect x="668" y="320" width="78" height="72" rx="10" fill="#0b0d0c" stroke="#8ab4ff" stroke-width="4"/>
-  <path d="M652 337h16m-16 22h16m78-22h16m-16 22h16M687 304v16m36-16v16m-36 72v16m36-16v16" stroke="#8ab4ff" stroke-width="3" stroke-linecap="round"/>
-
+  <rect x="95" y="106" width="547" height="388" rx="22" fill="#101914" stroke="#527b61" stroke-width="3"/>
+  <path d="M95 166h547" stroke="#355543" stroke-width="2"/>
+  <circle cx="130" cy="136" r="7" fill="#00d9a1"/><circle cx="155" cy="136" r="7" fill="#5b9270"/><circle cx="180" cy="136" r="7" fill="#5b9270"/>
+  <text x="214" y="144" fill="#b5ddc4" font-family="monospace" font-size="20" font-weight="700" letter-spacing="1">WEB FLASHER</text>
+  <text x="133" y="226" fill="#e1fff0" font-family="monospace" font-size="31" font-weight="700">Install firmware</text>
+  <rect x="133" y="253" width="378" height="55" rx="9" fill="#0b120e" stroke="#446954" stroke-width="2"/>
+  <text x="152" y="287" fill="#b8d7c2" font-family="monospace" font-size="20">ESP32-S3</text>
+  <path d="M473 274l9 9 9-9" fill="none" stroke="#7ab692" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="133" y="354" fill="#9dc7aa" font-family="monospace" font-size="18">Installing</text>
+  <rect x="133" y="372" width="378" height="18" rx="9" fill="#253b2d"/>
+  <rect x="133" y="372" width="378" height="18" rx="9" fill="url(#progress)"/>
+  <circle cx="537" cy="381" r="20" fill="#1d5138" stroke="#78d8a1" stroke-width="2"/>
+  <path d="M527 381l7 7 13-15" fill="none" stroke="#acffd0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M642 301h48" fill="none" stroke="#52ac81" stroke-width="5" stroke-dasharray="7 9" stroke-linecap="round"/>
+  <path d="M678 290l12 11-12 11" fill="none" stroke="#7be5ad" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="706" y="129" width="197" height="341" rx="22" fill="#1a4130" stroke="#78b494" stroke-width="4"/>
+  <path d="M726 161h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m169-234h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12m12 26h-12" stroke="#c6c49c" stroke-width="7" stroke-linecap="round"/>
+  <rect x="749" y="163" width="111" height="119" rx="9" fill="#18201b" stroke="#8ba99a" stroke-width="3"/>
+  <text x="804" y="216" text-anchor="middle" fill="#d9efe1" font-family="monospace" font-size="24" font-weight="700">ESP32</text>
+  <text x="804" y="247" text-anchor="middle" fill="#85d7a7" font-family="monospace" font-size="18">S3</text>
+  <rect x="751" y="314" width="42" height="36" rx="5" fill="#101b15" stroke="#649276" stroke-width="2"/>
+  <rect x="815" y="314" width="42" height="36" rx="5" fill="#101b15" stroke="#649276" stroke-width="2"/>
+  <circle cx="804" cy="385" r="9" fill="#8ef0ad"/>
+  <rect x="770" y="444" width="69" height="40" rx="8" fill="#9eaaa1" stroke="#d4dfd6" stroke-width="3"/>
+  <rect x="781" y="457" width="47" height="14" rx="4" fill="#34443a"/>
 </svg>

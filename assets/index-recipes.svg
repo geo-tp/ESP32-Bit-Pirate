@@ -1,10 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" role="img" aria-labelledby="title desc">
-  <title id="title">Recipes index visual</title><desc id="desc">A compact hardware recipe page with search and practical task cards.</desc>
-  <defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset="1" stop-color="#0f0f0f"/></linearGradient><radialGradient id="cyanGlow" cx="16%" cy="20%" r="64%"><stop offset="0" stop-color="#00ffcc" stop-opacity=".13"/><stop offset="1" stop-color="#00ffcc" stop-opacity="0"/></radialGradient><radialGradient id="greenGlow" cx="88%" cy="82%" r="65%"><stop offset="0" stop-color="#00ff70" stop-opacity=".10"/><stop offset="1" stop-color="#00ff70" stop-opacity="0"/></radialGradient></defs>
-  <rect width="1040" height="600" rx="18" fill="url(#bg)"/><rect width="1040" height="600" rx="18" fill="url(#cyanGlow)"/><rect width="1040" height="600" rx="18" fill="url(#greenGlow)"/>
-  <g stroke="#22312d" stroke-width="1.4" opacity=".72"><path d="M70 470h900M70 390h900M70 310h900M70 230h900M70 150h900"/><path d="M170 72v456M330 72v456M490 72v456M650 72v456M810 72v456"/></g>
-  <rect x="106" y="92" width="828" height="416" rx="24" fill="#0b0d0c" stroke="#40514b" stroke-width="3"/><rect x="106" y="92" width="828" height="58" rx="24" fill="#141917"/><circle cx="146" cy="121" r="8" fill="#00ffcc"/><circle cx="176" cy="121" r="8" fill="#00ff70"/><circle cx="206" cy="121" r="8" fill="#ffc257"/>
-  <text x="252" y="128" fill="#d8fff2" font-family="Menlo, Courier New, monospace" font-size="21" font-weight="700">ESP32 Bit Pirate Recipes</text>
-  <text x="150" y="205" fill="#f4fff9" font-family="Menlo, Courier New, monospace" font-size="28" font-weight="700">Hardware debugging recipes</text><rect x="150" y="228" width="740" height="46" rx="12" fill="#101615" stroke="#40514b" stroke-width="2"/><text x="176" y="258" fill="#7f9489" font-family="Menlo, Courier New, monospace" font-size="17">⌕  scan I2C, stuck bus, read EEPROM…</text>
-  <g font-family="Menlo, Courier New, monospace"><rect x="150" y="306" width="220" height="146" rx="14" fill="#101615" stroke="#00ff9966" stroke-width="2"/><rect x="410" y="306" width="220" height="146" rx="14" fill="#101615" stroke="#335149" stroke-width="2"/><rect x="670" y="306" width="220" height="146" rx="14" fill="#101615" stroke="#335149" stroke-width="2"/><text x="174" y="345" fill="#00ffcc" font-size="16" font-weight="700">I²C · Beginner</text><text x="434" y="345" fill="#b8ffb8" font-size="16" font-weight="700">SPI · Beginner</text><text x="694" y="345" fill="#8ab4ff" font-size="16" font-weight="700">UART · Intermediate</text><path d="M174 380h145M174 406h115M434 380h151M434 406h126M694 380h148M694 406h103" stroke="#d8fff2" stroke-width="7" stroke-linecap="round"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="600" viewBox="0 0 1040 600" role="img" aria-labelledby="title desc">
+  <title id="title">Hardware recipes</title>
+  <desc id="desc">A hardware board connected to a module alongside a practical recipe checklist.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset="1" stop-color="#0f0f0f"/></linearGradient>
+    <radialGradient id="cyanGlow" cx="16%" cy="20%" r="64%"><stop offset="0" stop-color="#00ffcc" stop-opacity=".13"/><stop offset="1" stop-color="#00ffcc" stop-opacity="0"/></radialGradient>
+    <radialGradient id="greenGlow" cx="88%" cy="82%" r="65%"><stop offset="0" stop-color="#00ff70" stop-opacity=".10"/><stop offset="1" stop-color="#00ff70" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1040" height="600" rx="18" fill="url(#bg)"/>
+  <rect width="1040" height="600" rx="18" fill="url(#cyanGlow)"/>
+  <rect width="1040" height="600" rx="18" fill="url(#greenGlow)"/>
+  <rect x="90" y="126" width="530" height="352" rx="26" fill="#101a16" stroke="#416c58" stroke-width="3"/>
+  <rect x="118" y="154" width="474" height="296" rx="16" fill="#0b110e" stroke="#28493a" stroke-width="2"/>
+  <text x="146" y="193" fill="#8fb9a2" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">BENCH SETUP</text>
+  <rect x="151" y="245" width="151" height="135" rx="14" fill="#1d4432" stroke="#79b392" stroke-width="3"/>
+  <rect x="174" y="266" width="71" height="66" rx="6" fill="#121c17" stroke="#769887" stroke-width="2"/>
+  <path d="M153 352h-14m14-19h-14m14-19h-14m14-19h-14" stroke="#a8c4b1" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="286" cy="271" r="6" fill="#d5ddbc"/><circle cx="286" cy="305" r="6" fill="#d5ddbc"/><circle cx="286" cy="339" r="6" fill="#d5ddbc"/>
+  <rect x="452" y="255" width="103" height="115" rx="12" fill="#234533" stroke="#79b392" stroke-width="3"/>
+  <rect x="482" y="283" width="50" height="53" rx="5" fill="#121c17" stroke="#769887" stroke-width="2"/>
+  <path d="M286 271h63c30 0 32 17 58 17h45M286 305h166M286 339h63c30 0 32-17 58-17h45" fill="none" stroke-width="6" stroke-linecap="round"/>
+  <path d="M286 271h63c30 0 32 17 58 17h45" fill="none" stroke="#00e8bd" stroke-width="6" stroke-linecap="round"/>
+  <path d="M286 305h166" fill="none" stroke="#95cd73" stroke-width="6" stroke-linecap="round"/>
+  <path d="M286 339h63c30 0 32-17 58-17h45" fill="none" stroke="#7eaef4" stroke-width="6" stroke-linecap="round"/>
+  <rect x="570" y="76" width="362" height="448" rx="22" fill="#13221a" stroke="#638c72" stroke-width="3"/>
+  <rect x="590" y="96" width="322" height="408" rx="12" fill="#101914" stroke="#345242" stroke-width="2"/>
+  <text x="622" y="151" fill="#81edb7" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">PRACTICAL GUIDE</text>
+  <text x="622" y="199" fill="#e1fff0" font-family="monospace" font-size="30" font-weight="700">I2C scan</text>
+  <path d="M622 221h258" stroke="#355443" stroke-width="2"/>
+  <g font-family="monospace" font-size="22" fill="#d3eadc">
+    <circle cx="636" cy="271" r="14" fill="#1c4933" stroke="#5ebd83" stroke-width="2"/>
+    <path d="M629 271l5 5 10-11" fill="none" stroke="#91ffc3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="664" y="278">Connect</text>
+    <circle cx="636" cy="330" r="14" fill="#1c4933" stroke="#5ebd83" stroke-width="2"/>
+    <path d="M629 330l5 5 10-11" fill="none" stroke="#91ffc3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="664" y="337">Scan</text>
+    <circle cx="636" cy="389" r="14" fill="#1c4933" stroke="#5ebd83" stroke-width="2"/>
+    <path d="M629 389l5 5 10-11" fill="none" stroke="#91ffc3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="664" y="396">Inspect</text>
+  </g>
+  <rect x="622" y="438" width="192" height="30" rx="15" fill="#213e2d"/>
+  <text x="643" y="458" fill="#9bd1ae" font-family="monospace" font-size="15" font-weight="700">STEP BY STEP</text>
 </svg>

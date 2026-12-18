@@ -1,0 +1,83 @@
+.press-strip {
+  --press-gap: clamp(34px, 5vw, 76px);
+  min-width: 0;
+  margin: 30px 0;
+  text-align: center;
+}
+
+.press-strip h2 {
+  margin: 0 0 10px;
+  color: #b7c8bd;
+  font: 650 11px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.press-viewport {
+  overflow: hidden;
+  padding: 3px 0;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+
+.press-viewport::-webkit-scrollbar { display: none; }
+
+.press-track {
+  display: flex;
+  width: max-content;
+  max-width: none;
+  animation: press-scroll 55s linear infinite;
+}
+
+.press-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--press-gap);
+  padding-inline-end: var(--press-gap);
+}
+
+.press-strip .press-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  color: #e3eaf0;
+  font: 720 clamp(19px, 2.1vw, 25px)/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.05em;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: .73;
+  transition: opacity .2s ease;
+}
+
+.press-link img {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.press-strip .press-link:is(:hover, :focus-visible) { opacity: 1; }
+.press-strip .press-link:focus-visible { outline: 2px solid #00c995; outline-offset: 3px; border-radius: 4px; }
+.press-viewport:hover .press-track, .press-viewport:focus-within .press-track { animation-play-state: paused; }
+.press-viewport:has(:focus-visible) { overflow-x: auto; mask-image: none; }
+.press-viewport:has(:focus-visible) .press-track { animation: none; transform: none; }
+.press-viewport:has(:focus-visible) .press-copy { display: none; }
+html[data-theme="light"] .press-strip h2 { color: #476254; }
+html[data-theme="light"] .press-strip .press-link { color: #263d31; }
+
+@keyframes press-scroll {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-track { animation: none; width: 100%; }
+  .press-copy { display: none; }
+  .press-viewport { overflow: visible; mask-image: none; }
+  .press-group { width: 100%; padding: 0; gap: 12px 26px; flex-wrap: wrap; justify-content: center; }
+  .press-strip .press-link { transition: none; }
+}

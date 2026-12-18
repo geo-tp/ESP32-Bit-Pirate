@@ -68,7 +68,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/protocols/</loc>
@@ -128,7 +128,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/modules/pn532/</loc>
-    <lastmod>2026-07-07</lastmod>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/protocols/i2c/</loc>
@@ -180,7 +180,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/protocols/infrared/</loc>
-    <lastmod>2026-06-28</lastmod>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/protocols/bluetooth/</loc>
@@ -204,7 +204,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/protocols/subghz/</loc>
-    <lastmod>2026-06-28</lastmod>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/protocols/lora/</loc>
@@ -253,7 +253,15 @@
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/bridge-uart-console/</loc>
   </url>
   <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/build-infrared-remote-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/capture-infrared-remote/</loc>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/capture-subghz-ook-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/chain-commands-with-delays-cli/</loc>
@@ -290,6 +298,10 @@
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/clone-mifare-uid-magic-card/</loc>
   </url>
   <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/compare-infrared-buttons-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/configure-addressable-led-strip/</loc>
   </url>
   <url>
@@ -316,6 +328,10 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/detect-unknown-pin-with-wizard/</loc>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/diagnose-pn532-partial-read/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/dump-i2c-eeprom/</loc>
@@ -349,12 +365,25 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/first-serial-connection-firmware/</loc>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/generate-pwm-servo-signal/</loc>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/import-flipper-ir-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-infrared-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-subghz-raw-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/list-sim-phonebook-contacts/</loc>
@@ -430,6 +459,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/read-rfid-tag-pn532/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/read-sle4442-smartcard/</loc>
@@ -505,6 +535,10 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-subghz-frequency-cc1101/</loc>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-subghz-spectrum-web-lab/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-swd-pinout/</loc>
@@ -611,12 +645,18 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/use-openocd-jtag-adapter/</loc>
+    <lastmod>2026-10-11</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/use-python-automation-over-serial/</loc>
   </url>
   <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/use-bpio2-gpio-i2c-spi-adapter/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/use-subghz-raw-cdc-adapter/</loc>
+    <lastmod>2026-10-11</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/use-uart-at-shell-modem/</loc>
@@ -641,6 +681,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/write-rfid-ntag-page-pn532/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/write-spi-flash-with-flashrom/</loc>
@@ -656,6 +697,7 @@
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/wire-pn532-rfid-reader-i2c/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/wire-si4713-fm-module/</loc>
@@ -700,5 +742,33 @@
   <url>
     <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/boards/waveshare-esp32-s3-geek/</loc>
     <lastmod>2026-10-10</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/uart-baud-rate-detection/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/spi-modes-cpol-cpha/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/spi-flash-dump-esp32/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/i2c-pull-up-resistors/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/esp32-i2c-sniffing/</loc>
+    <lastmod>2026-10-12</lastmod>
+  </url>
+  <url>
+    <loc>https://geo-tp.github.io/ESP32-Bit-Pirate/articles/esp32-i2c-scanner/</loc>
+    <lastmod>2026-10-12</lastmod>
   </url>
 </urlset>

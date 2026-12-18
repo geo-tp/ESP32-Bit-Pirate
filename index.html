@@ -99,7 +99,7 @@
             "name": "What is ESP32 Bit Pirate?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "ESP32 Bit Pirate is an open-source ESP32-S3 firmware ecosystem that turns compatible boards into a multi-protocol workbench for embedded debugging, electronics learning and hardware exploration."
+              "text": "ESP32 Bit Pirate is an open-source ESP32-S3 firmware ecosystem that turns compatible boards into a multi-protocol toolkit for embedded debugging, electronics learning and hardware exploration."
             }
           },
           {
@@ -503,6 +503,10 @@
       padding: 20px;
     }
 
+    .terminal-body .eyebrow {
+      align-items: baseline;
+    }
+
     .prompt-list {
       display: grid;
       gap: 9px;
@@ -623,59 +627,22 @@
       transform: translate(-50%, -50%);
     }
 
-    .ecosystem-grid.is-pending-reveal .ecosystem-flow path {
-      opacity: 0;
-      stroke: rgba(0, 255, 204, 0.12);
-      stroke-dashoffset: 56;
-    }
-
-    .ecosystem-grid.is-revealing::before {
-      animation: ecosystem-halo-reveal 3s cubic-bezier(0.2, 0.82, 0.2, 1) both;
-    }
-
-    .ecosystem-grid.is-revealing .ecosystem-flow path {
-      animation: ecosystem-link-reveal 3s cubic-bezier(0.18, 0.68, 0.18, 1) both;
-    }
-
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(2) { animation-delay: 45ms; }
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(3) { animation-delay: 90ms; }
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(4) { animation-delay: 135ms; }
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(5) { animation-delay: 180ms; }
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(6) { animation-delay: 225ms; }
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(7) { animation-delay: 270ms; }
-    .ecosystem-grid.is-revealing .ecosystem-flow path:nth-child(8) { animation-delay: 315ms; }
-
-    .ecosystem-grid.is-revealed.is-traffic::before {
-      animation: ecosystem-halo-traffic 2.4s ease-in-out infinite;
-    }
-
-    .ecosystem-grid.is-revealed.is-traffic .ecosystem-flow path {
-      animation: ecosystem-link-traffic 1.65s linear infinite;
-    }
-
-    .ecosystem-grid.is-revealed.is-traffic .ecosystem-flow path:nth-child(2n) {
-      animation-duration: 1.9s;
-      animation-direction: reverse;
-    }
-
-    .ecosystem-grid.is-revealed.is-traffic .ecosystem-flow path:nth-child(3n) {
-      animation-delay: -0.35s;
-    }
-
-    @keyframes ecosystem-halo-reveal {
-      0% {
-        opacity: 0.34;
-        transform: translate(-50%, -50%) scale(0.94);
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .ecosystem-grid:has(.ecosystem-node-core:hover)::before {
+        animation: ecosystem-halo-traffic 2.4s ease-in-out infinite;
       }
 
-      26% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.035);
+      .ecosystem-grid:has(.ecosystem-node-core:hover) .ecosystem-flow path {
+        animation: ecosystem-link-traffic 1.65s linear infinite;
       }
 
-      100% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+      .ecosystem-grid:has(.ecosystem-node-core:hover) .ecosystem-flow path:nth-child(2n) {
+        animation-duration: 1.9s;
+        animation-direction: reverse;
+      }
+
+      .ecosystem-grid:has(.ecosystem-node-core:hover) .ecosystem-flow path:nth-child(3n) {
+        animation-delay: -0.35s;
       }
     }
 
@@ -688,25 +655,6 @@
       50% {
         opacity: 0.98;
         transform: translate(-50%, -50%) scale(1.018);
-      }
-    }
-
-    @keyframes ecosystem-link-reveal {
-      0% {
-        opacity: 0;
-        stroke: rgba(0, 255, 204, 0.12);
-        stroke-dashoffset: 56;
-      }
-
-      62% {
-        opacity: 0.88;
-        stroke: rgba(0, 255, 204, 0.58);
-      }
-
-      100% {
-        opacity: 1;
-        stroke: rgba(0, 255, 204, 0.30);
-        stroke-dashoffset: 0;
       }
     }
 
@@ -832,10 +780,11 @@
       will-change: left;
     }
 
-    .ecosystem-node-core:hover::after,
-    .ecosystem-node-core:focus-within::after {
-      opacity: 0.88;
-      animation: core-liseret 13s linear infinite;
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .ecosystem-node-core:hover::after {
+        opacity: 0.88;
+        animation: core-liseret 13s linear infinite;
+      }
     }
 
     @keyframes core-liseret {
@@ -1013,58 +962,6 @@
       height: 220px;
     }
 
-    .protocol-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-      gap: 12px;
-    }
-
-    .protocol-card {
-      display: flex;
-      min-width: 0;
-      flex-direction: column;
-      gap: 8px;
-      padding: 16px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: linear-gradient(145deg, #151917, #0f0f0f);
-      box-shadow: inset 0 0 5px #000;
-    }
-
-    .protocol-card h3 {
-      color: #f4fff9;
-    }
-
-    .protocol-card p {
-      color: #d8ddd8;
-      font-size: 0.9rem;
-      line-height: 1.55;
-    }
-
-    .protocol-card-link {
-      display: inline-flex;
-      width: fit-content;
-      margin-top: auto;
-      color: #b8ffb8;
-      font-size: 0.82rem;
-      font-weight: 800;
-      text-decoration: none;
-    }
-
-    .protocol-card-link:hover,
-    .protocol-card-link:focus-visible {
-      color: var(--cyan);
-    }
-
-    html[data-theme="light"] .protocol-card-link {
-      color: #087345;
-    }
-
-    html[data-theme="light"] .protocol-card-link:hover,
-    html[data-theme="light"] .protocol-card-link:focus-visible {
-      color: #007f7a;
-    }
-
     #start .content-card {
       border-color: rgba(0, 255, 204, 0.22);
       background:
@@ -1080,8 +977,7 @@
         linear-gradient(145deg, rgba(18, 24, 21, 0.72), rgba(9, 11, 10, 0.18));
     }
 
-    #start .content-card-link::after,
-    #protocol-workbench .protocol-card::before {
+    #start .content-card-link::after {
       position: absolute;
       top: 0;
       right: 0;
@@ -1097,11 +993,6 @@
       height: 4px;
       background: linear-gradient(90deg, rgba(0, 255, 204, 0.9), rgba(184, 255, 184, 0.72), transparent 82%);
       opacity: 0.92;
-    }
-
-    #start .content-card:nth-child(2n) .content-card-link::after,
-    #protocol-workbench .protocol-card:nth-child(2n)::before {
-      background: linear-gradient(90deg, rgba(127, 220, 255, 0.44), rgba(0, 255, 204, 0.36), transparent 78%);
     }
 
     #start .content-card:nth-child(2n) .content-card-link::after {
@@ -1139,48 +1030,88 @@
       color: var(--cyan);
     }
 
-    #protocol-workbench .protocol-grid {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-      gap: 14px;
+    .protocol-showcase {
+      margin-top: 24px;
     }
 
-    #protocol-workbench .protocol-card {
-      position: relative;
+    .protocol-tools {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .protocol-tool-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
       overflow: hidden;
-      gap: 10px;
-      padding: 18px;
-      border-color: rgba(0, 255, 204, 0.24);
-      background:
-        radial-gradient(circle at 14% 0%, rgba(0, 255, 204, 0.13), transparent 30%),
-        linear-gradient(145deg, rgba(20, 26, 23, 0.98), rgba(9, 11, 10, 0.98));
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.17), inset 0 0 5px #000;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel-bg);
+      text-decoration: none;
     }
 
-    #protocol-workbench .protocol-card h3 {
-      color: #f4fff9;
-      font-size: 1rem;
+    .protocol-tool-card:hover,
+    .protocol-tool-card:focus-visible {
+      border-color: var(--green-dim);
     }
 
-    #protocol-workbench .protocol-card p {
-      margin-bottom: 2px;
-      font-size: 0.88rem;
+    .protocol-tool-card:focus-visible {
+      outline: 2px solid var(--green-dim);
+      outline-offset: 3px;
     }
 
-    #protocol-workbench .pill-list {
-      margin-top: auto;
-      gap: 7px;
+    .protocol-tool-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 26 / 12;
+      object-fit: contain;
+      border-bottom: 1px solid var(--border);
+      background: #0b0d0c;
     }
 
-    #protocol-workbench .pill-list li {
-      min-height: 31px;
-      border-color: rgba(0, 255, 204, 0.22);
-      background: rgba(0, 255, 204, 0.055);
-      color: #caffca;
+    .protocol-tool-copy {
+      display: grid;
+      gap: 5px;
+      padding: 10px 12px;
     }
 
-    #protocol-workbench .pill-list a:hover,
-    #protocol-workbench .pill-list a:focus-visible {
-      color: var(--cyan);
+    .protocol-tool-copy h3 {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text);
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+
+    .protocol-tool-copy h3 span {
+      color: var(--green-dim);
+    }
+
+    .protocol-tool-copy p {
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 960px) {
+      .protocol-tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 420px) {
+      .protocol-tool-copy {
+        padding: 9px 10px;
+      }
+
+      .protocol-tool-copy h3 {
+        overflow-wrap: anywhere;
+      }
     }
 
     html[data-theme="light"] body #start .content-card {
@@ -1206,24 +1137,6 @@
     }
 
     html[data-theme="light"] body #start .card-arrow {
-      border-color: rgba(0, 126, 118, 0.18);
-      background: rgba(0, 126, 118, 0.06);
-      color: #087345;
-    }
-
-    html[data-theme="light"] body #protocol-workbench .protocol-card {
-      border-color: rgba(0, 126, 118, 0.18);
-      background:
-        radial-gradient(circle at 14% 0%, rgba(0, 126, 118, 0.1), transparent 30%),
-        linear-gradient(145deg, #ffffff, #f4faf7);
-      box-shadow: 0 14px 28px rgba(2, 38, 34, 0.08);
-    }
-
-    html[data-theme="light"] body #protocol-workbench .protocol-card h3 {
-      color: #10221d;
-    }
-
-    html[data-theme="light"] body #protocol-workbench .pill-list li {
       border-color: rgba(0, 126, 118, 0.18);
       background: rgba(0, 126, 118, 0.06);
       color: #087345;
@@ -2063,23 +1976,11 @@
       .button,
       .content-card,
       .system-card,
-      #protocol-workbench .protocol-card,
       .ecosystem-flow path,
       .ecosystem-node-core,
-      .ecosystem-grid.is-pending-reveal .ecosystem-flow path,
-      .ecosystem-grid.is-revealing::before,
-      .ecosystem-grid.is-revealing .ecosystem-flow path,
-      .ecosystem-grid.is-revealed.is-traffic::before,
-      .ecosystem-grid.is-revealed.is-traffic .ecosystem-flow path,
       .ecosystem-node-core::after {
         transition: none;
         animation: none;
-      }
-
-      .ecosystem-grid.is-pending-reveal .ecosystem-flow path {
-        opacity: 0.72;
-        stroke: rgba(0, 255, 204, 0.30);
-        stroke-dashoffset: 0;
       }
 
       .physics-devices.physics-enabled .physics-devices__scene {
@@ -2184,6 +2085,9 @@
       .project-supporters-list li:last-child a { flex-direction: row; min-height: 88px; }
     }
   </style>
+<link rel="stylesheet" href="assets/brand-mark.css"/>
+<link rel="stylesheet" href="assets/site-ui.css"/>
+<link rel="stylesheet" href="assets/press-strip.css"/>
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/favicon.ico" rel="icon" sizes="any"/>
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/favicon.png" rel="icon" sizes="48x48" type="image/png"/>
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/apple-touch-icon.png" rel="apple-touch-icon"/>
@@ -2193,7 +2097,6 @@
 <header class="site-header">
 <a aria-label="ESP32 Bit Pirate home" class="brand" href="./"><span aria-hidden="true" class="brand-mark">B</span><span>ESP32 Bit Pirate</span></a>
 <nav aria-label="Primary navigation" class="site-nav">
-<a href="#ecosystem"><svg aria-hidden="true" class="site-nav-icon" viewbox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="6" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="m7.8 11 8.4-4M7.8 13l8.4 4"></path></svg>Ecosystem</a>
 <a href="#start"><svg aria-hidden="true" class="site-nav-icon" viewbox="0 0 24 24"><path d="M5 4v16M5 5h11l-1.5 4L16 13H5"></path></svg>Start here</a>
 <a href="web-tools/"><svg aria-hidden="true" class="site-nav-icon" viewbox="0 0 24 24"><rect height="15" rx="2" width="18" x="3" y="4"></rect><path d="M3 8h18M7 6h.01M10 6h.01"></path></svg>Web tools</a>
 <a href="boards/"><svg aria-hidden="true" class="site-nav-icon" viewbox="0 0 24 24"><rect height="13" rx="2" width="16" x="4" y="5"></rect><path d="M8 9h8M8 13h5M7 21h10"></path></svg>Boards</a>
@@ -2205,7 +2108,7 @@
 <div class="hero-copy">
 <p class="eyebrow"><span aria-hidden="true" class="eyebrow-mark">ESP32-S3</span> open-source firmware · browser tools · recipes</p>
 <h1 id="page-title">Every bus needs a <span>driver.</span></h1>
-<p class="lead">ESP32 Bit Pirate turns compatible ESP32 boards into a practical multi-protocol workbench for electronics learning, firmware exploration, debugging and repeatable hardware tests.</p>
+<p class="lead">ESP32 Bit Pirate turns compatible ESP32 boards into a practical multi-protocol toolkit for electronics learning, firmware exploration, debugging and repeatable hardware tests.</p>
 <div class="actions">
 <a class="button primary" href="webflasher/"><svg aria-hidden="true" class="button-icon" viewbox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-12h-6z"></path></svg>Flash your device</a>
 <a class="button secondary-button" href="#ecosystem"><svg aria-hidden="true" class="button-icon" viewbox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="6" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="m7.8 11 8.4-4M7.8 13l8.4 4"></path></svg>Explore ecosystem</a>
@@ -2239,7 +2142,7 @@
 </a>
 <div class="brand-signature-copy">
 <p class="eyebrow"><span aria-hidden="true" class="eyebrow-mark">ESP32 Bit Pirate</span> project</p>
-<h2 id="bit-pirate-identity-title">Turn a $5 ESP32-S3 into a browser-based hardware workbench.</h2>
+<h2 id="bit-pirate-identity-title">Turn a $5 ESP32-S3 into a browser-based hardware toolkit.</h2>
 <p>The Bit Pirate firmware is complemented by scripting, hardware dock, extension, adapters, browser tools, documentation and practical embedded workflows to enable comprehensive hardware debugging and development with serial interfaces or Wi-Fi connectivity.</p>
 
 </div>
@@ -2277,6 +2180,37 @@
 </div>
 </div>
 </section>
+<section class="press-strip" aria-labelledby="press-title">
+<h2 id="press-title">Featured &amp; discussed in</h2>
+<div class="press-viewport">
+<div class="press-track">
+<div class="press-group">
+<a class="press-link" href="https://developer.espressif.com/blog/2026/08/esp32-bit-pirate/" target="_blank" rel="noopener noreferrer" aria-label="Espressif: ESP32 Bit Pirate: a multi-protocol workbench built on the ESP32-S3 (opens in a new tab)"><img src="assets/press/espressif.webp" width="28" height="28" alt="" decoding="async"/><span>Espressif</span></a>
+<a class="press-link" href="https://hackaday.com/2025/08/24/esp32-sets-sail-as-a-modern-bus-pirate-powerhouse/" target="_blank" rel="noopener noreferrer" aria-label="Hackaday: ESP32 Sets Sail As A Modern Bus Pirate Powerhouse (opens in a new tab)"><img src="assets/press/hackaday.webp" width="28" height="28" alt="" decoding="async"/><span>Hackaday</span></a>
+<a class="press-link" href="https://news.ycombinator.com/item?id=48409306" target="_blank" rel="noopener noreferrer" aria-label="Hacker News: ESP32 Bit Pirate, a Hardware Hacking Tool with WebCLI That Speaks Every Protocol (opens in a new tab)"><img src="assets/press/hackernews.webp" width="28" height="28" alt="" decoding="async"/><span>Hacker News</span></a>
+<a class="press-link" href="https://linuxgizmos.com/esp32-bit-pirate-update-adds-wifi-hotspot-mode-pirate-assistant-and-webflasher/" target="_blank" rel="noopener noreferrer" aria-label="LinuxGizmos: ESP32 Bit Pirate update adds WiFi Hotspot mode, Pirate Assistant, and Web Flasher (opens in a new tab)"><span>LinuxGizmos</span></a>
+<a class="press-link" href="https://www.hackster.io/news/the-esp32-bit-pirate-project-gets-in-browser-web-app-support-lora-mode-and-promises-more-to-come-122b3a07d4e0" target="_blank" rel="noopener noreferrer" aria-label="Hackster.io: The ESP32 Bit Pirate Project Gets In-Browser Web App Support, LoRa Mode — And Promises More to Come (opens in a new tab)"><img src="assets/press/hackster.webp" width="28" height="28" alt="" decoding="async"/><span>Hackster.io</span></a>
+<a class="press-link" href="https://korben.info/en/esp32-bit-pirate-bus-pirate-cardputer.html" target="_blank" rel="noopener noreferrer" aria-label="Korben: ESP32 Bit Pirate - the Bus Pirate that fits in a Cardputer (opens in a new tab)"><span>Korben</span></a>
+<a class="press-link" href="https://www.cnx-software.com/2025/08/05/esp32-bus-pirate-open-source-firmware-works-on-off-the-shelf-hardware/" target="_blank" rel="noopener noreferrer" aria-label="CNX Software: ESP32 Bus Pirate open-source firmware works on off-the-shelf hardware (opens in a new tab)"><span>CNX Software</span></a>
+<a class="press-link" href="https://blog.adafruit.com/2026/02/11/open-source-esp32-bus-pirate-firmware/" target="_blank" rel="noopener noreferrer" aria-label="Adafruit: Open Source ESP32 Bus Pirate firmware (opens in a new tab)"><img src="assets/press/adafruit.webp" width="28" height="28" alt="" decoding="async"/><span>Adafruit</span></a>
+<a class="press-link" href="https://www.rtl-sdr.com/esp32-bit-pirate-updates-new-lora-and-meshtastic-analysis-features/" target="_blank" rel="noopener noreferrer" aria-label="RTL-SDR.com: ESP32 Bit Pirate Updates: New LoRa and Meshtastic Analysis Features (opens in a new tab)"><span>RTL-SDR.com</span></a>
+<a class="press-link" href="https://chiptron.eu/esp32-bit-pirate-bus-pirate-hacking-tool-for-esp32/" target="_blank" rel="noopener noreferrer" aria-label="Chiptron: ESP32 Bit Pirate: Bus Pirate hacking tool for ESP32 (opens in a new tab)"><span>Chiptron</span></a>
+</div>
+<div class="press-group press-copy" aria-hidden="true">
+<a class="press-link" href="https://developer.espressif.com/blog/2026/08/esp32-bit-pirate/" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="assets/press/espressif.webp" width="28" height="28" alt=""/><span>Espressif</span></a>
+<a class="press-link" href="https://hackaday.com/2025/08/24/esp32-sets-sail-as-a-modern-bus-pirate-powerhouse/" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="assets/press/hackaday.webp" width="28" height="28" alt=""/><span>Hackaday</span></a>
+<a class="press-link" href="https://news.ycombinator.com/item?id=48409306" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="assets/press/hackernews.webp" width="28" height="28" alt=""/><span>Hacker News</span></a>
+<a class="press-link" href="https://linuxgizmos.com/esp32-bit-pirate-update-adds-wifi-hotspot-mode-pirate-assistant-and-webflasher/" target="_blank" rel="noopener noreferrer" tabindex="-1"><span>LinuxGizmos</span></a>
+<a class="press-link" href="https://www.hackster.io/news/the-esp32-bit-pirate-project-gets-in-browser-web-app-support-lora-mode-and-promises-more-to-come-122b3a07d4e0" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="assets/press/hackster.webp" width="28" height="28" alt=""/><span>Hackster.io</span></a>
+<a class="press-link" href="https://korben.info/en/esp32-bit-pirate-bus-pirate-cardputer.html" target="_blank" rel="noopener noreferrer" tabindex="-1"><span>Korben</span></a>
+<a class="press-link" href="https://www.cnx-software.com/2025/08/05/esp32-bus-pirate-open-source-firmware-works-on-off-the-shelf-hardware/" target="_blank" rel="noopener noreferrer" tabindex="-1"><span>CNX Software</span></a>
+<a class="press-link" href="https://blog.adafruit.com/2026/02/11/open-source-esp32-bus-pirate-firmware/" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="assets/press/adafruit.webp" width="28" height="28" alt=""/><span>Adafruit</span></a>
+<a class="press-link" href="https://www.rtl-sdr.com/esp32-bit-pirate-updates-new-lora-and-meshtastic-analysis-features/" target="_blank" rel="noopener noreferrer" tabindex="-1"><span>RTL-SDR.com</span></a>
+<a class="press-link" href="https://chiptron.eu/esp32-bit-pirate-bus-pirate-hacking-tool-for-esp32/" target="_blank" rel="noopener noreferrer" tabindex="-1"><span>Chiptron</span></a>
+</div>
+</div>
+</div>
+</section>
 <section aria-labelledby="ecosystem-title" id="ecosystem">
 <div class="section-head">
 <div>
@@ -2309,7 +2243,7 @@
 </article>
 <article class="system-card ecosystem-node-flasher">
 <a class="system-card-link" href="webflasher/">
-<img alt="Browser firmware flashing screen for installing ESP32 Bit Pirate." class="card-cover" height="300" loading="lazy" src="assets/index-webflasher.svg?v=20260624" width="520"/>
+<img alt="Browser flasher connected to an ESP32 development board." class="card-cover" height="300" loading="lazy" src="assets/index-webflasher.svg?v=20261218-2" width="520"/>
 <div class="card-copy">
 <p class="card-eyebrow"><span aria-hidden="true" class="eyebrow-mark">Install</span> Web Flasher</p>
 <h3>Firmware one-click install</h3>
@@ -2320,7 +2254,7 @@
 </article>
 <article class="system-card ecosystem-node-tools">
 <a class="system-card-link" href="web-tools/">
-<img alt="Browser tools workspace with serial and hardware panels." class="card-cover" height="300" loading="lazy" src="web-tools/assets/bit-pirate-web-tools.svg" width="520"/>
+<img alt="Terminal prompt and logic analyzer signal traces." class="card-cover" height="300" loading="lazy" src="assets/index-web-tools.svg" width="520"/>
 <div class="card-copy">
 <p class="card-eyebrow"><span aria-hidden="true" class="eyebrow-mark">Browser</span> Web Tools</p>
 <h3>Serial, flash and capture tools</h3>
@@ -2331,7 +2265,7 @@
 </article>
 <article class="system-card ecosystem-node-recipes">
 <a class="system-card-link" href="recipes/">
-<img alt="Practical recipe cards for hardware workflows." class="card-cover" height="300" loading="lazy" src="assets/index-recipes.svg" width="520"/>
+<img alt="Illustrated hardware connections and a recipe checklist." class="card-cover" height="300" loading="lazy" src="assets/index-recipes.svg?v=20261218-2" width="520"/>
 <div class="card-copy">
 <p class="card-eyebrow"><span aria-hidden="true" class="eyebrow-mark">How-to</span> Recipes</p>
 <h3>Practical bench documentation</h3>
@@ -2342,7 +2276,7 @@
 </article>
 <article class="system-card ecosystem-node-wiki">
 <a class="system-card-link" href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki" rel="noopener" target="_blank">
-<img alt="Documentation page with command references." class="card-cover" height="300" loading="lazy" src="assets/index-wiki.svg?v=20260624" width="520"/>
+<img alt="Illustrated reference pages with a terminal command." class="card-cover" height="300" loading="lazy" src="assets/index-wiki.svg?v=20261218-2" width="520"/>
 <div class="card-copy">
 <p class="card-eyebrow"><span aria-hidden="true" class="eyebrow-mark">Wiki</span> Documentation</p>
 <h3>Theoretical bench documentation</h3>
@@ -2353,7 +2287,7 @@
 </article>
 <article class="system-card ecosystem-node-python">
 <a class="system-card-link" href="web-tools/python-lab/">
-<img alt="Python scripting lab interface." class="card-cover" height="300" loading="lazy" src="assets/index-python.svg" width="520"/>
+<img alt="Python symbol and an illustrative automation script." class="card-cover" height="300" loading="lazy" src="assets/index-python.svg" width="520"/>
 <div class="card-copy">
 <p class="card-eyebrow"><span aria-hidden="true" class="eyebrow-mark">Python</span> Automation</p>
 <h3>Web Scripting Lab</h3>
@@ -2364,7 +2298,7 @@
 </article>
 <article class="system-card ecosystem-node-expander">
 <a class="system-card-link" href="modules/">
-<img alt="Electronic modules and chips on a workbench." class="card-cover" height="300" loading="lazy" src="assets/index-modules.svg" width="520"/>
+<img alt="Electronic modules and chips for hardware projects." class="card-cover" height="300" loading="lazy" src="assets/index-modules.svg" width="520"/>
 <div class="card-copy">
 <p class="card-eyebrow"><span aria-hidden="true" class="eyebrow-mark">Chips</span> Modules</p>
 <h3>Modules and chips</h3>
@@ -2469,32 +2403,70 @@
 <section aria-labelledby="protocol-workbench-title" id="protocol-workbench">
 <div class="section-head">
 <div>
-<p class="eyebrow"><span aria-hidden="true" class="eyebrow-mark">03</span> protocol workbench</p>
+<p class="eyebrow"><span aria-hidden="true" class="eyebrow-mark">03</span> protocol tools</p>
 <h2 id="protocol-workbench-title">Embedded hardware debugging from one ESP32-S3 device.</h2>
 </div>
 <p class="section-intro">Use the firmware and browser tools as a compact bench for common wired buses, firmware extraction, signal capture and wireless protocol exploration.</p>
 </div>
-<div class="protocol-grid">
-<article class="protocol-card">
-<h3>I2C, SPI, UART and GPIO bit-bang</h3>
-<p>Scan devices, read registers, dump memories, bridge serial ports, generate pulses, inspect pin states and test embedded boards without writing a custom sketch first.</p>
-<ul aria-label="Wired protocol keywords" class="pill-list"><li><a href="protocols/i2c/">I2C scanner</a></li><li><a href="web-tools/spi-flash-programmer/">SPI flash</a></li><li><a href="web-tools/web-serial-terminal/">UART terminal</a></li><li><a href="protocols/dio/">GPIO</a></li></ul>
-</article>
-<article class="protocol-card">
-<h3>Firmware and memory workflows</h3>
-<p>Flash supported ESP32 boards, read SPI NOR flash, program AVR targets, explore STM32 bootloader or ST-Link flows and keep repeatable firmware backup tasks in the browser.</p>
-<ul aria-label="Firmware workflow keywords" class="pill-list"><li><a href="webflasher/">Web flasher</a></li><li><a href="web-tools/spi-flash-programmer/">flashrom</a></li><li><a href="web-tools/avr-programmer/">AVRDUDE</a></li><li><a href="web-tools/stm32-tool/">STM32</a></li></ul>
-</article>
-<article class="protocol-card">
-<h3>Signals, adapters and automation</h3>
-<p>Use SUMP logic analyzer capture, BPIO2 GPIO/I2C/SPI control, USB CDC adapter modes and Python scripts when manual debugging needs to become a repeatable test.</p>
-<ul aria-label="Signal workflow keywords" class="pill-list"><li><a href="web-tools/logic-analyzer/">SUMP</a></li><li><a href="web-tools/bpio2/">BPIO2</a></li><li><a href="protocols/usb-adapters/">USB CDC</a></li><li><a href="web-tools/python-lab/">Python</a></li></ul>
-</article>
-<article class="protocol-card">
-<h3>Wireless and mixed benches</h3>
-<p>Explore Wi-Fi, BLE, infrared, Sub-GHz, LoRa and companion board features alongside wired protocols so a single project can cover many real lab situations.</p>
-<ul aria-label="Wireless workflow keywords" class="pill-list"><li><a href="protocols/wifi/">Wi-Fi</a></li><li><a href="protocols/bluetooth/">BLE</a></li><li><a href="protocols/infrared/">Infrared</a></li><li><a href="protocols/subghz/">Sub-GHz</a></li><li><a href="protocols/lora/">LoRa</a></li></ul>
-</article>
+<div class="protocol-showcase">
+<nav class="protocol-tools" aria-label="Web tools for hardware debugging">
+<a class="protocol-tool-card" href="web-tools/web-serial-terminal/" aria-labelledby="workbench-serial-title">
+<img alt="Web Serial Terminal interface for opening the ESP32 Bit Pirate CLI." src="web-tools/assets/web-serial-terminal.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-serial-title">Serial terminal<span aria-hidden="true">↗</span></h3>
+<p>Read logs, send commands and save serial sessions.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/spi-flash-programmer/" aria-labelledby="workbench-spi-title">
+<img alt="SPI Flash Programmer interface for reading and writing flash chips." src="web-tools/assets/spi-flash-programmer.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-spi-title">SPI flash programmer<span aria-hidden="true">↗</span></h3>
+<p>Identify flash chips, read firmware and write backups.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/logic-analyzer/" aria-labelledby="workbench-logic-title">
+<img alt="Logic Analyzer interface for capturing digital signal traces." src="web-tools/assets/logic-analyzer.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-logic-title">Logic analyzer<span aria-hidden="true">↗</span></h3>
+<p>Capture digital signals and inspect the waveforms.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/esp-sdr/" aria-labelledby="workbench-sdr-title">
+<img alt="ESP SDR spectrum and waterfall interface." src="web-tools/assets/esp-sdr.svg?v=20261003-esp-sdr" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-sdr-title">ESP SDR<span aria-hidden="true">↗</span></h3>
+<p>Explore radio signals with spectrum and waterfall views.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/subghz-lab/" aria-labelledby="workbench-subghz-title">
+<img alt="Sub-GHz Lab spectrum and RAW capture workspace." src="web-tools/assets/subghz-lab.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-subghz-title">Sub-GHz Lab<span aria-hidden="true">↗</span></h3>
+<p>Scan RF activity, capture and replay RAW signals.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/infrared-lab/" aria-labelledby="workbench-infrared-title">
+<img alt="Infrared Lab capture and waveform interface." src="web-tools/assets/infrared-lab.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-infrared-title">Infrared lab<span aria-hidden="true">↗</span></h3>
+<p>Capture, inspect and replay infrared commands.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/python-lab/" aria-labelledby="workbench-python-title">
+<img alt="Python Lab serial scripting interface." src="web-tools/assets/python-lab.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-python-title">Python lab<span aria-hidden="true">↗</span></h3>
+<p>Automate hardware workflows with Python.</p>
+</div>
+</a>
+<a class="protocol-tool-card" href="web-tools/bpio2/" aria-labelledby="workbench-bitbang-title">
+<img alt="Bit Bang controller interface." src="web-tools/assets/bpio2-remote-io.svg" width="520" height="300" loading="lazy" decoding="async"/>
+<div class="protocol-tool-copy">
+<h3 id="workbench-bitbang-title">Bit Bang controller<span aria-hidden="true">↗</span></h3>
+<p>Control GPIO, I2C and SPI with BPIO2.</p>
+</div>
+</a>
+</nav>
 </div>
 </section>
 <section aria-labelledby="faq-title" id="faq">
@@ -2588,88 +2560,5 @@
 </nav>
 </footer>
 </main>
-<script>
-    (() => {
-      const ecosystemGrid = document.querySelector(".ecosystem-grid");
-      const ecosystemCore = document.querySelector(".ecosystem-node-core");
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-      if (!ecosystemGrid || !ecosystemCore || reduceMotion.matches) {
-        return;
-      }
-
-      ecosystemGrid.classList.add("is-pending-reveal");
-
-      let revealFallbackTimer = null;
-
-      const finishReveal = () => {
-        if (revealFallbackTimer) {
-          window.clearTimeout(revealFallbackTimer);
-          revealFallbackTimer = null;
-        }
-
-        ecosystemGrid.classList.remove("is-pending-reveal", "is-revealing");
-        ecosystemGrid.classList.add("is-revealed");
-
-        if (ecosystemCore.matches(":hover") || ecosystemCore.contains(document.activeElement)) {
-          ecosystemGrid.classList.add("is-traffic");
-        }
-      };
-
-      const revealEcosystem = () => {
-        if (ecosystemGrid.classList.contains("is-revealed") || ecosystemGrid.classList.contains("is-revealing")) {
-          return;
-        }
-
-        ecosystemGrid.classList.add("is-revealing");
-        revealFallbackTimer = window.setTimeout(finishReveal, 3600);
-      };
-
-      ecosystemGrid.addEventListener("animationend", (event) => {
-        if (event.animationName === "ecosystem-link-reveal" && event.target.matches(".ecosystem-flow path:last-child")) {
-          finishReveal();
-        }
-      });
-
-      ecosystemCore.addEventListener("pointerenter", () => {
-        if (ecosystemGrid.classList.contains("is-revealed")) {
-          ecosystemGrid.classList.add("is-traffic");
-        }
-      });
-
-      ecosystemCore.addEventListener("pointerleave", () => {
-        ecosystemGrid.classList.remove("is-traffic");
-      });
-
-      ecosystemCore.addEventListener("focusin", () => {
-        if (ecosystemGrid.classList.contains("is-revealed")) {
-          ecosystemGrid.classList.add("is-traffic");
-        }
-      });
-
-      ecosystemCore.addEventListener("focusout", () => {
-        ecosystemGrid.classList.remove("is-traffic");
-      });
-
-      if (!("IntersectionObserver" in window)) {
-        revealEcosystem();
-        return;
-      }
-
-      const observer = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) {
-          return;
-        }
-
-        revealEcosystem();
-        observer.disconnect();
-      }, {
-        rootMargin: "-10% 0px -18%",
-        threshold: 0.36
-      });
-
-      observer.observe(ecosystemCore);
-    })();
-  </script>
 </body>
 </html>

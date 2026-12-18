@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" role="img" aria-labelledby="title desc">
-  <title id="title">Python automation visual</title>
-  <desc id="desc">Serial scripting and automation illustration.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="600" viewBox="0 0 1040 600" role="img" aria-labelledby="title desc">
+  <title id="title">Python automation</title>
+  <desc id="desc">Large Python-inspired symbol beside an illustrative automation loop.</desc>
   <defs>
     <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset="1" stop-color="#0f0f0f"/></linearGradient>
     <radialGradient id="cyanGlow" cx="16%" cy="20%" r="64%"><stop offset="0" stop-color="#00ffcc" stop-opacity=".13"/><stop offset="1" stop-color="#00ffcc" stop-opacity="0"/></radialGradient>
@@ -16,17 +16,5 @@
     <path d="M-50 540L520 40M160 575L790 35M500 620L1070 120" opacity=".28"/>
   </g>
   
-  <rect x="130" y="110" width="780" height="380" rx="24" fill="#070908" stroke="#2f3a36" stroke-width="3"/>
-  <rect x="130" y="110" width="780" height="54" rx="24" fill="#141917"/>
-  <circle cx="170" cy="137" r="8" fill="#00ffcc"/><circle cx="202" cy="137" r="8" fill="#00ff70"/><circle cx="234" cy="137" r="8" fill="#ffc257"/>
-  <g font-family="Menlo, Courier New, monospace" font-weight="700">
-    <text x="175" y="232" fill="#00ffcc" font-size="34">bitpirate&gt; connect</text>
-    <text x="175" y="286" fill="#b8ffb8" font-size="30">scan i2c</text>
-    <text x="175" y="338" fill="#d8fff2" font-size="30">dump spi flash</text>
-    <text x="175" y="390" fill="#8ab4ff" font-size="30">export json</text>
-  </g>
-  <path d="M710 215c46 0 84 38 84 84s-38 84-84 84-84-38-84-84 38-84 84-84Z" fill="#11161b" stroke="#8ab4ff77" stroke-width="2"/>
-  <path d="M676 290h68c18 0 32-14 32-32v-6c0-18-14-32-32-32h-42c-18 0-32 14-32 32v10" fill="none" stroke="#00ffcc" stroke-width="7" stroke-linecap="round"/>
-  <path d="M744 308h-68c-18 0-32 14-32 32v6c0 18 14 32 32 32h42c18 0 32-14 32-32v-10" fill="none" stroke="#00ff70" stroke-width="7" stroke-linecap="round"/>
-
+<rect x="100" y="80" width="840" height="440" rx="29" fill="#101613" stroke="#405b4e" stroke-width="3"/><rect x="132" y="111" width="348" height="378" rx="20" fill="#0c130f" stroke="#345345" stroke-width="3"/><rect x="504" y="111" width="404" height="378" rx="20" fill="#0c130f" stroke="#345345" stroke-width="3"/><g transform="translate(166 152) scale(2.15)"><path d="M64 8H42Q23 8 23 27v18h44v8H17Q2 53 2 72v20q0 17 17 17h17V88q0-24 24-24h28q15 0 15-18V27Q103 8 83 8Z" fill="#367ab0" stroke="#82baff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M69 138h22q19 0 19-19v-18H66v-8h50q15 0 15-19V54q0-17-17-17H97v21q0 24-24 24H45q-15 0-15 18v19q0 19 20 19Z" fill="#e3b94d" stroke="#ffe093" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="25" r="5" fill="#e8f5ff" stroke="none" stroke-width="0"/><circle cx="87" cy="121" r="5" fill="#fff6d8" stroke="none" stroke-width="0"/></g><text x="706" y="165" fill="#e0fff0" font-family="Menlo, Courier New, monospace" font-size="36" font-weight="700" text-anchor="middle">PYTHON</text><path d="M535 189h342" fill="none" stroke="#2e493a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="535" y="240" fill="#82baff" font-family="Menlo, Courier New, monospace" font-size="30" font-weight="700" text-anchor="start">for d in devices:</text><text x="535" y="282" fill="#d8fff2" font-family="Menlo, Courier New, monospace" font-size="30" font-weight="700" text-anchor="start">    inspect(d)</text><text x="535" y="324" fill="#00ffcc" font-family="Menlo, Courier New, monospace" font-size="30" font-weight="700" text-anchor="start">    save(d)</text><rect x="535" y="370" width="342" height="83" rx="15" fill="#143526" stroke="#3f795b" stroke-width="3"/><path d="M559 399l12 12 23-25" fill="none" stroke="#00ff99" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><text x="616" y="421" fill="#c1ffdb" font-family="Menlo, Courier New, monospace" font-size="31" font-weight="700" text-anchor="start">Automate</text>
 </svg>

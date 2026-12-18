@@ -1,0 +1,13 @@
+html body .brand .brand-mark,
+html[data-theme] body .brand .brand-mark,
+html body a.brand-mark.brand-mark,
+html[data-theme] body a.brand-mark.brand-mark {
+  color: transparent !important;
+  background: #101712 url("../favicon.png") center / 75% no-repeat !important;
+}
+
+html[data-theme="light"] body :is(.brand .brand-mark, a.brand-mark.brand-mark) {
+  background: transparent url("brand-mark-light.png") center / 75% no-repeat !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}

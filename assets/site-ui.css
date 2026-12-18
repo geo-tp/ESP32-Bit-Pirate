@@ -1,0 +1,108 @@
+/* Shared presentation for the public site. Each section owns its grid and palette. */
+:root {
+  --site-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --site-panel-radius: 15px;
+  --site-card-radius: 12px;
+  --site-control-radius: 9px;
+  --site-ease: cubic-bezier(.2, .7, .25, 1);
+}
+
+/* Use the Workbench typeface for interface labels. Keep the monospace copy,
+   commands and protocol names, including the marks next to section labels. */
+body .brand {
+  font-family: var(--site-ui);
+  font-size: .9rem;
+  font-weight: 780;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+body :is(.site-nav, .page-top-nav, .article-top-nav, .site-footer nav) a {
+  font-family: var(--site-ui);
+  font-weight: 600;
+  border-radius: var(--site-control-radius);
+}
+
+body :is(.button, .action-link) {
+  font-family: var(--site-ui);
+  font-weight: 650;
+  letter-spacing: -.012em;
+  border-radius: var(--site-control-radius);
+}
+
+body :is(.eyebrow, .card-eyebrow, .recipe-selectors label > span) {
+  font-family: var(--site-ui);
+  font-weight: 700;
+  letter-spacing: .065em;
+}
+
+body :is(.eyebrow-mark, .eyebrow-text-mark) {
+  font-family: var(--font-mono);
+  letter-spacing: normal;
+}
+
+body :is(.eyebrow, .card-eyebrow):has(> :is(.eyebrow-mark, .eyebrow-text-mark)) {
+  align-items: baseline;
+}
+
+.hero-copy .eyebrow-mark {
+  white-space: nowrap;
+}
+
+body h1 {
+  text-wrap: balance;
+}
+
+body .hero-copy h1 {
+  letter-spacing: -.055em;
+}
+
+body :is(.section-head, .section-heading, .boards-panel, .module-band) h2 {
+  letter-spacing: -.014em;
+}
+
+/* Concentric corners on panels, card artwork and existing focus rings. */
+body :is(.hero-copy, .hero-terminal, .brand-signature-card, .hardware-hero-copy,
+         .hardware-hero-visual, .hardware-panel, .boards-hero, .boards-panel,
+         .board-profile, .board-open-source, .module-hero, .module-profile, .module-band) {
+  border-radius: var(--site-panel-radius);
+}
+
+body :is(.system-card, .featured .content-card, .board-card, .recipe-card,
+         .repo-card, .protocol-page .hero-visual) {
+  --radius: var(--site-card-radius);
+}
+
+body :is(.support-card, .protocol-card, .protocol-tool-card, .protocol-hub-card,
+         .hero-board-card, .board-profile-image, .module-visual, .module-card,
+         .recipe-intro-card, .recipe-section, .recipe-banner, .aside-card,
+         .recipe-search-input, .destination-card, .intent-card, .signal-card,
+         .problem-card, .note-card, .link-card, .workflow-card, .choice-card,
+         .feature-card, .recipe-index-grid > a, .board-table-card) {
+  border-radius: var(--site-card-radius);
+}
+
+body :is(.protocols, .pill-list, .chip-list, .brand-signature-keywords, .recipe-pill-list) li {
+  border-radius: 6px;
+}
+
+/* Replace the dark inset on plain surfaces. Keep the themed accents and
+   the original outlines on interactive cards. */
+:where(html:not([data-theme="light"])) body
+  :is(.hero-copy, .hero-terminal, .brand-signature-card, .hardware-hero-copy,
+      .hardware-hero-visual, .hardware-panel, .boards-hero, .boards-panel,
+      .board-profile, .board-open-source, .module-hero, .module-profile, .module-band,
+      .support-card, .recipe-intro-card, .recipe-section, .aside-card) {
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%), 0 8px 22px rgb(0 0 0 / 15%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body :is(.site-nav, .page-top-nav, .article-top-nav, .site-footer nav) a {
+    transition: color 150ms var(--site-ease), border-color 150ms var(--site-ease),
+                background-color 150ms var(--site-ease);
+  }
+
+  body :is(.button, .action-link, .board-card, .module-card, .recipe-card, .system-card) {
+    transition-timing-function: var(--site-ease);
+  }
+}
