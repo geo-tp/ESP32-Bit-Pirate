@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300" role="img" aria-labelledby="t d">
+<title id="t">Web Infrared Lab</title><desc id="d">Infrared capture and waveform analysis interface, with signal history, protocol information and replay controls.</desc>
+<rect width="520" height="300" rx="8" fill="#0b0d0c"/><rect x="15" y="15" width="490" height="270" rx="8" fill="#121615" stroke="#333"/>
+<rect x="15" y="15" width="490" height="42" rx="7" fill="#101412" stroke="#333"/>
+<rect x="27" y="24" width="25" height="24" rx="5" fill="#1a1a1a" stroke="#2f3a2f"/><text x="35" y="42" fill="#00ff00" font-family="monospace" font-size="15" font-weight="bold">B</text>
+<text x="64" y="41" fill="#e0e0e0" font-family="monospace" font-size="17" font-weight="bold">Web Infrared Lab</text>
+<rect x="402" y="25" width="89" height="23" rx="5" fill="#26332a" stroke="#2b2b2b"/><text x="418" y="41" fill="#b8ffb8" font-family="monospace" font-size="10">Connected</text>
+<rect x="27" y="69" width="465" height="29" rx="5" fill="#0f0f0f" stroke="#333333"/><text x="39" y="88" fill="#9aa0a6" font-family="monospace" font-size="10">Decoded protocols</text><rect x="260" y="75" width="93" height="17" rx="4" fill="#26332a"/><text x="276" y="87" fill="#b8ffb8" font-family="monospace" font-size="9">Start capture</text><rect x="366" y="75" width="57" height="17" rx="4" fill="#101412" stroke="#333333"/><text x="383" y="87" fill="#d8ddd8" font-family="monospace" font-size="9">Stop</text>
+<rect x="27" y="109" width="145" height="151" rx="5" fill="#0f0f0f" stroke="#333333"/><text x="40" y="126" fill="#d8ddd8" font-family="monospace" font-size="10">CAPTURES  03</text>
+<rect x="34" y="136" width="131" height="36" rx="4" fill="#102e2a" stroke="#00ccb5"/><text x="44" y="150" fill="#d8fff2" font-family="monospace" font-size="11" font-weight="bold">NEC</text><text x="44" y="163" fill="#9aa0a6" font-family="monospace" font-size="9">32 bit · 0x20DF10EF</text>
+<rect x="34" y="180" width="131" height="34" rx="4" fill="#101412" stroke="#2b2b2b"/><text x="44" y="193" fill="#d8ddd8" font-family="monospace" font-size="10">Samsung32</text><text x="44" y="205" fill="#9aa0a6" font-family="monospace" font-size="9">32 bit · decoded</text>
+<rect x="34" y="222" width="131" height="29" rx="4" fill="#101412" stroke="#2b2b2b"/><text x="44" y="240" fill="#d8ddd8" font-family="monospace" font-size="10">RAW  68 pulses</text>
+<rect x="181" y="109" width="311" height="151" rx="5" fill="#0f0f0f" stroke="#333333"/><text x="194" y="127" fill="#e0e0e0" font-family="monospace" font-size="11" font-weight="bold">Signal inspector</text>
+<rect x="194" y="137" width="285" height="28" rx="4" fill="#101412" stroke="#333333"/><text x="205" y="149" fill="#9aa0a6" font-family="monospace" font-size="9">Protocol</text><text x="205" y="160" fill="#00ffcc" font-family="monospace" font-size="12">NEC</text><text x="329" y="149" fill="#9aa0a6" font-family="monospace" font-size="9">Bits</text><text x="329" y="160" fill="#d8fff2" font-family="monospace" font-size="12">32</text>
+<rect x="194" y="172" width="285" height="74" rx="4" fill="#080a09" stroke="#333333"/>
+<g stroke="#1c2420" stroke-width="1"><path d="M230 180v57M267 180v57M304 180v57M341 180v57M378 180v57M415 180v57M452 180v57"/></g>
+<path d="M205 230h8v-42h25v42h7v-42h17v42h9v-42h16v42h19v-42h17v42h15v-42h18v42h17v-42h19v42h8v-42h16v42h17" fill="none" stroke="#00ffcc" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="34" y="274" fill="#9aa0a6" font-family="monospace" font-size="10">USB IR Toy Extended  •  RX / TX  •  Flipper .ir</text>
+</svg>

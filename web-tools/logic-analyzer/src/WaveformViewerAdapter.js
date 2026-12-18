@@ -26,6 +26,7 @@ export class IframeVcdViewerAdapter extends WaveformViewerAdapter {
     window.addEventListener("message", this.messageHandler);
     const deadline = performance.now() + this.readyTimeoutMs;
     while (!this.ready && performance.now() < deadline) {
+      this.post({ type: "viewer-ping" });
       await delay(50);
     }
     if (!this.ready) {
@@ -33,8 +34,8 @@ export class IframeVcdViewerAdapter extends WaveformViewerAdapter {
     }
   }
 
-  async loadCapture(capture) {
-    this.post({ type: "load-capture", capture: serializeCaptureForPostMessage(capture) }, [capture.packedSamples.buffer]);
+  async loadCapture(capture, { preserveViewport = false } = {}) {
+    this.post({ type: "load-capture", preserveViewport, capture: serializeCaptureForPostMessage(capture) }, [capture.packedSamples.buffer]);
   }
 
   async loadVcd(data) {

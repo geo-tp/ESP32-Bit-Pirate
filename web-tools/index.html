@@ -25,7 +25,7 @@
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/" rel="canonical"/>
 <title>Web Serial tools for ESP32, STM32, AVR, flashing and hardware testing</title>
 <link href="styles/main.css?v=20260707-webtools-seo-width" rel="stylesheet"/>
-<link href="styles/home.css?v=20261004-spacing-restored" rel="stylesheet"/>
+<link href="styles/home.css?v=20261217-support-polish-2" rel="stylesheet"/>
 <script defer="" src="../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
 <script type="application/ld+json">
 {
@@ -55,6 +55,22 @@
       "operatingSystem": "Chrome, Edge, Chromium browsers",
       "url": "https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/spi-flash-programmer/",
       "description": "Browser SPI flash programmer prototype for serprog-compatible hardware and ESP32 Bit Pirate adapters."
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Web Sub-GHz Lab",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Browsers with Web Serial support",
+      "url": "https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/subghz-lab/",
+      "description": "Stepped CC1101 RSSI frequency sweeps, OOK RAW capture and replay over USB CDC."
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Web Infrared Lab",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Browsers with Web Serial support",
+      "url": "https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/infrared-lab/",
+      "description": "Infrared capture, decode, waveform analysis and RAW transmit over USB IR Toy Extended."
     },
     {
       "@type": "SoftwareApplication",
@@ -229,6 +245,20 @@
 <p>Control GPIOs, scan I2C devices and exchange SPI data with BPIO2-compatible hardware. Build visual sequences to repeat common operations.</p>
 <span class="button" aria-hidden="true">Open Bit Bang controller<span aria-hidden="true">↗</span></span>
 </a>
+<a aria-labelledby="subghz-lab-title" class="tool-card" href="subghz-lab/">
+<img alt="Sub-GHz Lab spectrum and RAW signal capture workspace." class="tool-image" height="300" loading="lazy" src="assets/subghz-lab.svg" width="520"/>
+<p class="eyebrow"><svg aria-hidden="true" class="eyebrow-icon" viewBox="0 0 24 24"><path d="M3 17h3l2-10 3 14 3-9 3 5h4"></path></svg>CC1101 · Web Serial</p>
+<h2 id="subghz-lab-title">Sub-GHz Lab</h2>
+<p>Scan RF activity with a stepped RSSI spectrum and waterfall, focus on a frequency, capture RAW OOK signals, then replay or export them as .sub files.</p>
+<span class="button" aria-hidden="true">Open Sub-GHz Lab<span aria-hidden="true">↗</span></span>
+</a>
+<a aria-labelledby="infrared-lab-title" class="tool-card" href="infrared-lab/">
+<img alt="Infrared Lab interface with live captures, protocol information, and infrared waveforms." class="tool-image" height="300" loading="lazy" src="assets/infrared-lab.svg" width="520"/>
+<p class="eyebrow"><svg aria-hidden="true" class="eyebrow-icon" viewBox="0 0 24 24"><path d="M4 12h2m4-4h4m4 4h2M8 16c3-4 5-4 8 0M4 5c7-4 9-4 16 0"/></svg>IR Toy Extended · Web Serial</p>
+<h2 id="infrared-lab-title">Infrared lab</h2>
+<p>Capture and decode IR signals, inspect RAW pulse timings, replay commands and manage Flipper .ir files with Bit Pirate's USB IR Toy Extended adapter.</p>
+<span class="button" aria-hidden="true">Open Infrared Lab<span aria-hidden="true">↗</span></span>
+</a>
 <a aria-labelledby="python-lab-title" class="tool-card" href="python-lab/">
 <img alt="Python Lab interface for automating serial workflows." class="tool-image" height="300" loading="lazy" src="assets/python-lab.svg" width="520"/>
 <p class="eyebrow">
@@ -288,7 +318,7 @@
 </div>
 <div aria-label="Tool compatibility note" class="compatibility-card">
 <div>
-<h3>Works with ESP32 Bit Pirate and compatible protocol devices</h3>
+<h3><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3M10 10h4v4h-4z"/></svg>Works with ESP32 Bit Pirate and compatible protocol devices</h3>
 <p>These browser tools are built for ESP32 Bit Pirate workflows, but they also work with other hardware that exposes the same open interfaces and protocol adapters.</p>
 </div>
 <ul aria-label="Compatible protocols" class="protocol-list">
@@ -303,19 +333,19 @@
 </div>
 <div aria-label="Browser hardware tools FAQ" class="faq-grid">
 <article>
-<h2>Supported Browsers</h2>
+<h2><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 14l3 3 5-5"/></svg>Supported Browsers</h2>
 <p>Web Serial works in Chrome, Firefox, Edge, Opera and compatible Chromium browsers on desktop. Safari does not currently support Web Serial hardware access.</p>
 </article>
 <article>
-<h2>Supported Hardware</h2>
+<h2><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M12 20V4m-3 3 3-3 3 3M12 15l-5-4V8m5 5 5-4V7"/><circle cx="7" cy="7" r="1.5"/><rect x="15.5" y="4" width="3" height="3" rx=".5"/><circle cx="12" cy="20" r="1.5"/></svg>Supported Hardware</h2>
 <p>The operating system must recognize your ESP32 board, USB UART adapter, CDC-ACM device or ESP32 Bit Pirate USB mode before the browser can request access.</p>
 </article>
 <article>
-<h2>Linux Serial Access</h2>
+<h2><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>Linux Serial Access</h2>
 <p>If serial access fails on Linux, grant your user access to the device with <code>sudo setfacl -m u:$USER:rw /dev/ttyACM0</code>, then reconnect the board.</p>
 </article>
 <article>
-<h2>Local Privacy</h2>
+<h2><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4 3.5 7 8 9 4.5-2 8-5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Local Privacy</h2>
 <p>Serial logs, flash data and logic analyzer captures are processed locally by these static pages. The application does not upload captures to a server.</p>
 </article>
 </div>
@@ -346,15 +376,15 @@
 </div>
 <div aria-label="ESP32 Bit Pirate capabilities" class="capability-grid">
 <article>
-<h3>Serial and Web CLI</h3>
+<h3><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>Serial and Web CLI</h3>
 <p>Use the same command structure over USB serial, Wi-Fi web interface or browser-based Web Serial workflows.</p>
 </article>
 <article>
-<h3>Protocol Workbench</h3>
+<h3><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M3 16h4V8h5v8h5V8h4"/></svg>Protocol Workbench</h3>
 <p>Scan, sniff, send, script, dump, explore wired and wireless protocols.</p>
 </article>
 <article>
-<h3>Firmware and Memory</h3>
+<h3><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4m5-4v4m5-4v4M7 18v3m5-3v3m5-3v3"/></svg>Firmware and Memory</h3>
 <p>Work with EEPROM, flash, smartcard, SIM, iButton, RFID tag, firmware dumps.</p>
 </article>
 </div>
@@ -378,19 +408,19 @@
 </div>
 <nav aria-label="External ESP32 Bit Pirate ecosystem links" class="external-link-grid">
 <a href="https://github.com/geo-tp/Bit-Pirate-Python" rel="noopener" target="_blank">
-<span class="external-link-kicker">Bit Pirate Python</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>Bit Pirate Python</span>
 <span>Control ESP32 Bit Pirate from Python scripts and automation tools</span>
 </a>
 <a href="https://github.com/geo-tp/ESP32-Bit-Pirate-Scripts" rel="noopener" target="_blank">
-<span class="external-link-kicker">Scripts</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg>Scripts</span>
 <span>Automate common ESP32 Bit Pirate command-line workflows</span>
 </a>
 <a href="https://github.com/geo-tp/ESP32-Bus-Expander" rel="noopener" target="_blank">
-<span class="external-link-kicker">Expander</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="7" rx="1"/><rect x="14" y="12" width="7" height="7" rx="1"/><path d="M10 8h7v4M14 16H7v-4"/></svg>Expander</span>
 <span>Add an ESP32-C5 companion board for expanded bus access</span>
 </a>
 <a href="https://github.com/AndreiVladescu/ESP32-Bit-Pirate-Dock" rel="noopener" target="_blank">
-<span class="external-link-kicker">Dock</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="13" rx="2"/><path d="M9 7h6M9 10h6M4 16h16l2 5H2z"/></svg>Dock</span>
 <span>Build a desktop dock around the ESP32 Bit Pirate hardware</span>
 </a>
 </nav>
@@ -408,35 +438,35 @@
 </div>
 <nav aria-label="Technology credits" class="external-link-grid">
 <a href="https://github.com/xtermjs/xterm.js" rel="noopener" target="_blank">
-<span class="external-link-kicker">xterm.js</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>xterm.js</span>
 <span>Terminal rendering engine used by Serial console</span>
 </a>
 <a href="https://github.com/flashrom/flashrom" rel="noopener" target="_blank">
-<span class="external-link-kicker">flashrom serprog</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4m5-4v4m5-4v4M7 18v3m5-3v3m5-3v3"/></svg>flashrom serprog</span>
 <span>Open SPI flash programmer protocol</span>
 </a>
 <a href="https://github.com/gzuidhof/coi-serviceworker" rel="noopener" target="_blank">
-<span class="external-link-kicker">coi-serviceworker</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4 3.5 7 8 9 4.5-2 8-5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>coi-serviceworker</span>
 <span>Cross-origin isolation helper used by WebAssembly workflows</span>
 </a>
 <a href="https://github.com/leaphy-robotics/avrdude-webassembly" rel="noopener" target="_blank">
-<span class="external-link-kicker">AVRDUDE WASM</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3M10 10h4v4h-4z"/></svg>AVRDUDE WASM</span>
 <span>AVR programming engine</span>
 </a>
 <a href="https://github.com/espressif/esptool-js" rel="noopener" target="_blank">
-<span class="external-link-kicker">esptool-js</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3M10 10h4v4h-4z"/></svg>esptool-js</span>
 <span>ESP serial bootloader engine</span>
 </a>
 <a href="https://www.st.com/resource/en/application_note/an3155-how-to-use-usart-protocol-in-bootloader-on-stm32-mcus-stmicroelectronics.pdf" rel="noopener" target="_blank">
-<span class="external-link-kicker">STM32 AN3155</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg>STM32 AN3155</span>
 <span>UART protocol used by STM32 Web Tool</span>
 </a>
 <a href="https://github.com/devanlai/webstlink" rel="noopener" target="_blank">
-<span class="external-link-kicker">WebSTLink / WebUSB</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><path d="M12 20V4m-3 3 3-3 3 3M12 15l-5-4V8m5 5 5-4V7"/><circle cx="7" cy="7" r="1.5"/><rect x="15.5" y="4" width="3" height="3" rx=".5"/><circle cx="12" cy="20" r="1.5"/></svg>WebSTLink / WebUSB</span>
 <span>STM32 ST-Link/V2 SWD programming engine</span>
 </a>
 <a href="https://github.com/GoogleChromeLabs/serial-terminal" rel="noopener" target="_blank">
-<span class="external-link-kicker">Google Web Serial</span>
+<span class="external-link-kicker"><svg aria-hidden="true" focusable="false" class="detail-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M8 14l3 3 5-5"/></svg>Google Web Serial</span>
 <span>Open Web Serial terminal reference USB</span>
 </a>
 </nav>

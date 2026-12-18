@@ -10,12 +10,20 @@ import {
 } from "./TriggerEngine.js";
 import { IframeVcdViewerAdapter } from "./WaveformViewerAdapter.js";
 import { writeVcd } from "./VcdWriter.js";
+import {
+  runCaptureLoop, appendCapture, createCaptureProgress,
+  AUTO_DEPTH, DEFAULT_LIVE_DEPTH, maximumCaptureDepth, resolveCaptureDepth, AUTO_RATE, resolveSampleRate,
+} from "./LiveCapture.js";
 
 const elements = {
   serialUnsupported: document.querySelector("#serialUnsupported"),
   connectButton: document.querySelector("#connectButton"),
   disconnectButton: document.querySelector("#disconnectButton"),
   captureButton: document.querySelector("#captureButton"),
+  liveButton: document.querySelector("#liveButton"),
+  prevCapture: document.querySelector("#prevCapture"),
+  nextCapture: document.querySelector("#nextCapture"),
+  historyStatus: document.querySelector("#historyStatus"),
   cancelButton: document.querySelector("#cancelButton"),
   exportVcdButton: document.querySelector("#exportVcdButton"),
   exportCsvButton: document.querySelector("#exportCsvButton"),
@@ -44,7 +52,9 @@ let viewer = null;
 let metadata = { ...SUMP_COMPAT_PROFILE };
 let channels = createDefaultChannels(8);
 let lastCapture = null;
-let lastVcd = "";
+let history = [];
+let selected = -1;
+const LIVE_INTERVAL_MS = 100;
 let busy = false;
 let captureCancellationRequested = false;
 
@@ -52,8 +62,10 @@ init();
 
 async function init() {
   setConnectionButtons(false);
+  elements.connectButton.disabled = true;
   renderOptions();
   renderChannels();
+  updateDepthAvailability();
   renderEstimate();
 
   if (!("serial" in navigator)) {
@@ -66,19 +78,24 @@ async function init() {
   try {
     await viewer.initialize();
     syncViewerTheme();
-    const demo = makeDemoCapture();
-    await viewer.loadCapture(demo);
-    lastVcd = writeVcd(demo);
-    log("Loaded test capture into local viewer harness.");
+    viewer.reset();
   } catch (error) {
     log(`ERROR: ${error.message}`);
   }
 
   elements.connectButton.addEventListener("click", connect);
   elements.disconnectButton.addEventListener("click", disconnect);
-  elements.captureButton.addEventListener("click", capture);
+  elements.captureButton.addEventListener("click", () => capture(false));
+  elements.liveButton.addEventListener("click", () => capture(true));
+  elements.prevCapture.addEventListener("click", () => showCapture(selected - 1));
+  elements.nextCapture.addEventListener("click", () => showCapture(selected + 1));
   elements.cancelButton.addEventListener("click", cancelCapture);
-  elements.exportVcdButton.addEventListener("click", () => downloadText(lastVcd, "sump-capture.vcd", "text/plain"));
+  elements.exportVcdButton.addEventListener("click", async () => {
+    await runOperation("Exporting", async () => {
+      downloadText(await generateVcd(lastCapture), "sump-capture.vcd", "text/plain");
+      setStatus(client ? "Ready" : "Disconnected");
+    });
+  });
   elements.exportCsvButton.addEventListener("click", () => downloadText(samplesToCsv(lastCapture), "sump-capture.csv", "text/csv"));
   elements.exportRawButton.addEventListener("click", () => downloadBytes(lastCapture.packedSamples, "sump-capture.bin"));
   elements.exportJsonButton.addEventListener("click", () => downloadText(captureToSessionJson(lastCapture), "sump-session.json", "application/json"));
@@ -87,6 +104,7 @@ async function init() {
   elements.channelList.addEventListener("change", handleChannelControlChange);
   elements.channelList.addEventListener("input", handleChannelControlChange);
 
+  setBusy(false);
   new MutationObserver(syncViewerTheme).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["data-theme"]
@@ -100,13 +118,18 @@ function syncViewerTheme() {
 async function connect() {
   await runOperation("Connecting", async () => {
     const pendingClient = new SumpClient({ log });
-    const info = await pendingClient.connect();
+    let info;
+    try { info = await pendingClient.connect(); } catch (error) {
+      await pendingClient.disconnect().catch(() => {});
+      throw error;
+    }
     client = pendingClient;
     metadata = info.metadata;
     channels = createDefaultChannels(Math.min(metadata.probeCount ?? 8, 8));
     renderMetadata(metadata);
     renderOptions();
     renderChannels();
+    updateDepthAvailability();
     renderEstimate();
     setConnectionButtons(true);
     setStatus("Connected");
@@ -117,81 +140,95 @@ async function disconnect() {
   await runOperation("Disconnecting", async () => {
     await client?.disconnect();
     client = null;
-    lastCapture = null;
-    lastVcd = "";
     setConnectionButtons(false);
-    setExportButtons(false);
     setStatus("Disconnected");
   });
 }
 
-async function capture() {
-  await runOperation("Capturing", async () => {
-    if (!client) {
-      throw new Error("Connect to a SUMP logic analyzer first.");
-    }
+async function showCapture(index, preserveViewport = false) {
+  if (!history[index]) return;
+  selected = index;
+  lastCapture = history[index];
+  elements.effectiveRate.textContent = formatHz(lastCapture.sampleRateHz);
+  await viewer.loadCapture(cloneCaptureForViewer(lastCapture), { preserveViewport });
+  renderHistory();
+}
 
-    const sampleRateHz = Number(elements.sampleRate.value);
-    const sampleCount = Number(elements.sampleDepth.value);
+function renderHistory() {
+  elements.historyStatus.textContent = selected < 0 ? "No capture" : `Window ${selected + 1}/${history.length}`;
+  elements.prevCapture.disabled = busy || selected <= 0;
+  elements.nextCapture.disabled = busy || selected >= history.length - 1;
+  setExportButtons(!busy && selected >= 0);
+}
+
+async function capture(live) {
+  await runOperation(live ? "Live" : "Capturing", async () => {
+    if (!client) throw new Error("Connect to a SUMP logic analyzer first.");
+    const sampleRateHz = selectedSampleRate(live);
     const activeChannels = readChannels();
+    if (!activeChannels.some(channel => channel.enabled)) {
+      setStatus("Enable a channel");
+      return;
+    }
     const triggerConditions = getTriggerConditions(activeChannels);
+    const sampleCount = resolveDepth(live, triggerConditions.length > 0);
     captureCancellationRequested = false;
     elements.cancelButton.disabled = false;
-    elements.progress.hidden = false;
-    elements.progress.value = 0;
-
+    const progress = createCaptureProgress(elements.progress, live);
+    renderEstimate(live);
     try {
-      const captureResult = triggerConditions.length === 0
-        ? await captureSingleBuffer(sampleRateHz, sampleCount, activeChannels)
-        : await captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, triggerConditions);
-
-      if (!captureResult) {
-        return;
-      }
-      if (captureCancellationRequested) {
-        throw createAbortError();
-      }
-
-      setStatus("Processing");
-      lastCapture = captureResult;
-      elements.effectiveRate.textContent = formatHz(captureResult.sampleRateHz);
-      lastVcd = await generateVcd(captureResult);
-      await viewer.loadCapture(cloneCaptureForViewer(captureResult));
-      setExportButtons(true);
+      await runCaptureLoop({
+        live,
+        stopped: () => captureCancellationRequested,
+        acquire: () => {
+          progress.update(0);
+          return triggerConditions.length === 0
+            ? captureSingleBuffer(sampleRateHz, sampleCount, activeChannels, live, progress)
+            : captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, triggerConditions, progress);
+        },
+        display: async (result, preserveViewport) => {
+          await showCapture(appendCapture(history, result), preserveViewport);
+          progress.update(1);
+        },
+        pause: () => {
+          setStatus("Live");
+          return delay(LIVE_INTERVAL_MS);
+        },
+      });
       setStatus("Ready");
-
-      const triggerText = captureResult.triggerIndex == null
-        ? ""
-        : `, trigger at sample ${captureResult.triggerIndex}`;
-      log(`Capture ready: ${captureResult.sampleCount} samples${triggerText}, ${lastVcd.length} VCD chars.`);
     } catch (error) {
-      if (error?.name === "AbortError" || captureCancellationRequested) {
-        setStatus("Cancelled");
-        log("Capture cancelled.");
-        return;
+      if (error?.name === "AbortError" && captureCancellationRequested) {
+        setStatus("Ready");
+      } else {
+        // SUMP data has no frame marker. Never start another capture on a
+        // potentially misaligned stream following a timeout or I/O error.
+        await client?.disconnect().catch(() => {});
+        client = null;
+        setConnectionButtons(false);
+        throw error;
       }
-      throw error;
     } finally {
       elements.cancelButton.disabled = true;
+      renderEstimate();
     }
   });
 }
 
-async function captureSingleBuffer(sampleRateHz, sampleCount, activeChannels) {
-  setStatus("Configuring");
+async function captureSingleBuffer(sampleRateHz, sampleCount, activeChannels, live, progress) {
+  if (!captureCancellationRequested) setStatus(live ? "Live" : "Capturing");
   return client.capture({
     sampleRateHz,
     sampleCount,
     channels: activeChannels,
     trigger: { type: "none" },
     onProgress(received, expected) {
-      setStatus("Receiving samples");
-      elements.progress.value = received / expected;
+      if (!captureCancellationRequested) setStatus(live ? "Live" : "Receiving samples");
+      progress.update(received / expected);
     },
   });
 }
 
-async function captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, triggerConditions) {
+async function captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, triggerConditions, progress) {
   let attempt = 0;
   const searchSampleCount = calculateTriggerSearchSampleCount(
     sampleCount,
@@ -206,7 +243,7 @@ async function captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, 
 
   while (!captureCancellationRequested) {
     attempt += 1;
-    elements.progress.value = 0;
+    progress.update(0);
     setStatus("Waiting trigger");
 
     const searchCapture = await client.capture({
@@ -215,11 +252,12 @@ async function captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, 
       channels: activeChannels,
       trigger: { type: "none" },
       onProgress(received, expected) {
-        setStatus("Waiting trigger");
-        elements.progress.value = received / expected;
+        if (!captureCancellationRequested) setStatus("Waiting trigger");
+        progress.update(received / expected);
       },
     });
 
+    if (captureCancellationRequested) throw createAbortError();
     const triggerIndex = findTriggerIndex(searchCapture.packedSamples, triggerConditions, {
       maxIndex: latestUsableTriggerIndex,
     });
@@ -256,19 +294,13 @@ async function captureUntilTriggered(sampleRateHz, sampleCount, activeChannels, 
   throw createAbortError();
 }
 
-async function cancelCapture() {
-  if (!busy || elements.cancelButton.disabled) {
-    return;
-  }
-
+function cancelCapture() {
+  if (!busy || elements.cancelButton.disabled) return;
+  // Finish reading the current frame before stopping. A mid-frame RESET can
+  // leave unframed bytes in the USB queue and corrupt the next acquisition.
   captureCancellationRequested = true;
   elements.cancelButton.disabled = true;
-  setStatus("Cancelling");
-  try {
-    await client?.cancelCapture();
-  } catch (error) {
-    log(`WARNING: Could not immediately stop the active capture: ${error.message}`);
-  }
+  setStatus("Stopping");
 }
 
 async function generateVcd(captureResult) {
@@ -300,26 +332,38 @@ function renderOptions() {
     metadata.maxSampleRateHz ?? SUMP_COMPAT_PROFILE.maxSampleRateHz,
     metadata.clockHz ?? SUMP_COMPAT_PROFILE.clockHz,
   );
+  const previousRate = elements.sampleRate.value || AUTO_RATE;
   elements.sampleRate.innerHTML = "";
+  elements.sampleRate.append(new Option("Auto 100K/1M", AUTO_RATE));
   for (const rate of sampleRates.filter((rate) => rate <= maxRate)) {
-    elements.sampleRate.append(new Option(formatHz(rate), String(rate), rate === 1000000, rate === 1000000));
+    elements.sampleRate.append(new Option(formatHz(rate), String(rate)));
   }
+  elements.sampleRate.value = [...elements.sampleRate.options].some((option) => option.value === previousRate)
+    ? previousRate : AUTO_RATE;
 
   const maxDepth = metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes;
-  const maximumDepth = Math.floor(maxDepth / 4) * 4;
-  const maximumTriggeredDepth = getMaximumTriggeredDepth(maximumDepth);
+  const maximumDepth = maximumCaptureDepth(maxDepth);
+  const maximumTriggeredDepth = maximumCaptureDepth(maxDepth, true);
+  const previousDepth = elements.sampleDepth.value || AUTO_DEPTH;
   const depthOptions = new Set(buildSampleDepthOptions(maximumDepth));
-  depthOptions.add(maximumTriggeredDepth);
+  if (maximumTriggeredDepth >= 4) depthOptions.add(maximumTriggeredDepth);
+  depthOptions.delete(maximumDepth);
+  if (maximumDepth >= DEFAULT_LIVE_DEPTH && maximumDepth !== DEFAULT_LIVE_DEPTH) depthOptions.add(DEFAULT_LIVE_DEPTH);
 
   elements.sampleDepth.innerHTML = "";
+  const autoOption = new Option(autoDepthLabel(maximumDepth), AUTO_DEPTH);
+  elements.sampleDepth.append(autoOption);
+  if (previousDepth !== AUTO_DEPTH && Number(previousDepth) < maximumDepth && Number(previousDepth) >= 4) {
+    depthOptions.add(Number(previousDepth));
+  }
   for (const depth of [...depthOptions].sort((left, right) => left - right)) {
     const label = depth === maximumTriggeredDepth
       ? `Trigger max (${formatCount(depth)})`
       : formatCount(depth);
     elements.sampleDepth.append(new Option(label, String(depth)));
   }
-  elements.sampleDepth.append(new Option(`Maximum (${formatCount(maximumDepth)})`, String(maximumDepth), true, true));
-  updateDepthAvailability();
+  elements.sampleDepth.append(new Option(`Maximum (${formatCount(maximumDepth)})`, String(maximumDepth)));
+  elements.sampleDepth.value = previousDepth === AUTO_DEPTH ? AUTO_DEPTH : String(Math.min(Number(previousDepth), maximumDepth));
 }
 
 function renderChannels() {
@@ -381,23 +425,36 @@ function updateDepthAvailability() {
 
   const triggerActive = [...elements.channelList.querySelectorAll("[data-channel-trigger]")]
     .some((select) => !select.disabled && select.value !== "none");
-  const maximumTriggeredDepth = getMaximumTriggeredDepth(
-    metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes,
+  const maximumTriggeredDepth = maximumCaptureDepth(
+    metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes, true,
   );
 
   for (const option of elements.sampleDepth.options) {
+    if (option.value === AUTO_DEPTH) {
+      option.text = autoDepthLabel(triggerActive ? maximumTriggeredDepth : maximumCaptureDepth(metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes));
+      continue;
+    }
     option.disabled = triggerActive && Number(option.value) > maximumTriggeredDepth;
   }
 
-  if (triggerActive && Number(elements.sampleDepth.value) > maximumTriggeredDepth) {
+  if (triggerActive && elements.sampleDepth.value !== AUTO_DEPTH && Number(elements.sampleDepth.value) > maximumTriggeredDepth) {
     elements.sampleDepth.value = String(maximumTriggeredDepth);
     log(`Depth adjusted to ${formatCount(maximumTriggeredDepth)} samples for trigger-aligned capture.`);
   }
 }
 
-function getMaximumTriggeredDepth(sampleMemoryBytes) {
-  const memoryCount = Math.max(8, Math.floor(Number(sampleMemoryBytes) / 4) * 4);
-  return Math.max(4, Math.floor(memoryCount / 8) * 4);
+function autoDepthLabel(maximum) {
+  const liveDepth = formatCount(Math.min(DEFAULT_LIVE_DEPTH, maximum)).replace(/ /g, "");
+  return `Auto ${liveDepth}/Max`;
+}
+
+function resolveDepth(live, triggered = getTriggerConditions(readChannels()).length > 0) {
+  return resolveCaptureDepth({
+    selection: elements.sampleDepth.value || AUTO_DEPTH,
+    live,
+    sampleMemoryBytes: metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes,
+    triggered,
+  });
 }
 
 function readChannels() {
@@ -418,15 +475,38 @@ function renderMetadata(info) {
   elements.maxSampleRate.textContent = formatHz(info.maxSampleRateHz ?? 0);
 }
 
-function renderEstimate() {
-  const sampleRateHz = Number(elements.sampleRate.value || 1000000);
-  const sampleCount = Number(elements.sampleDepth.value || Math.floor((metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes) / 4) * 4);
-  const divider = calculateDivider(sampleRateHz, metadata.clockHz);
-  const effective = calculateEffectiveSampleRate(metadata.clockHz, divider);
+function selectedSampleRate(live) {
+  return resolveSampleRate({
+    selection: elements.sampleRate.value,
+    live,
+    maxRate: Math.min(
+      metadata.maxSampleRateHz ?? SUMP_COMPAT_PROFILE.maxSampleRateHz,
+      metadata.clockHz ?? SUMP_COMPAT_PROFILE.clockHz,
+    ),
+  });
+}
+
+function renderEstimate(mode) {
+  const liveDepth = resolveDepth(true);
+  const captureDepth = resolveDepth(false);
+  const effectiveRate = (live) => calculateEffectiveSampleRate(
+    metadata.clockHz, calculateDivider(selectedSampleRate(live), metadata.clockHz),
+  );
+  const liveRate = effectiveRate(true);
+  const captureRate = effectiveRate(false);
+  const isCapture = mode === false;
+  const sampleCount = isCapture ? captureDepth : liveDepth;
+  const effective = isCapture ? captureRate : liveRate;
   const ms = (sampleCount / effective) * 1000;
   elements.durationEstimate.textContent = formatDuration(ms);
-  elements.durationEstimate.title = `${formatHz(effective)} x ${formatCount(sampleCount)} samples`;
-  elements.effectiveRate.textContent = formatHz(effective);
+  elements.durationEstimate.title = liveDepth === captureDepth && liveRate === captureRate
+    ? `${formatHz(effective)} × ${formatCount(sampleCount)} samples`
+    : `Live: ${formatCount(liveDepth)} samples at ${formatHz(liveRate)} (${formatDuration(liveDepth / liveRate * 1000)}) · Capture: ${formatCount(captureDepth)} samples at ${formatHz(captureRate)} (${formatDuration(captureDepth / captureRate * 1000)})`;
+  elements.captureButton.title = `Capture ${formatCount(captureDepth)} samples at ${formatHz(captureRate)}`;
+  elements.liveButton.title = `Live: ${formatCount(liveDepth)} samples per window at ${formatHz(liveRate)}`;
+  elements.sampleRate.title = "Auto uses 100 kHz for Live and 1 MHz for Capture, limited by the adapter. Select a fixed rate to use it for both.";
+  elements.sampleDepth.title = "Auto uses 2 K for Live and maximum depth for Capture. Select a fixed depth to use it for both.";
+  if (!lastCapture) elements.effectiveRate.textContent = formatHz(effective);
 }
 
 async function runOperation(status, task) {
@@ -454,9 +534,16 @@ function setBusy(isBusy) {
   elements.connectButton.classList.toggle("is-busy", isBusy);
   elements.disconnectButton.classList.toggle("is-busy", isBusy);
   elements.captureButton.classList.toggle("is-busy", isBusy);
-  elements.connectButton.disabled = isBusy || Boolean(client);
+  elements.connectButton.disabled = isBusy || Boolean(client) || !("serial" in navigator);
   elements.disconnectButton.disabled = isBusy || !client;
   elements.captureButton.disabled = isBusy || !client;
+  elements.liveButton.disabled = isBusy || !client;
+  elements.sampleRate.disabled = isBusy;
+  elements.sampleDepth.disabled = isBusy;
+  for (const control of elements.channelList.querySelectorAll("input, select")) {
+    control.disabled = isBusy || (control.matches("[data-channel-trigger]") && !document.querySelector(`[data-channel-enabled="${control.dataset.channelTrigger}"]`).checked);
+  }
+  renderHistory();
 }
 
 function setConnectionButtons(connected) {
@@ -465,6 +552,7 @@ function setConnectionButtons(connected) {
   elements.connectButton.disabled = connected;
   elements.disconnectButton.disabled = !connected;
   elements.captureButton.disabled = !connected;
+  elements.liveButton.disabled = !connected;
 }
 
 function setExportButtons(enabled) {
@@ -474,33 +562,15 @@ function setExportButtons(enabled) {
 }
 
 function setStatus(status) {
-  elements.connectionStatus.textContent = status;
+  if (elements.connectionStatus.textContent !== status) {
+    elements.connectionStatus.textContent = status;
+  }
 }
 
 function log(message) {
   const line = `[${new Date().toLocaleTimeString()}] ${message}`;
-  elements.technicalLog.textContent += `${line}\n`;
+  elements.technicalLog.textContent = (elements.technicalLog.textContent + `${line}\n`).slice(-12000);
   elements.technicalLog.scrollTop = elements.technicalLog.scrollHeight;
-}
-
-function makeDemoCapture() {
-  const sampleCount = 256;
-  const packedSamples = new Uint8Array(sampleCount);
-  for (let index = 0; index < sampleCount; index += 1) {
-    packedSamples[index] = ((index >> 2) & 1) | (((index >> 4) & 1) << 1) | (((index >> 5) & 1) << 2);
-  }
-  return {
-    sampleRateHz: 1000000,
-    requestedSampleRateHz: 1000000,
-    sampleCount,
-    triggerIndex: null,
-    channels: createDefaultChannels(4),
-    packedSamples,
-    startedAt: new Date().toISOString(),
-    duration: 0,
-    deviceMetadata: { deviceName: "Demo capture" },
-    config: {},
-  };
 }
 
 function cloneCaptureForViewer(captureResult) {

@@ -183,3 +183,141 @@ async function test(name, fn) {
     throw error;
   }
 }
+
+const { runCaptureLoop, appendCapture, createCaptureProgress } = await import('../src/LiveCapture.js');
+await test('live capture repeats standard SUMP RUN sequentially, retains 32 chronological windows', async () => {
+  let runs=0, pending=0, depth=0, raw=[];
+  const transport={
+    async write(bytes) {
+      if(bytes[0]===0x81) depth=(1+bytes[1]+256*bytes[2])*4;
+      if(bytes[0]===1){assert.equal(pending,0);pending=depth;runs++;raw=Array.from({length:depth},(_,i)=>(i+runs)&255).reverse();}
+    },
+    async readByte(){assert.ok(pending>0);pending--;return raw.shift();}
+  };
+  const client=new SumpClient({transport});
+  const history=[], preserves=[];
+  await runCaptureLoop({live:true,stopped:()=>runs>=41,acquire:()=>client.capture({sampleCount:8}),display:(result,preserve)=>{appendCapture(history,result);preserves.push(preserve);},pause:async()=>{}});
+  assert.equal(runs,41);assert.equal(pending,0);assert.equal(history.length,32);
+  assert.equal(history[0].packedSamples[0],9);assert.equal(history[31].packedSamples[0],40);
+  assert.equal(preserves[0],false);assert.ok(preserves.slice(1).every(Boolean));
+});
+await test('stop during pause sends no additional capture',async()=>{
+ let stop=false,runs=0,displayed=0;
+ await runCaptureLoop({live:true,stopped:()=>stop,acquire:async()=>++runs,display:async()=>displayed++,pause:async()=>{stop=true;}});
+ assert.equal(runs,1);assert.equal(displayed,1);
+});
+await test('stop while receiving discards current window and awaits completion',async()=>{
+ let stop=false,finished=false;
+ await runCaptureLoop({live:true,stopped:()=>stop,acquire:async()=>{stop=true;await Promise.resolve();finished=true;return 1;},display:()=>assert.fail('stopped window displayed'),pause:()=>assert.fail('unexpected pause')});
+ assert.ok(finished);
+});
+await test('single capture remains one acquisition',async()=>{
+ let runs=0;
+ await runCaptureLoop({live:false,stopped:()=>false,acquire:async()=>++runs,display:async()=>{},pause:()=>assert.fail('unexpected pause')});
+ assert.equal(runs,1);
+});
+await test('failed acquisition does not silently start a new frame',async()=>{
+ let runs=0;
+ await assert.rejects(runCaptureLoop({live:true,stopped:()=>false,acquire:async()=>{runs++;throw Error('timeout');},display:()=>assert.fail('partial capture'),pause:()=>assert.fail('unexpected pause')}),/timeout/);
+ assert.equal(runs,1);
+});
+await test('SUMP capture depth cannot wrap its 16-bit count',()=>{
+ assert.equal(clampSampleCount(500000,500000),262144);
+ assert.equal(calculateReadDelayCounts(262144).readCount,65535);
+});
+
+await test('live capture keeps progress hidden without per-window DOM writes', async () => {
+  let runs = 0;
+  let writes = 0;
+  const element = { hidden: false, set value(value) { writes++; } };
+  const progress = createCaptureProgress(element, true);
+  await runCaptureLoop({
+    live: true, stopped: () => runs >= 41,
+    acquire: async () => {
+      runs++;
+      // Includes repeated trigger search progress resets.
+      for (const value of [0, .5, 1, 0, .5, 1]) progress.update(value);
+      assert.equal(element.hidden, true);
+      return runs;
+    },
+    display: async () => progress.update(1),
+    pause: async () => assert.equal(element.hidden, true),
+  });
+  assert.equal(writes, 0);
+  assert.equal(runs, 41);
+  assert.equal(element.hidden, true);
+});
+await test('single capture restores determinate progress after live', () => {
+  const element = { hidden: false, value: 1 };
+  createCaptureProgress(element, true);
+  assert.equal(element.hidden, true);
+  const progress = createCaptureProgress(element, false);
+  assert.equal(element.hidden, false);
+  assert.equal(element.value, 0);
+  progress.update(.5);
+  assert.equal(element.value, .5);
+  progress.update(1);
+  assert.equal(element.value, 1);
+});
+
+const { AUTO_DEPTH, resolveCaptureDepth, maximumCaptureDepth, AUTO_RATE, resolveSampleRate } = await import('../src/LiveCapture.js');
+
+await test("automatic sample rate follows the capture mode and adapter limit", () => {
+  const settings = { selection: AUTO_RATE, maxRate: 100000000 };
+  assert.equal(resolveSampleRate({ ...settings, live: true }), 100000);
+  assert.equal(resolveSampleRate({ ...settings, live: false }), 1000000);
+  assert.equal(resolveSampleRate({ ...settings, live: false, maxRate: 500000 }), 500000);
+  for (const live of [true, false]) {
+    assert.equal(resolveSampleRate({ selection: "2000000", live, maxRate: 100000000 }), 2000000);
+  }
+  assert.throws(() => resolveSampleRate({ selection: "invalid", live: true, maxRate: 1000000 }), /Invalid sample rate/);
+});
+await test('automatic depth uses 2048 for live and actual device maximum for capture', () => {
+  for (const memory of [8192, 131072, 163840, 262144, 500000]) {
+    const settings = { selection: AUTO_DEPTH, sampleMemoryBytes: memory };
+    assert.equal(resolveCaptureDepth({...settings, live:true}), 2048);
+    assert.equal(resolveCaptureDepth({...settings, live:false}), Math.min(memory, 262144));
+    assert.equal(resolveCaptureDepth({...settings, live:true}), 2048);
+  }
+});
+await test('explicit depth including 2048 is identical for live and single capture', () => {
+  for (const depth of [1024, 2048, 4096, 65536, 131072]) {
+    for (const live of [true,false]) {
+      assert.equal(resolveCaptureDepth({selection:String(depth), live, sampleMemoryBytes:131072}), depth);
+    }
+  }
+});
+await test('automatic depth respects software trigger search buffer and SUMP limit', () => {
+  for (const memory of [8192, 163840, 500000]) {
+    const settings = {selection:AUTO_DEPTH, sampleMemoryBytes:memory, triggered:true};
+    const output = resolveCaptureDepth({...settings, live:false});
+    const physical = maximumCaptureDepth(memory);
+    assert.equal(calculateTriggerSearchSampleCount(output, physical), physical);
+    assert.equal(resolveCaptureDepth({...settings,live:true}), 2048);
+  }
+});
+await test('auto and fixed depths are capped and aligned for small device memories', () => {
+  for (const live of [true,false]) {
+    assert.equal(resolveCaptureDepth({selection:AUTO_DEPTH, live, sampleMemoryBytes:1027}), 1024);
+    assert.equal(resolveCaptureDepth({selection:'2048',live,sampleMemoryBytes:1027,triggered:true}),512);
+  }
+  assert.throws(()=>resolveCaptureDepth({selection:'invalid',live:false,sampleMemoryBytes:8192}), /Invalid capture depth/);
+});
+await test('resolved auto and manual depths reach the SUMP wire read count', async () => {
+  let requested = 0, pending = 0;
+  const transport = {
+    async write(bytes) {
+      if(bytes[0] === 0x81) requested = (1 + bytes[1] + 256*bytes[2])*4;
+      if(bytes[0] === 1) {assert.equal(pending,0); pending = requested;}
+    },
+    async readByte() { assert.ok(pending>0); pending--; return 0; }
+  };
+  const client = new SumpClient({transport});
+  client.metadata = {...(await import('../src/SumpClient.js')).SUMP_COMPAT_PROFILE, sampleMemoryBytes:8192};
+  for (const [selection, live, expected] of [[AUTO_DEPTH,true,2048],[AUTO_DEPTH,false,8192],[AUTO_DEPTH,true,2048],['2048',false,2048],['4096',false,4096]]) {
+    const result = await client.capture({sampleCount:resolveCaptureDepth({selection,live,sampleMemoryBytes:8192})});
+    assert.equal(requested, expected);
+    assert.equal(result.sampleCount,expected);
+    assert.equal(pending,0);
+  }
+});

@@ -172,6 +172,10 @@ select,
   text-overflow: ellipsis;
 }
 
+progress[hidden] {
+  display: none;
+}
+
 progress {
   width: 100%;
   height: 10px;
@@ -478,4 +482,22 @@ iframe {
     height: 30px;
     margin: 0;
   }
+}
+
+/* Live acquisition and bounded capture history. */
+.control-strip { grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) minmax(90px, .7fr) auto auto; }
+.capture-actions { flex-wrap: nowrap; gap: 6px; }
+.capture-actions .action-button { min-width: 0; white-space: nowrap; }
+.history-controls { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.history-controls .action-button { min-width: 34px; width: 34px; padding: 5px; font-size: 1.15rem; }
+#historyStatus { min-width: 86px; text-align: center; white-space: nowrap; font-size: .82rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 1180px) {
+  .control-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .capture-actions { grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  .control-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .capture-actions { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .history-controls { grid-column: 1 / -1; }
+  .control-strip select { width: 100%; min-width: 0; }
 }

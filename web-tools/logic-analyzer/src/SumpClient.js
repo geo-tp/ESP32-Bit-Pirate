@@ -15,6 +15,8 @@ export const SUMP = {
 const SUMP_METADATA_STRING_KEYS = new Set([0x01, 0x02, 0x03]);
 const SUMP_METADATA_UINT32_KEYS = new Set([0x20, 0x21, 0x22, 0x23, 0x24]);
 
+export const MAX_SUMP_SAMPLES = 4 * 65536;
+
 export const SUMP_COMPAT_PROFILE = {
   deviceName: "SUMP-compatible analyzer",
   firmwareVersion: "Compatibility profile",
@@ -74,7 +76,7 @@ export class SumpClient {
     try {
       const bytes = await this.readMetadataResponse(2048, 1500);
       const metadata = parseSumpMetadata(bytes);
-      return { ...SUMP_COMPAT_PROFILE, ...metadata };
+      return { ...SUMP_COMPAT_PROFILE, ...metadata, sampleMemoryBytes: clampSampleCount(metadata.sampleMemoryBytes ?? SUMP_COMPAT_PROFILE.sampleMemoryBytes, MAX_SUMP_SAMPLES) };
     } catch (error) {
       this.log(`Metadata unavailable, using a conservative SUMP compatibility profile: ${error.message}`);
       return { ...SUMP_COMPAT_PROFILE, metadataFallback: true };
@@ -233,7 +235,7 @@ export function calculateReadDelayCounts(sampleCount, delaySamples = 0) {
 export function clampSampleCount(sampleCount, sampleMemoryBytes) {
   const requested = Math.max(4, Math.floor(sampleCount / 4) * 4);
   const max = Math.max(4, Math.floor((sampleMemoryBytes || requested) / 4) * 4);
-  return Math.min(requested, max);
+  return Math.min(requested, max, MAX_SUMP_SAMPLES);
 }
 
 function commandWithLe32(command, value) {

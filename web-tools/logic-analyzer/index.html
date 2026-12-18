@@ -70,7 +70,13 @@
 </div>
 <div class="capture-actions">
 <button class="button action-button primary primary-action" disabled="" id="captureButton" type="button">Start Capture</button>
-<button class="button action-button" disabled="" id="cancelButton" type="button">Cancel</button>
+<button class="button action-button" disabled="" id="liveButton" type="button">Start Live</button>
+<button class="button action-button" disabled="" id="cancelButton" type="button">Stop</button>
+</div>
+<div class="history-controls" aria-label="Capture history">
+<button class="button action-button" id="prevCapture" disabled type="button" aria-label="Previous capture">&lsaquo;</button>
+<span id="historyStatus">No capture</span>
+<button class="button action-button" id="nextCapture" disabled type="button" aria-label="Next capture">&rsaquo;</button>
 </div>
 </article>
 <progress hidden="" id="progress" max="1" value="0"></progress>
@@ -128,7 +134,10 @@
 <ol>
 <li>Click Connect and select the analyzer serial port.</li>
 <li>Choose sample rate, channel mask and trigger settings.</li>
-<li>Start capture, then review or export the waveform.</li>
+<li>Auto sample rate uses 100 kHz for Live and 1 MHz for Capture, limited by the adapter. Select a fixed rate to use it for both.</li>
+<li>Auto depth uses 2 K samples for Live and the maximum available for Capture. Select a fixed depth to use it for both.</li>
+<li>Start Capture for one window, or Start Live for repeated windows. Stop to inspect and export a window.</li>
+<li>Live captures are separate windows; activity between windows is not recorded.</li>
 </ol>
 </section>
 </section>

@@ -29,7 +29,7 @@
     <button id="zoomIn" type="button">+</button>
     <button id="zoomOut" type="button">-</button>
     <button id="fit" type="button">Fit</button>
-    <span id="status">Waiting for VCD</span>
+    <span id="status">No capture</span>
   </div>
   <canvas id="wave"></canvas>
   <script type="module">
@@ -50,12 +50,17 @@
     window.parent.postMessage({ type: "viewer-ready" }, "*");
 
     window.addEventListener("message", (event) => {
+      if (event.source !== window.parent || event.origin !== window.location.origin) return;
       const message = event.data || {};
+      if (message.type === "viewer-ping") window.parent.postMessage({ type: "viewer-ready" }, window.location.origin);
       if (message.type === "load-capture") {
-        capture = message.capture;
+        const next = message.capture;
+        const preserve = message.preserveViewport && capture &&
+          capture.sampleCount === next.sampleCount && capture.sampleRateHz === next.sampleRateHz &&
+          JSON.stringify(capture.channels) === JSON.stringify(next.channels);
+        capture = next;
         capture.packedSamples = new Uint8Array(capture.packedSamples);
-        zoom = 1;
-        offset = 0;
+        if (!preserve) { zoom = 1; offset = 0; }
         status.textContent = capture.triggerIndex == null
           ? `${capture.sampleCount} samples @ ${formatHz(capture.sampleRateHz)}`
           : `${capture.sampleCount} samples @ ${formatHz(capture.sampleRateHz)} • trigger ${formatTime(capture.triggerIndex / capture.sampleRateHz)}`;
@@ -72,6 +77,9 @@
       }
       if (message.type === "reset") {
         capture = null;
+        zoom = 1;
+        offset = 0;
+        status.textContent = "No capture";
         draw();
       }
     });

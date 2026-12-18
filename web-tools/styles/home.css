@@ -236,3 +236,197 @@ html[data-theme="light"] .web-tools-home .tool-card:focus-within {
     transition: none;
   }
 }
+
+/* Support and credits: same restrained card system as the featured tools. */
+.web-tools-home {
+  --home-detail-surface: #181b19;
+  --home-icon-surface: #24352b;
+  --home-hover-line: #63796b;
+}
+html[data-theme="light"] .web-tools-home {
+  --home-detail-surface: #fff;
+  --home-icon-surface: #e7f0e9;
+  --home-hover-line: #7d9c88;
+}
+.web-tools-home :is(.info-card, .authority-card, .external-links-card) {
+  margin: 28px 0;
+  padding: clamp(24px, 3vw, 32px) 0 0;
+  gap: 20px;
+  border: 0;
+  border-top: 1px solid var(--home-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--home-font);
+  color: var(--home-copy);
+}
+.web-tools-home :is(.info-card-header, .external-links-header) { gap: 8px; }
+.web-tools-home :is(.info-card-header h2, .authority-layout h2, .external-links-header h2) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--home-heading);
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.3;
+}
+.web-tools-home :is(.info-card, .authority-card, .external-links-card) .section-title-icon {
+  color: var(--home-accent);
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+.web-tools-home :is(.info-card, .authority-card, .external-links-card) p {
+  color: var(--home-copy);
+  font-size: .9375rem;
+  line-height: 1.65;
+  text-align: start;
+  text-wrap: pretty;
+}
+.web-tools-home :is(.compatibility-card, .faq-grid article, .capability-grid article, .external-link-grid a, .link-list a) {
+  background: var(--home-detail-surface);
+  border: 1px solid var(--home-line);
+  border-radius: 5px;
+  box-shadow: none;
+  min-width: 0;
+}
+.web-tools-home :is(.compatibility-card, .faq-grid article, .capability-grid article) { padding: 20px; }
+.web-tools-home .compatibility-card { gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); }
+.web-tools-home :is(.faq-grid, .capability-grid, .external-link-grid, .link-list) { gap: 14px; }
+.web-tools-home :is(.compatibility-card h3, .faq-grid h2, .capability-grid h3) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--home-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 12px;
+}
+.web-tools-home .detail-icon {
+  display: block;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 7px;
+  border: 1px solid var(--home-line);
+  border-radius: 5px;
+  background: var(--home-icon-surface);
+  color: var(--home-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.web-tools-home .protocol-list { gap: 7px; }
+.web-tools-home .protocol-list li {
+  padding: 0;
+  background: var(--home-surface);
+  color: var(--home-accent);
+  border-color: var(--home-line);
+  border-radius: 4px;
+  font: 400 .75rem/1.3 var(--font-mono);
+}
+.web-tools-home .protocol-list a { display: inline-flex; padding: 8px 10px; }
+.web-tools-home .protocol-list a:hover { color: var(--home-heading); }
+.web-tools-home .faq-grid code {
+  color: var(--home-accent);
+  font-size: .82em;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: var(--home-icon-surface);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.web-tools-home .authority-layout { gap: 30px; align-items: center; }
+.web-tools-home .authority-layout p + p { margin-top: 12px; }
+.web-tools-home .authority-image { border-color: var(--home-line); border-radius: 5px; }
+.web-tools-home .authority-card p a { color: var(--home-accent); font-weight: 600; }
+.web-tools-home .link-list { margin-top: 0; }
+.web-tools-home .link-list a {
+  padding: 15px 32px 15px 16px;
+  color: var(--home-accent);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.web-tools-home .external-link-grid a {
+  padding: 18px 30px 18px 16px;
+  align-content: start;
+  gap: 9px;
+  color: var(--home-copy);
+  font-size: .875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.web-tools-home .external-link-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--home-heading);
+  font-size: .9375rem;
+  font-weight: 600;
+  text-transform: none;
+  line-height: 1.3;
+}
+.web-tools-home .external-link-kicker .detail-icon { width: 28px; height: 28px; flex-basis: 28px; padding: 5px; }
+.web-tools-home :is(.link-list a, .external-link-grid a)::after {
+  content: "↗";
+  color: var(--home-accent);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.web-tools-home .external-link-grid a::after { top: 20px; right: 10px; }
+.web-tools-home :is(.link-list a, .external-link-grid a):is(:hover, :focus-visible) {
+  border-color: var(--home-hover-line);
+  color: var(--home-heading);
+  box-shadow: none;
+  transform: none;
+}
+.web-tools-home :is(.link-list a, .external-link-grid a):is(:hover, :focus-visible)::after { transform: none; color: var(--home-accent); }
+.web-tools-home .site-footer {
+  margin-top: 32px;
+  padding-top: 22px;
+  border-color: var(--home-line);
+  font-family: var(--home-font);
+}
+.web-tools-home .site-footer-title { color: var(--home-heading); }
+.web-tools-home .site-footer a {
+  border-color: var(--home-line);
+  background: var(--home-surface);
+  color: var(--home-copy);
+}
+.web-tools-home .site-footer a:is(:hover, :focus-visible) {
+  border-color: var(--home-hover-line);
+  color: var(--home-heading);
+}
+/* The global light theme is injected after the stylesheets. */
+html[data-theme="light"] .web-tools-home :is(.info-card, .authority-card, .external-links-card) {
+  background: transparent !important;
+  border-color: var(--home-line) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .web-tools-home :is(.compatibility-card, .faq-grid article, .capability-grid article, .external-link-grid a, .link-list a) {
+  background: var(--home-detail-surface) !important;
+  border-color: var(--home-line) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .web-tools-home :is(.info-card, .authority-card, .external-links-card) :is(h2,h3) { color: var(--home-heading) !important; }
+html[data-theme="light"] .web-tools-home .protocol-list li { color: var(--home-accent) !important; border-color: var(--home-line) !important; box-shadow: none !important; }
+html[data-theme="light"] .web-tools-home :is(.link-list a, .external-link-grid a):is(:hover, :focus-visible) { border-color: var(--home-hover-line) !important; box-shadow: none !important; }
+@media (max-width: 950px) and (min-width: 761px) {
+  .web-tools-home .external-link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .web-tools-home :is(.info-card, .authority-card, .external-links-card) { padding: 24px 0 0; gap: 14px; margin: 24px 0; }
+  .web-tools-home .compatibility-card { grid-template-columns: 1fr; }
+  .web-tools-home :is(.info-card-header h2, .authority-layout h2, .external-links-header h2) { font-size: 1.15rem; }
+  .web-tools-home .authority-layout { gap: 16px; }
+}
+/* Avoid treating a section heading wrapper as a card in the shared light theme. */
+html[data-theme="light"] .web-tools-home .info-card-header {
+  background: transparent !important;
+  box-shadow: none !important;
+}
