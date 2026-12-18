@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" class="notranslate" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="google" content="notranslate">
+  <meta name="theme-color" content="#121212">
+  <meta name="description" content="Capture, inspect, replay and build infrared remotes with ESP32 Bit Pirate.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ESP32 Bit Pirate">
+  <meta property="og:title" content="Infrared Lab | ESP32 Bit Pirate">
+  <meta property="og:description" content="An infrared workbench for capturing signals and creating remote .ir files.">
+  <meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/infrared-lab/">
+  <meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/assets/infrared-lab.svg">
+  <link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/infrared-lab/">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="src/styles.css">
+  <title>Infrared Lab | ESP32 Bit Pirate</title>
+</head>
+<body>
+<main class="wrap ir-app">
+  <noscript><p class="notice error">JavaScript is required for Infrared Lab.</p></noscript>
+  <p id="unsupported" class="notice error" hidden>Web Serial isn't available here. Use Chrome or Chromium over HTTPS or localhost.</p>
+  <header class="app-header">
+    <div class="app-identity"><a class="brand-mark" href="../" aria-label="All Web Tools">B</a><div><h1>Infrared Lab</h1></div></div>
+    <div class="header-right">
+      <span class="status-pill" id="connectionStatus" aria-live="polite"><span class="status-dot"></span>Disconnected</span>
+      <button class="button primary" id="connectButton" type="button">Connect device</button>
+      <button class="button" id="disconnectButton" type="button" hidden>Disconnect</button>
+      <button type="button" id="themeHeaderButton" class="theme-header-button" title="Switch theme" aria-label="Switch theme">☀</button>
+      <button class="help-icon-button" type="button" aria-label="Help" title="Help" data-help-open aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button>
+    </div>
+  </header>
+  <nav class="workspace-tabs" role="tablist" aria-label="Infrared Lab">
+    <button class="workspace-tab active" id="tab-capture" role="tab" aria-selected="true" aria-controls="panel-capture" data-workspace="capture" type="button">Capture</button>
+    <button class="workspace-tab" id="tab-remote" role="tab" aria-selected="false" aria-controls="panel-remote" data-workspace="remote" type="button">My Remote <span class="tab-badge" id="remoteTabCount">0</span></button>
+    <button class="workspace-tab" id="tab-send" role="tab" aria-selected="false" aria-controls="panel-send" data-workspace="send" type="button">Send IR</button>
+    <span class="tabs-hint" id="workspaceHint" hidden></span>
+  </nav>
+
+  <section class="workspace-panel" id="panel-capture" role="tabpanel" aria-labelledby="tab-capture">
+  <section class="actionbar" aria-label="Capture and workbench controls">
+    <div class="listen-controls">
+
+      <button class="button primary listen-button" id="startButton" disabled><span class="listen-indicator"></span>Start listening</button>
+      <button class="button stop-button" id="stopButton" disabled>Stop</button>
+      <span class="live-indicator" id="liveTag">Idle</span>
+    </div>
+    <div class="actionbar-right">
+      <select id="captureMode" class="capture-mode-select" aria-label="Capture mode" title="Capture mode">
+        <option value="combined" selected>RAW + Decoded</option>
+        <option value="raw">RAW</option>
+        <option value="decoded">Decoded</option>
+      </select>
+      <span class="mode-explanation subtle" id="captureModeHint">Press a remote button to capture its signal.</span>
+
+    </div>
+  </section>
+
+    <div class="capture-workspace">
+    <aside class="studio-pane signals-pane" aria-label="Captured signals">
+      <div class="pane-heading"><div><h2>Captured signals <span class="badge" id="captureCount">0</span></h2></div><button type="button" id="clearButton" class="icon-text-button" title="Clear captured signals">Clear</button></div>
+      <div class="capture-feed" id="captureList" aria-live="polite"><div class="pane-empty"><span class="empty-symbol" aria-hidden="true">⌁</span><strong>No captures yet</strong><p>Connect and press a remote button.</p></div></div>
+      
+    </aside>
+
+    <section class="studio-pane analyzer-pane" aria-label="Signal analyzer">
+      <div class="pane-heading analyzer-heading"><div><h2 id="selectionTitle">Signal viewer</h2><p class="subtle" id="selectionSubtitle">Select a signal</p></div><span id="waveStatus" class="wave-status">READY</span></div>
+      <div class="scope" id="wavePanel">
+        <div class="scope-top"><div class="scope-channel"><span class="channel-mark"></span>IR IN <span class="channel-meta" id="waveLabel">Pulse / space waveform</span></div><div class="scope-tools"><span class="subtle">Zoom</span><button class="scope-zoom-button" id="zoomOut" type="button" title="Zoom out">−</button><input id="zoom" aria-label="Waveform zoom" type="range" min="1" max="12" step="0.5" value="1"><button class="scope-zoom-button" id="zoomIn" type="button" title="Zoom in">+</button><button class="scope-zoom-button fit-button" id="fitWave" type="button">Fit</button></div></div>
+        <div class="scope-viewport" id="scopeViewport"><canvas id="waveform" height="280" aria-label="Infrared waveform, pulse and space timing graph"></canvas><div class="scope-empty" id="scopeEmpty"><div class="scope-empty-icon">⌁</div><strong>Ready to capture</strong><span>Press a remote button</span></div></div>
+        <div class="scope-bottom"><span id="cursorInfo">Time axis · µs</span><span id="scopeResolution">Carrier not measured</span></div>
+      </div>
+      <div class="signal-inspector" id="signalInspector" hidden>
+        <div class="inspector-strip"><div class="inspector-copy"><strong id="inspectHeadline">Select a signal</strong><p id="inspectSummary"></p></div><div class="inspector-actions"><button class="button" id="replaySelected" type="button" disabled>▶ Replay</button></div></div>
+        <div class="metadata-grid" id="metadataGrid"><div><span>Type</span><strong>—</strong></div><div><span>Length</span><strong>—</strong></div><div><span>Timings</span><strong>—</strong></div><div><span>Carrier</span><strong>—</strong></div></div>
+        <section class="technical-details" id="technicalDetails" aria-labelledby="technicalDetailsHeading">
+          <h3 id="technicalDetailsHeading">Technical details</h3>
+          <div class="details-grid">
+            <div><span>Timings (µs)</span><pre id="timingsText">No signal selected.</pre></div>
+            <div><span>Decoder output</span><pre id="nativeDetails">No decoder data.</pre></div>
+          </div>
+          <p class="subtle" id="inspectWarning"></p>
+        </section>
+      </div>
+
+    </section>
+
+    </div>
+  </section>
+  <section class="workspace-panel" id="panel-remote" role="tabpanel" aria-labelledby="tab-remote" hidden>
+    <div class="remote-workspace">
+      <section class="studio-pane remote-pane" aria-label="My Remote">
+        <div class="remote-main-toolbar">
+          <div class="remote-title"><h2>My Remote <span class="badge" id="remoteCount">0</span></h2></div>
+          <div class="remote-top-buttons">
+            <label class="button import-button" for="importFile">Import .ir<input id="importFile" type="file" accept=".ir,text/plain" hidden></label>
+            <button class="button primary export-button" id="exportAllButton" type="button" disabled>↓ Download .ir</button>
+          </div>
+        </div>
+        <div class="remote-name-bar"><label for="remoteName">Remote name <input id="remoteName" type="text" value="My Remote" maxlength="64" autocomplete="off" spellcheck="false" placeholder="e.g. Living room TV"></label><button type="button" class="button" id="newRemoteButton">New remote</button></div>
+        <div class="remote-feed" id="remoteEntries"><div class="pane-empty"><span class="empty-symbol">▦</span><strong>No buttons added yet</strong><p>Record a button to begin.</p></div></div>
+        
+      </section>
+      <aside class="studio-pane remote-pick-pane" aria-label="Record a remote button">
+        <div class="pane-heading"><div><h2>Record a button</h2></div></div>
+        <div class="guided-record">
+          <label for="nextButtonName">Button name</label>
+          <input id="nextButtonName" type="text" maxlength="64" autocomplete="off" placeholder="e.g. Power">
+          <div class="guided-chips" aria-label="Quick button names">
+            <button type="button" data-quick-name="Power">⏻ Power</button>
+            <button type="button" data-quick-name="Vol +">Vol +</button>
+            <button type="button" data-quick-name="Vol -">Vol −</button>
+            <button type="button" data-quick-name="Mute">Mute</button>
+            <button type="button" data-quick-name="CH +">CH +</button>
+            <button type="button" data-quick-name="CH -">CH −</button>
+            <button type="button" data-quick-name="Input">Input</button>
+            <button type="button" data-quick-name="Home">Home</button>
+            <button type="button" data-quick-name="OK">OK</button>
+            <button type="button" data-quick-name="Back">Back</button>
+          </div>
+          <div class="guided-actions"><button class="button primary" type="button" id="recordNamedButton">● Record this button</button><button class="button" type="button" id="cancelNamedButton" hidden>Cancel</button></div>
+          <p class="guided-status subtle" id="guidedStatus" role="status">Connect Bit Pirate to record.</p>
+        </div>
+        <div class="pane-heading previous-captures-heading"><div><h2>Previous captures</h2></div></div>
+        <div class="recent-captures" id="recentCaptures"><div class="recent-empty">No captures yet.</div></div>
+        <div class="capture-next"><button class="button primary" type="button" id="focusNextButton">＋ Name next button</button><button class="icon-text-button" type="button" id="newRawButton">Enter RAW manually</button></div>
+      </aside>
+    </div>
+  </section>
+  <section class="workspace-panel" id="panel-send" role="tabpanel" aria-labelledby="tab-send" hidden>
+    <div class="send-workspace">
+      <section class="studio-pane send-pane">
+        <div class="pane-heading"><div><h2>Send an IR command</h2></div><span class="wave-status">PROTOCOL</span></div>
+        
+        <div class="protocol-workbench" id="protocolPanel">
+          <form id="protocolForm">
+            <div class="dialog-heading"><div><h3 id="protocolPanelTitle">Protocol command</h3></div></div>
+            <div class="protocol-picker" aria-label="Choose a protocol">
+              <div class="protocol-picker-heading"><span>Protocol</span><span class="protocol-origin" id="protocolOrigin">Common protocols</span></div>
+              <input id="protocolName" type="hidden" value="nec1">
+              <button type="button" id="protocolPickerToggle" class="protocol-picker-toggle" aria-expanded="false" aria-controls="protocolPickerPanel"><strong id="protocolSelectedLabel">nec1</strong><span>Choose protocol <span aria-hidden="true">▾</span></span></button>
+              <div class="protocol-picker-panel" id="protocolPickerPanel" hidden>
+                <label for="protocolSearch" class="sr-only">Search protocols</label>
+                <input id="protocolSearch" type="search" placeholder="Search protocols…" autocomplete="off" spellcheck="false">
+                <div class="protocol-picker-section" id="protocolPopularSection"><div class="protocol-picker-section-title">Popular</div><div id="protocolPopularChips" class="protocol-chip-grid"></div></div>
+                <div class="protocol-picker-section"><div class="protocol-picker-section-title">All protocols <span id="protocolCount"></span></div><div id="protocolAllChips" class="protocol-chip-grid all"></div></div>
+                <p class="protocol-picker-empty" id="protocolPickerEmpty" hidden>No matching protocols.</p>
+              </div>
+            </div>
+            <div class="protocol-fields"><label>Device<input id="deviceValue" type="number" value="4" min="-32768" max="32767"></label><label>Subdevice<input id="subdeviceValue" type="number" value="-1" min="-32768" max="32767"></label><label>Function<input id="functionValue" type="number" value="12" min="-32768" max="32767"></label></div>
+            
+            <div class="dialog-actions"><button class="button primary" type="submit" id="sendProtocolButton" disabled>▶ Send command</button></div>
+          </form>
+        </div>
+      </section>
+      <aside class="studio-pane send-quick-pane"><div class="pane-heading"><div><h2>Recent captures</h2></div><button class="icon-text-button" type="button" data-open-tab="capture">Go to Capture →</button></div><div class="recent-captures" id="sendCaptures"><div class="recent-empty">Capture a RAW signal first.</div></div></aside>
+    </div>
+  </section>
+
+  <footer class="statusbar"><div class="status-left"><span class="tiny-led"></span><span id="feedback" aria-live="polite">Connect Bit Pirate in IRtoy USB adapter mode.</span></div><button id="logToggle" class="status-log-button" type="button" aria-expanded="false">Activity log <span aria-hidden="true">⌄</span></button></footer>
+  <pre class="technical-log" id="technicalLog" hidden aria-label="Activity log"></pre>
+</main>
+
+<dialog class="name-dialog" id="nameDialog" aria-labelledby="nameDialogTitle">
+  <form id="nameForm">
+    <div class="name-dialog-icon" aria-hidden="true">＋</div>
+    <h2 id="nameDialogTitle">Add button to My Remote</h2>
+    <p id="nameDialogDescription"></p>
+    <label for="buttonName">Button name</label>
+    <input id="buttonName" type="text" maxlength="64" required autocomplete="off" placeholder="e.g. Power">
+    <div class="name-suggestions" aria-label="Suggested button names">
+      <div class="suggestion-group"><strong>Common</strong><div class="suggestion-chips">
+        <button type="button" data-name-suggestion="Power">Power</button>
+        <button type="button" data-name-suggestion="Vol +">Vol +</button>
+        <button type="button" data-name-suggestion="Vol -">Vol -</button>
+        <button type="button" data-name-suggestion="Mute">Mute</button>
+        <button type="button" data-name-suggestion="CH +">CH +</button>
+        <button type="button" data-name-suggestion="CH -">CH -</button>
+        <button type="button" data-name-suggestion="Input">Input</button>
+        <button type="button" data-name-suggestion="Home">Home</button>
+        <button type="button" data-name-suggestion="Menu">Menu</button>
+        <button type="button" data-name-suggestion="Back">Back</button>
+      </div></div>
+      <div class="suggestion-group"><strong>Navigation</strong><div class="suggestion-chips">
+        <button type="button" data-name-suggestion="Up">Up</button>
+        <button type="button" data-name-suggestion="Down">Down</button>
+        <button type="button" data-name-suggestion="Left">Left</button>
+        <button type="button" data-name-suggestion="Right">Right</button>
+        <button type="button" data-name-suggestion="OK">OK</button>
+        <button type="button" data-name-suggestion="Exit">Exit</button>
+        <button type="button" data-name-suggestion="Info">Info</button>
+        <button type="button" data-name-suggestion="Guide">Guide</button>
+      </div></div>
+      <div class="suggestion-group"><strong>Playback</strong><div class="suggestion-chips">
+        <button type="button" data-name-suggestion="Play">Play</button>
+        <button type="button" data-name-suggestion="Pause">Pause</button>
+        <button type="button" data-name-suggestion="Stop">Stop</button>
+        <button type="button" data-name-suggestion="Rewind">Rewind</button>
+        <button type="button" data-name-suggestion="Fast Forward">Fast Forward</button>
+        <button type="button" data-name-suggestion="Previous">Previous</button>
+        <button type="button" data-name-suggestion="Next">Next</button>
+        <button type="button" data-name-suggestion="Record">Record</button>
+      </div></div>
+      <div class="suggestion-group"><strong>Numbers</strong><div class="suggestion-chips">
+        <button type="button" data-name-suggestion="0">0</button>
+        <button type="button" data-name-suggestion="1">1</button>
+        <button type="button" data-name-suggestion="2">2</button>
+        <button type="button" data-name-suggestion="3">3</button>
+        <button type="button" data-name-suggestion="4">4</button>
+        <button type="button" data-name-suggestion="5">5</button>
+        <button type="button" data-name-suggestion="6">6</button>
+        <button type="button" data-name-suggestion="7">7</button>
+        <button type="button" data-name-suggestion="8">8</button>
+        <button type="button" data-name-suggestion="9">9</button>
+      </div></div>
+    </div>
+    <button type="button" class="name-advanced" id="nameAdvanced" hidden>Advanced: edit signal timings →</button>
+    <div class="name-dialog-actions"><button type="button" class="button" id="nameCancel">Cancel</button><button type="submit" class="button primary" id="nameSave">Add button</button></div>
+  </form>
+</dialog>
+<div class="ir-toast" id="irToast" role="status" aria-live="polite" hidden><span id="toastMessage">Button added.</span><button class="toast-action" type="button" id="toastViewRemote">View remote →</button><button class="toast-dismiss" type="button" id="toastDismiss" aria-label="Dismiss notification">×</button></div>
+
+<dialog class="ir-dialog" id="editDialog" aria-labelledby="editDialogTitle"><form method="dialog" id="editForm"><div class="dialog-heading"><div><h2 id="editDialogTitle">Edit signal</h2></div><button type="button" class="dialog-close" id="editClose" aria-label="Close editor">×</button></div><p class="subtle" id="editSubtitle">Rename the button or adjust its RAW timings.</p><label>Button name<input type="text" id="editName" maxlength="64" placeholder="Power" required autocomplete="off"></label><div class="edit-fields"><label>Carrier frequency (Hz)<input type="number" id="editCarrier" min="20000" max="100000" step="1000" value="38000"></label><label>RAW pulse durations (µs)<textarea id="editTimings" rows="6" spellcheck="false" placeholder="9000 4500 560 560 …"></textarea></label></div><p class="dialog-hint" id="editHint"></p><div class="dialog-actions"><button type="button" class="button" id="editCancel">Cancel</button><button type="submit" class="button primary" id="editSave">Save changes</button></div></form></dialog>
+
+
+<section id="toolHelpContent" hidden><h2 id="toolHelpTitle">Infrared Lab help</h2>
+  <section><h3>Capture</h3><p>On Bit Pirate select <b>USB → IR Toy</b>, then <b>Connect device</b> in Chrome or Chromium. Listening starts automatically. Press a remote button. Select a capture to inspect its waveform, timings and any decoder information. <b>Replay</b> sends complete RAW recordings.</p></section>
+  <section><h3>Build a remote</h3><p>Open <b>My Remote</b>, choose a button name (Power, Vol +, etc.), then <b>Record this button</b> and press the matching physical key. Repeat and click <b>Download .ir</b>. You can also import an existing .ir file.</p></section>
+  <section><h3>Useful to know</h3><p>RAW detection is best-effort; unknown signals remain replayable and need a name you recognize. Supported imported parsed commands are encoded when sent and preserved in their original format on export. Unsupported entries remain export only. <b>Send IR</b> supports protocol-based transmission. A demodulating receiver cannot measure carrier frequency; RAW replay defaults to 38 kHz unless specified.</p></section>
+</section>
+<script type="module" src="../shared/help-modal.js"></script>
+<script type="module" src="src/App.js"></script>
+</body>
+</html>

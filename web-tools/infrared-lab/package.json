@@ -1,0 +1,8 @@
+{
+  "name": "esp32-bit-pirate-infrared-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run-tests.mjs && node --test tests/parsed-ir.test.mjs && node --test tests/combined-rx.test.mjs"
+  }
+}
