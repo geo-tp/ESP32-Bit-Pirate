@@ -1,3 +1,5 @@
+@import url("../assets/brand-mark.css");
+
 :root {
   color-scheme: dark;
   --page-bg: #121212;
@@ -473,17 +475,28 @@ html[data-theme="light"] .hero-actions .secondary-button {
 
 .card {
   appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 58px;
   border: 1px solid #333;
   border-radius: var(--radius);
   background: linear-gradient(145deg, var(--panel-bg), var(--panel-bg-deep));
   color: #d8ffd8;
   padding: 12px 10px;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
   font: 700 0.84rem / 1.25 var(--font-mono);
   transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.2s, color 0.2s;
   box-shadow: inset 0 0 5px #000, 0 1px 0 #000;
+}
+
+.board-thumb {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 6px;
 }
 
 .card:hover,
