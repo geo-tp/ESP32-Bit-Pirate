@@ -1962,7 +1962,43 @@
       }
     }
 
+    @media (max-width: 520px) {
+      .hero-copy .eyebrow {
+        gap: 12px;
+        margin-bottom: 16px;
+        line-height: 1.45;
+      }
+
+      .hero-copy .eyebrow-mark {
+        align-self: center;
+      }
+
+      .hero-topics {
+        padding-left: 12px;
+        border-left: 1px solid var(--border);
+      }
+
+      .hero-separator {
+        display: none;
+      }
+
+      .hero-resources {
+        display: block;
+        margin-top: 4px;
+      }
+    }
+
     @media (max-width: 360px) {
+      .hero-copy .eyebrow {
+        gap: 9px;
+        font-size: 0.75rem;
+        letter-spacing: 0.04em;
+      }
+
+      .hero-topics {
+        padding-left: 9px;
+      }
+
       .site-footer nav {
         grid-template-columns: 1fr;
       }
@@ -2106,7 +2142,7 @@
 </header>
 <section aria-labelledby="page-title" class="hero">
 <div class="hero-copy">
-<p class="eyebrow"><span aria-hidden="true" class="eyebrow-mark">ESP32-S3</span> open-source firmware · browser tools · recipes</p>
+<p class="eyebrow"><span aria-hidden="true" class="eyebrow-mark">ESP32-S3</span> <span class="hero-topics">open-source firmware<span class="hero-separator"> · </span><span class="hero-resources">browser tools · recipes</span></span></p>
 <h1 id="page-title">Every bus needs a <span>driver.</span></h1>
 <p class="lead">ESP32 Bit Pirate turns compatible ESP32 boards into a practical multi-protocol toolkit for electronics learning, firmware exploration, debugging and repeatable hardware tests.</p>
 <div class="actions">
