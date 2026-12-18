@@ -12,7 +12,7 @@
 class GlobalState {
 private:
     // Version
-    static constexpr const char* version = "1.8";
+    static constexpr const char* version = "1.9";
 
     //Pin in use
     std::vector<uint8_t> protectedPins;
