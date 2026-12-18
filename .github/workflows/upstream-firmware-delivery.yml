@@ -168,6 +168,78 @@ jobs:
               fi
             done
 
+            # Verify the firmware against the actual application partition.
+            # Do not rely on PlatformIO's reported maximum flash size.
+            echo "Checking application partition size for ${ENVIRONMENT}..."
+
+            python - "${PARTITIONS_IMAGE}" "${FIRMWARE_IMAGE}" "${ENVIRONMENT}" <<'PY'
+          import os
+          import struct
+          import sys
+
+          partitions_path, firmware_path, environment = sys.argv[1:]
+          firmware_size = os.path.getsize(firmware_path)
+
+          with open(partitions_path, "rb") as f:
+              table = f.read()
+
+          app_offset = 0x10000
+          app_size = None
+          app_label = None
+
+          # ESP32 partition table entries are 32 bytes long.
+          for pos in range(0, len(table) - 31, 32):
+              magic, ptype, subtype, offset, size, label, flags = (
+                  struct.unpack_from("<HBBII16sI", table, pos)
+              )
+
+              if magic != 0x50AA:
+                  break
+
+              # Partition type 0x00 identifies an application partition.
+              if ptype == 0x00 and offset == app_offset:
+                  app_size = size
+                  app_label = label.split(b"\x00", 1)[0].decode(
+                      "ascii", errors="replace"
+                  )
+                  break
+
+          if app_size is None or app_size == 0:
+              print(
+                  f"::error::{environment}: "
+                  f"No valid application partition found at 0x{app_offset:X}."
+              )
+              sys.exit(1)
+
+          remaining = app_size - firmware_size
+          usage = firmware_size / app_size * 100
+
+          print(f"Environment:           {environment}")
+          print(f"Application partition: {app_label}")
+          print(f"Partition offset:      0x{app_offset:X}")
+          print(f"Partition capacity:    {app_size:,} bytes")
+          print(f"Firmware size:         {firmware_size:,} bytes")
+          print(f"Partition usage:       {usage:.2f}%")
+          print(f"Remaining space:       {remaining:,} bytes")
+
+          if firmware_size > app_size:
+              print(
+                  f"::error::{environment}: "
+                  f"Firmware exceeds application partition by "
+                  f"{-remaining:,} bytes ({-remaining / 1024:.2f} KiB)."
+              )
+              sys.exit(1)
+
+          if usage >= 95:
+              print(
+                  f"::warning::{environment}: "
+                  f"Application partition usage is {usage:.2f}%. "
+                  f"Only {remaining / 1024:.2f} KiB remaining."
+              )
+
+          print("Application partition size check passed.")
+          PY
+
             echo "Merging firmware for ${ENVIRONMENT}..."
 
             esptool \
