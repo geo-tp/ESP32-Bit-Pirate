@@ -9,6 +9,7 @@ let threshold=DEFAULT_THRESHOLD;
 let device=null,connected=false,currentTab='wide',scanActive=false,focusActive=false,operation=0,scanRows=[],scanPoints=[],hoverIndex=null,rssiHistory=[],captures=[],selectedId=null,latestRssi=null,lastFrequency=433.92,scanInProgress=false,sendBusy=false;
 let singleScanToken=null;
 const MAX_SAVED=120;
+const SWEEP_PAUSE_MS=20;
 let rawSequence=0;
 function nextRawName(){
   // The saved list rotates at MAX_SAVED and may also contain renamed/imported files.
@@ -72,7 +73,7 @@ async function scanLoop(token){
   if(scanInProgress)return;scanInProgress=true;updateButtons();
   try{while(connected&&scanActive&&operation===token&&currentTab==='wide'){
     if(!await performScan(token)){if(token===operation)scanActive=false;break;}
-    await new Promise(r=>setTimeout(r,80));
+    await new Promise(r=>setTimeout(r,SWEEP_PAUSE_MS));
   }}catch(e){if(connected&&operation===token){status('Scan stopped: '+e.message,true);scanActive=false;}}
   finally{scanInProgress=false;updateButtons();}
 }
