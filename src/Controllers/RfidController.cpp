@@ -336,7 +336,7 @@ void RfidController::handleTagBruteforce() {
     bool contactLost = false;
 
     terminalView.println(
-        "\nRFID: Waiting for MIFARE Classic tag...\n");
+        "\nRFID: Waiting for MIFARE Classic tag...");
 
     terminalView.println("\n [⚠️  WARNING]");
     terminalView.println(" This will attempt to bruteforce the tag");
