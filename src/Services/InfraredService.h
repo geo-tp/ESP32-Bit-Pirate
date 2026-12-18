@@ -42,6 +42,9 @@ public:
     bool sendInfraredCommand(InfraredCommand command);
     bool sendInfraredFileCommand(const InfraredFileRemoteCommand& command);
     InfraredCommand receiveInfraredCommand();
+    // Capture timings and decode from one receiver buffer
+    bool receiveCombined(std::vector<uint16_t>& timings, InfraredCommand& command);
+    static uint16_t combinedTickUs();
     bool receiveRaw(std::vector<uint16_t>& timings, uint32_t& khzAllowGuess);
     void sendRaw(const std::vector<uint16_t>& timings, uint32_t khz);
     void sendJam(uint8_t modeIndex,
@@ -74,6 +77,7 @@ private:
     IRrecv* _receiver = nullptr;
     bool _receiverRunning = false;
     decode_results _results{};
+    InfraredCommand receiveCommandWithRaw(std::vector<uint16_t>* timings);
 };
 
 #else
@@ -88,6 +92,9 @@ public:
     bool sendInfraredCommand(InfraredCommand command);
     bool sendInfraredFileCommand(const InfraredFileRemoteCommand& command);
     InfraredCommand receiveInfraredCommand();
+    // Capture timings and decode from one receiver buffer, before resume.
+    bool receiveCombined(std::vector<uint16_t>& timings, InfraredCommand& command);
+    static uint16_t combinedTickUs();
     bool receiveRaw(std::vector<uint16_t>& timings, uint32_t& khz);
     void sendRaw(const std::vector<uint16_t>& timings, uint32_t khz);
     void sendJam(uint8_t modeIndex,
@@ -99,7 +106,7 @@ public:
 
 protected:
     void configureTransmitter(uint8_t tx);
-    InfraredCommand decodeIrCommand(bool injected);
+    InfraredCommand decodeIrCommand(bool injected, std::vector<uint16_t>* timings = nullptr);
 
     inline static constexpr uint32_t IR_DEFAULT_FREQUENCY_KHZ = 38;
 
@@ -125,6 +132,7 @@ private:
     bool armReceiver();
     bool receiveRmtRaw(std::vector<uint16_t>& timings, uint32_t& khz);
     InfraredCommand receiveRmtCommand();
+    InfraredCommand decodeRmtTimings(const std::vector<uint16_t>& timings);
 #endif
     inline static constexpr uint16_t carrierKhz[] = {
         30, 33, 36, 38, 40, 42, 56

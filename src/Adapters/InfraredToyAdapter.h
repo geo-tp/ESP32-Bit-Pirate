@@ -34,6 +34,7 @@ private:
         LAB_IDLE,
         LAB_RX_RAW,
         LAB_RX_DECODED,
+        LAB_RX_COMBINED,
     };
 
     static constexpr uint32_t IRTOY_UNIT_US = 21;
@@ -79,11 +80,12 @@ private:
     static bool sendLabPacket(uint8_t command, uint8_t sequence, const uint8_t* payload, uint16_t size);
     static void sendLabStatus(const InfraredLabTransformer::Packet& packet, uint8_t status);
     static void startLabRawRx();
-    static bool startLabDecodedRx();
+    static bool startLabDecodedRx(bool combined = false);
     static void stopLabReceiver();
     static void releaseLabService();
     static bool ensureLabService();
     static void pollLabDecoded();
+    static void pollLabCombined();
     static void flushLabRawToUsb();
     static bool sendLabProtocol(const uint8_t* payload, uint16_t length);
     static bool transmitLabRaw();

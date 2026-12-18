@@ -142,6 +142,18 @@ void InfraredService::sendRaw(const std::vector<uint16_t>& timings, uint32_t khz
 }
 
 InfraredCommand InfraredService::receiveInfraredCommand() {
+    return receiveCommandWithRaw(nullptr);
+}
+
+uint16_t InfraredService::combinedTickUs() { return kRawTick; }
+
+bool InfraredService::receiveCombined(std::vector<uint16_t>& timings, InfraredCommand& command) {
+    timings.clear();
+    command = receiveCommandWithRaw(&timings);
+    return !timings.empty();
+}
+
+InfraredCommand InfraredService::receiveCommandWithRaw(std::vector<uint16_t>* timings) {
     InfraredCommand command;
     if (!_receiver || !_receiverRunning || !_receiver->decode(&_results)) return command;
 
@@ -150,6 +162,13 @@ InfraredCommand InfraredService::receiveInfraredCommand() {
         ~ResumeGuard() { receiver->resume(); }
     } guard{_receiver};
 
+    if (timings && !_results.overflow && _results.rawbuf && _results.rawlen > 1) {
+        timings->reserve(_results.rawlen - 1);
+        for (uint16_t i = 1; i < _results.rawlen; ++i) {
+            const uint32_t us = static_cast<uint32_t>(_results.rawbuf[i]) * kRawTick;
+            if (!InfraredRemoteTransformer::appendRawTiming(*timings, i % 2 == 1, us)) break;
+        }
+    }
     if (_results.overflow || _results.decode_type == UNKNOWN) return command;
 
     // IRremoteESP8266 can identify many more protocols than our legacy
@@ -369,9 +388,12 @@ InfraredCommand InfraredService::receiveRmtCommand() {
     std::vector<uint16_t> timings;
     uint32_t khz;
 
-    if (!receiveRmtRaw(timings, khz) || timings.size() >= RAW_BUFFER_LENGTH)
-        return InfraredCommand{};
-    
+    if (!receiveRmtRaw(timings, khz)) return InfraredCommand{};
+    return decodeRmtTimings(timings);
+}
+
+InfraredCommand InfraredService::decodeRmtTimings(const std::vector<uint16_t>& timings) {
+    if (timings.empty() || timings.size() >= RAW_BUFFER_LENGTH) return InfraredCommand{};
     // Inject RMT timings into IrReceiver raw params and then call InfraredService::receiveInfraredCommand
     // to trigger command decoding
     if (!IrReceiver.decodedIRData.rawDataPtr) return InfraredCommand{};
@@ -552,7 +574,27 @@ InfraredCommand InfraredService::receiveInfraredCommand() {
 #endif
 }
 
-InfraredCommand InfraredService::decodeIrCommand(bool injected) {
+uint16_t InfraredService::combinedTickUs() {
+#if defined(INFRARED_RMT)
+    return 1;
+#else
+    return MICROS_PER_TICK;
+#endif
+}
+
+bool InfraredService::receiveCombined(std::vector<uint16_t>& timings, InfraredCommand& command) {
+    timings.clear();
+#if defined(INFRARED_RMT)
+    uint32_t khz = 0;
+    if (!receiveRmtRaw(timings, khz)) return false;
+    command = decodeRmtTimings(timings);
+#else
+    command = decodeIrCommand(false, &timings);
+#endif
+    return !timings.empty();
+}
+
+InfraredCommand InfraredService::decodeIrCommand(bool injected, std::vector<uint16_t>* timings) {
     (void)injected;
     InfraredCommand command;
     if (!IrReceiver.decode()) return command;
@@ -561,6 +603,17 @@ InfraredCommand InfraredService::decodeIrCommand(bool injected) {
     struct ResumeGuard {
         ~ResumeGuard() { IrReceiver.resume(); }
     } guard;
+    if (timings && data.rawDataPtr && !data.rawDataPtr->OverflowFlag &&
+        !(data.flags & IRDATA_FLAGS_WAS_OVERFLOW)) {
+        const auto* raw = data.rawDataPtr;
+        if (raw->rawlen > 1) {
+            timings->reserve(raw->rawlen - 1);
+            for (uint16_t i = 1; i < raw->rawlen; ++i) {
+                const uint32_t us = static_cast<uint32_t>(raw->rawbuf[i]) * MICROS_PER_TICK;
+                if (!InfraredRemoteTransformer::appendRawTiming(*timings, i % 2 == 1, us)) break;
+            }
+        }
+    }
     if (data.protocol == UNKNOWN ||
         (data.flags & IRDATA_FLAGS_WAS_OVERFLOW)) return command;
 
