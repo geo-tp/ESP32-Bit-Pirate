@@ -1,15 +1,11 @@
 export function parseSignature(output) {
-  const patterns = [
-    /Device signature\s*=\s*0x([0-9a-f]{6})/i,
-    /signature\s*=\s*0x([0-9a-f]{6})/i,
-  ];
-  for (const pattern of patterns) {
-    const match = output.match(pattern);
-    if (match) {
-      return `0x${match[1].toLowerCase()}`;
-    }
-  }
-  return null;
+  // AVRDUDE prints the signature in several log calls (prefix, then one per
+  // byte), which the WASM bridge delivers as separate lines. Allow whitespace
+  // between the bytes and an optional "0x" prefix.
+  const match = output.match(
+    /signature\s*=\s*(?:0x)?\s*([0-9a-f]{2})\s*([0-9a-f]{2})\s*([0-9a-f]{2})(?![0-9a-f])/i,
+  );
+  return match ? `0x${match.slice(1, 4).join("").toLowerCase()}` : null;
 }
 
 export function parseAvrdudeVersion(output) {
