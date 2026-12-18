@@ -315,11 +315,12 @@
     if (recipe.cover) {
       const image = document.createElement("img");
       image.className = "recipe-cover";
-      image.src = recipe.cover;
       image.alt = "";
       image.width = 520;
       image.height = 300;
       image.loading = "lazy";
+      image.decoding = "async";
+      image.src = recipe.cover;
       link.appendChild(image);
     }
 

@@ -22,7 +22,7 @@ html[data-theme="light"] .ir-app { --ir-bg:#f5f5f5;--ir-surface:#fff;--ir-surfac
 .app-header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 58px;padding:7px 12px;}
 .app-identity,.header-right,.listen-controls,.actionbar-right,.scope-tools,.scope-channel,.inspector-actions,.remote-footer-actions {display:flex;align-items:center;gap:8px;}
 .app-identity .brand-mark {margin:0;flex:0 0 34px;display:grid;place-items:center;text-decoration:none;}
-.app-identity h1 {max-width:none;font-size:1rem;line-height:1.15;font-weight:800;letter-spacing:-.03em;margin:0;}
+.app-identity h1 {max-width:none;white-space:nowrap;font-size:1rem;line-height:1.15;font-weight:800;letter-spacing:-.03em;margin:0;}
 .app-identity span {display:block;color:var(--ir-muted);font-size:.68rem;margin-top:4px;}
 .header-right {justify-content:flex-end;}
 .ir-app .help-icon-button {flex:0 0 34px;}
@@ -294,7 +294,7 @@ html[data-theme="light"] .ir-dialog {--ir-surface:#fff;--ir-well:#eeeeee;--ir-bo
 
 /* v3 — Quiet, task-first desktop workspace. Keep the shared Bit Pirate theme. */
 .ir-app {gap:6px;}
-.ir-app .app-header {min-height:58px;flex-basis:58px;border-radius:8px;padding:8px 12px;}
+.ir-app .app-header {min-height:58px;flex-basis:auto;border-radius:8px;padding:8px 12px;}
 .app-identity h1 {font-size:1.05rem;}
 .app-identity span {font-size:.68rem;}
 .ir-app .button {border-radius:8px;min-height:36px;}
@@ -438,7 +438,7 @@ html[data-theme="light"] .ir-toast {--ir-surface:#fff;--ir-text:#222222;--ir-bor
 
 /* Header alignment and accessibility refinements; match other full-screen Web Tools. */
 .ir-app .app-header {width:100%;box-sizing:border-box;align-items:center;}
-.ir-app .header-right .button {min-height:34px;}
+.ir-app .header-right .button {min-height:34px;margin-top:0;}
 .ir-app .header-right :is(.theme-slot,.help-icon-button) {align-self:center;}
 .ir-app :is(.theme-header-button,.help-icon-button):focus-visible {outline:2px solid var(--cyan)!important;outline-offset:3px!important;}
 @media (max-width:649px) {

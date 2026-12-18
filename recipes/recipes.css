@@ -1169,7 +1169,7 @@ h2 {
   min-height: 190px;
 }
 
-.recipe-image-break img {
+.recipe-image-break:where(:not(.recipe-screenshot)) img {
   aspect-ratio: 26 / 14;
   height: min(420px, 46vw);
   min-height: 210px;
@@ -1181,8 +1181,6 @@ h2 {
 
 .recipe-image-break.recipe-screenshot img {
   height: auto;
-  min-height: 0;
-  aspect-ratio: auto;
   object-fit: contain;
 }
 
