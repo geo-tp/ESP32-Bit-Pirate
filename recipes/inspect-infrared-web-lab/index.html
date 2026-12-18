@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Record a remote button in the browser and inspect pulse timings, waveform and basic recognition."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Capture and inspect an IR remote with Infrared Lab"/>
+<meta property="og:description" content="Record a remote button in the browser and inspect pulse timings, waveform and basic recognition."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-infrared-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-infrared.png"/>
+<meta property="og:image:alt" content="Infrared remote and signal waveform."/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-01"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Capture and inspect an IR remote with Infrared Lab"/>
+<meta name="twitter:description" content="Record a remote button in the browser and inspect pulse timings, waveform and basic recognition."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-infrared.png"/>
+<meta name="twitter:image:alt" content="Infrared remote and signal waveform."/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-infrared-web-lab/"/>
+<title>Capture and inspect an IR remote with Infrared Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Capture and inspect an IR remote with Infrared Lab",
+      "description": "Record a remote button in the browser and inspect pulse timings, waveform and basic recognition.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-infrared.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-infrared-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Capture and inspect an IR remote with Infrared Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-infrared-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does Carrier say “Not measured”?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A demodulating receiver reports bursts and gaps. Infrared Lab uses 38 kHz as the default carrier for a newly recorded RAW button."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I save an unknown protocol?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. A complete RAW recording contains the durations needed to save a button even when the decoder cannot identify its protocol."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top"><div class="article-brand-tags"><a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul class="article-hero-tags" aria-label="Recipe tags"><li>Infrared</li><li>Beginner</li><li>5 min</li><li>Infrared Lab</li></ul></div><nav class="article-top-nav" aria-label="Section navigation"><a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a><a href="../../web-tools/">Web Tools</a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a></nav></div>
+<p class="eyebrow">Recipe · Beginner · Infrared</p>
+<h1>Capture and inspect an IR remote with Infrared Lab</h1>
+<p>Tap Mute on your TV remote, follow the pulse train in the browser and save the complete recording.</p>
+</header>
+<figure class="recipe-banner"><img src="../assets/visual-infrared.svg" alt="Infrared remote and signal waveform." width="1040" height="600"/><figcaption>The receiver shows when the infrared light pulses start and stop. The width of each segment tells you how long it lasted.</figcaption></figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section aria-label="Wiring diagram" class="recipe-section wiring-visual-section">
+<p class="wiring-visual-label">Wiring View</p><figure class="wiring-diagram wiring-diagram-main">
+<svg aria-label="IR receiver and optional transmitter wiring to Bit Pirate" role="img" viewBox="0 0 920 320">
+<rect class="wiring-node wiring-node-left" height="224" rx="8" width="220" x="34" y="48"></rect>
+<rect class="wiring-node wiring-node-right" height="224" rx="8" width="220" x="666" y="48"></rect>
+<text class="wiring-title" text-anchor="middle" x="144" y="86">IR hardware</text>
+<text class="wiring-title" text-anchor="middle" x="776" y="86">BP adapter</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="122" y2="122"></line><text class="wiring-pin" text-anchor="end" x="232" y="126">IR receiver output</text><text class="wiring-pin" x="688" y="126">IR RX GPIO</text><line class="wiring-line wire-1" x1="254" x2="666" y1="144" y2="144"></line><text class="wiring-pin" text-anchor="end" x="232" y="148">LED driver input</text><text class="wiring-pin" x="688" y="148">IR TX GPIO (optional)</text><line class="wiring-line wire-2" x1="254" x2="666" y1="166" y2="166"></line><text class="wiring-pin" text-anchor="end" x="232" y="170">GND</text><text class="wiring-pin" x="688" y="170">GND</text><line class="wiring-line wire-3" x1="254" x2="666" y1="188" y2="188"></line><text class="wiring-pin" text-anchor="end" x="232" y="192">Receiver VCC</text><text class="wiring-pin" x="688" y="192">supported supply</text>
+</svg>
+<div aria-hidden="true" class="wiring-mobile-list"><div class="wiring-mobile-row wire-0"><span>IR receiver output</span><span class="wiring-mobile-arrow">-&gt;</span><span>IR RX GPIO</span></div><div class="wiring-mobile-row wire-1"><span>LED driver input</span><span class="wiring-mobile-arrow">-&gt;</span><span>IR TX GPIO (optional)</span></div><div class="wiring-mobile-row wire-2"><span>GND</span><span class="wiring-mobile-arrow">-&gt;</span><span>GND</span></div><div class="wiring-mobile-row wire-3"><span>Receiver VCC</span><span class="wiring-mobile-arrow">-&gt;</span><span>supported supply</span></div></div>
+<figcaption>For this capture, connect the receiver output, ground and supply. Leave the optional TX driver disconnected.</figcaption>
+</figure>
+</section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 1</span><h2>Connect the receiver and start IR Toy</h2><p>With the board unplugged, wire the receiver as shown above. Note the GPIO connected to its output. Connect the board by USB, open the Bit Pirate terminal and run these two commands.</p><div data-cli-session="" data-cli-mode="BitPirate" data-cli-commands="mode usb
+adapters"><pre><code>mode usb
+adapters</code></pre></div><p>Select <strong>IR Toy</strong> and configure the GPIOs. Match RX to the receiver output. Let the board reboot, then close the serial terminal to free the USB port.</p><p>Open <a href="../../web-tools/infrared-lab/">Infrared Lab</a> in Chrome or Chromium, click <strong>Connect device</strong> and select the board’s USB port.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 2</span><h2>Capture one short press</h2><p>Open <strong>Capture</strong>. Choose <strong>RAW + Decoded</strong> if available, or <strong>RAW</strong> for timings alone. Listening starts automatically after connection. If paused, click <strong>Start listening</strong>.</p><p>Point the remote at the receiver and tap <strong>Mute</strong> once. Click <strong>Stop</strong> to pause listening. Select the new card under <strong>Captured signals</strong> by clicking its miniature waveform.</p><figure class="recipe-image-break recipe-screenshot"><a aria-label="Open full-size example" href="../assets/rf-labs/infrared-capture.webp" rel="noopener" target="_blank"><img alt="Infrared Lab with three example captures and a selected waveform of 67 timings" height="1140" loading="lazy" src="../assets/rf-labs/infrared-capture.webp" width="1770"/></a><figcaption>The selected example contains 67 timings. Your count and code depend on the remote. A browser estimate such as NEC-like is a clue to the format.</figcaption></figure></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 3</span><h2>Read the waveform</h2><p>Click <strong>Fit</strong> to see the whole recording, then use <strong>+</strong> to zoom in. A high segment marked <strong>MARK</strong> represents a burst. The low <strong>SPACE</strong> is the gap before the next burst.</p><p>Under <strong>Technical details</strong>, read <strong>Timings (µs)</strong> in pairs. A sequence starting with <code>9000 4500</code> means a 9 ms burst followed by a 4.5 ms gap. <strong>Timings</strong> counts the individual durations and <strong>Duration</strong> gives their sum.</p><p>Check <strong>Protocol</strong> and <strong>Code</strong>. <strong>Decoder output</strong> shows which details came from the firmware or a browser estimate. Even an <strong>Unknown (RAW)</strong> signal can have a complete waveform.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 4</span><h2>Save Mute</h2><p>On the capture card, click <strong>Add button</strong>. Enter <strong>Mute</strong> under <strong>Button name</strong> and confirm with <strong>Add button</strong>. Open <strong>My Remote</strong>, check that Mute appears and click <strong>Download .ir</strong> to keep a local copy.</p></section>
+<section class="recipe-section result-section"><h2>Result</h2><div class="callout success"><h3>What success looks like</h3><p>You can match the first two numbers in the timing list to the first burst and gap on the graph. The downloaded .ir file contains a RAW entry named Mute.</p></div></section>
+<section class="recipe-section troubleshooting-section"><h2>Troubleshooting</h2><ul class="mistake-list"><li><strong>No capture?</strong> Check that the receiver faces the remote, shares ground with the board and uses the RX GPIO selected in IR Toy. Resume listening before trying again.</li><li><strong>No waveform?</strong> The Decoded mode saves only decoder information. Select RAW + Decoded or RAW and take a fresh capture.</li><li><strong>Add button disabled?</strong> Look for INCOMPLETE on the card. Record a fresh, short press. A check mark next to Added means the recording is already in My Remote.</li></ul></section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title"><h2 id="faq-title">Infrared Lab FAQ</h2><div class="recipe-faq-list"><details class="recipe-faq-item"><summary>Why does Carrier say “Not measured”?</summary><p>A demodulating receiver reports bursts and gaps. Infrared Lab uses 38 kHz as the default carrier for a newly recorded RAW button.</p></details><details class="recipe-faq-item"><summary>Can I save an unknown protocol?</summary><p>Yes. A complete RAW recording contains the durations needed to save a button even when the decoder cannot identify its protocol.</p></details></div></section>
+<section class="recipe-section"><h2>Go deeper</h2><nav class="link-card-list" aria-label="Related links"><a href="../../web-tools/infrared-lab/"><span>Web Tool</span><strong>Open Infrared Lab</strong></a><a href="../compare-infrared-buttons-web-lab/"><span>Related</span><strong>Compare two TV remote buttons</strong></a><a href="../build-infrared-remote-web-lab/"><span>Related</span><strong>Record a remote one button at a time</strong></a><a href="../../protocols/infrared/"><span>Protocol</span><strong>Infrared protocol overview</strong></a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank"><span>Wiki</span><strong>USB adapter modes</strong></a><a href="../capture-infrared-remote/"><span>Related</span><strong>Capture a remote from the CLI</strong></a></nav></section>
+</article>
+<aside aria-label="Recipe setup and details" class="content-card aside-card"><dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list"><li>ESP32 Bit Pirate with current IR Toy adapter firmware</li><li>Compatible demodulating IR receiver and remote</li><li>USB data cable</li><li>Chrome or Chromium with Web Serial</li><li>IR LED driver/transmitter (optional for testing)</li></ul></dd><dt class="aside-dt-wiring">Wiring</dt><dd class="aside-setup-dd"><ul class="wiring-list setup-list aside-setup-list" data-wiring-left="IR hardware" data-wiring-right="BP adapter"><li>IR receiver output → selected IR RX GPIO</li><li>IR LED driver input → IR TX GPIO (optional)</li><li>GND → GND</li><li>Receiver VCC → supported supply</li></ul></dd><dt class="aside-dt-protocol">Protocol</dt><dd>Infrared</dd><dt>Web tool</dt><dd><a href="../../web-tools/infrared-lab/">Infrared Lab</a></dd><dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters">99-Adapters</a></dd><dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd></dl></aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

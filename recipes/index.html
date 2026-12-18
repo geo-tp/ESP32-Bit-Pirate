@@ -113,9 +113,32 @@
 </select>
 </label>
 </div>
-<p class="recipe-count" data-recipe-count="">149 recipes</p>
+<p class="recipe-count" data-recipe-count="">157 recipes</p>
 </section>
 <section aria-label="Bit Pirate recipe links" class="recipe-grid recipe-static-grid" data-static-recipe-grid="">
+<article class="recipe-card"><a class="recipe-card-link" href="scan-subghz-spectrum-web-lab/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-subghz.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">RF</span>Beginner</p><h2>Find RF activity with Sub-GHz Lab</h2><p class="recipe-description">Find a sensor peak in the waterfall and tune Focus to the exact transmitter frequency.</p><ul class="recipe-pill-list recipe-facts-list"><li>Sub-GHz Lab</li><li>8 min</li></ul></a></article>
+<article class="recipe-card"><a class="recipe-card-link" href="capture-subghz-ook-web-lab/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-subghz.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">RF</span>Intermediate</p><h2>Capture and export RAW OOK signals with Sub-GHz Lab</h2><p class="recipe-description">Compare Full RAW with Clean OOK bursts and save a sensor waveform as a .sub file.</p><ul class="recipe-pill-list recipe-facts-list"><li>Sub-GHz Lab</li><li>10 min</li></ul></a></article>
+<article class="recipe-card">
+<a class="recipe-card-link" href="inspect-subghz-raw-web-lab/">
+<img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-subghz.svg" width="520"/>
+<p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">RF</span>Beginner</p>
+<h2>Inspect RAW timings in Sub-GHz Lab</h2>
+<p class="recipe-description">Compare sample files with 51 and 155 timings and check their duration without a radio.</p>
+<ul class="recipe-pill-list recipe-facts-list"><li>Sub-GHz Lab</li><li>6 min</li></ul>
+</a>
+</article>
+<article class="recipe-card"><a class="recipe-card-link" href="inspect-infrared-web-lab/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-infrared.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">IR</span>Beginner</p><h2>Capture and inspect an IR remote with Infrared Lab</h2><p class="recipe-description">Capture the Mute button on a TV remote and inspect its waveform and decoded fields.</p><ul class="recipe-pill-list recipe-facts-list"><li>Infrared Lab</li><li>5 min</li></ul></a></article>
+<article class="recipe-card">
+<a class="recipe-card-link" href="compare-infrared-buttons-web-lab/">
+<img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-infrared.svg" width="520"/>
+<p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">IR</span>Beginner</p>
+<h2>Compare two TV remote buttons in Infrared Lab</h2>
+<p class="recipe-description">Tell two volume buttons apart even when both captures have the same number of timings.</p>
+<ul class="recipe-pill-list recipe-facts-list"><li>Infrared Lab</li><li>8 min</li></ul>
+</a>
+</article>
+<article class="recipe-card"><a class="recipe-card-link" href="build-infrared-remote-web-lab/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-ir-file.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">IR</span>Beginner</p><h2>Build a remote with Infrared Lab</h2><p class="recipe-description">Record four TV buttons by name, then download and check the .ir file.</p><ul class="recipe-pill-list recipe-facts-list"><li>Infrared Lab</li><li>10 min</li></ul></a></article>
+<article class="recipe-card"><a class="recipe-card-link" href="import-flipper-ir-web-lab/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-ir-file.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">IR</span>Intermediate</p><h2>Open a Flipper .ir remote in Infrared Lab</h2><p class="recipe-description">Rename a button in the sample .ir file and verify that both RAW and parsed entries survive export.</p><ul class="recipe-pill-list recipe-facts-list"><li>Infrared Lab</li><li>5 min</li></ul></a></article>
 <article class="recipe-card">
 <a class="recipe-card-link" href="measure-i2c-bus-frequency/">
 <img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-i2c.svg" width="520"/>
@@ -463,8 +486,17 @@
 <img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-rfid.svg" width="520"/>
 <p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">NFC</span>Beginner</p>
 <h2>Read a PN532 RFID tag UID</h2>
-<p class="recipe-description">Identify a tag family and UID before attempting any write or clone workflow.</p>
+<p class="recipe-description">Read the UID and tag family, then check the separate memory result.</p>
 <ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul>
+</a>
+</article>
+<article class="recipe-card">
+<a class="recipe-card-link" href="diagnose-pn532-partial-read/">
+<img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-nfc.svg" width="520"/>
+<p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">NFC</span>Intermediate</p>
+<h2>Diagnose a partial PN532 tag read</h2>
+<p class="recipe-description">Use the page count and status message to tell an interrupted read from a complete NTAG213 dump.</p>
+<ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>7 min</li></ul>
 </a>
 </article>
 <article class="recipe-card">
@@ -850,8 +882,8 @@
 <img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-rfid.svg" width="520"/>
 <p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">NFC</span>Intermediate</p>
 <h2>Write a test page to an NFC tag</h2>
-<p class="recipe-description">Use RFID mode with a PN532 module to write lab data to an NTAG or Ultralight page.</p>
-<ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>3 min</li></ul>
+<p class="recipe-description">Write four bytes to page 5 of a spare NTAG213 and verify the exact row in a fresh scan.</p>
+<ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>6 min</li></ul>
 </a>
 </article>
 <article class="recipe-card">
@@ -859,8 +891,8 @@
 <img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-rfid.svg" width="520"/>
 <p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">NFC</span>Intermediate</p>
 <h2>Erase a lab NFC/RFID tag</h2>
-<p class="recipe-description">Use RFID erase flow with PN532 for lab tags where wiping user data is expected.</p>
-<ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>3 min</li></ul>
+<p class="recipe-description">Check the erase boundaries and verify the result on a disposable lab tag.</p>
+<ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>6 min</li></ul>
 </a>
 </article>
 <article class="recipe-card">
@@ -1406,7 +1438,15 @@
 <article class="recipe-card"><a class="recipe-card-link" href="wire-cc1101-subghz-module/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-subghz.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">SubGHz</span>Beginner</p><h2>Wire a CC1101 Sub-GHz module</h2><p class="recipe-description">Connect SPI plus GDO0, then configure the selected board pins from the SubGHz shell.</p><ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul></a></article>
 <article class="recipe-card"><a class="recipe-card-link" href="wire-nrf24l01-rf24-module/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-rf24.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">RF24</span>Beginner</p><h2>Wire an nRF24L01 RF24 module</h2><p class="recipe-description">Connect SPI plus CE and CSN, then configure the selected board pins from RF24 mode.</p><ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul></a></article>
 <article class="recipe-card"><a class="recipe-card-link" href="wire-si4713-fm-module/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-fm.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">FM</span>Beginner</p><h2>Wire a Si4713 FM module</h2><p class="recipe-description">Connect I2C and reset, then configure the selected board pins from FM mode.</p><ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul></a></article>
-<article class="recipe-card"><a class="recipe-card-link" href="wire-pn532-rfid-reader-i2c/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-rfid.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">RFID</span>Beginner</p><h2>Wire a PN532 RFID reader in I2C mode</h2><p class="recipe-description">Set the PN532 to I2C mode, connect SDA/SCL, then initialize it from RFID config.</p><ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul></a></article>
+<article class="recipe-card">
+<a class="recipe-card-link" href="wire-pn532-rfid-reader-i2c/">
+<img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-rfid.svg" width="520"/>
+<p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">RFID</span>Beginner</p>
+<h2>Wire a PN532 RFID reader in I2C mode</h2>
+<p class="recipe-description">Confirm that Bit Pirate can initialize the PN532 before presenting a tag.</p>
+<ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul>
+</a>
+</article>
 <article class="recipe-card"><a class="recipe-card-link" href="wire-w5500-ethernet-module/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-ethernet.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">Ethernet</span>Intermediate</p><h2>Wire a W5500 Ethernet module</h2><p class="recipe-description">Connect SPI, CS and IRQ, then configure Ethernet mode for the selected board pins.</p><ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul></a></article>
 <article class="recipe-card"><a class="recipe-card-link" href="wire-mcp2515-can-module/"><img alt="" class="recipe-cover" height="300" loading="lazy" src="assets/visual-can.svg" width="520"/><p class="eyebrow"><span aria-hidden="true" class="eyebrow-text-mark">CAN</span>Intermediate</p><h2>Wire an MCP2515 CAN module</h2><p class="recipe-description">Connect SPI and CAN bus roles before configuring CAN mode.</p><ul class="recipe-pill-list recipe-facts-list"><li>Any CLI</li><li>5 min</li></ul></a></article>
 </section>
@@ -1439,7 +1479,7 @@
 </ul>
 </section>
 </main>
-<script src="recipes-list.js?v=20261012-bpio2"></script>
+<script src="recipes-list.js?v=20261218-labs-rfid"></script>
 <script src="recipes.js?v=20261009-recipes1"></script>
 </body>
 </html>

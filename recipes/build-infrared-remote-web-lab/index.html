@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Record named remote buttons one at a time and download a portable Flipper .ir file."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Build a remote with Infrared Lab"/>
+<meta property="og:description" content="Record named remote buttons one at a time and download a portable Flipper .ir file."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/build-infrared-remote-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-ir-file.png"/>
+<meta property="og:image:alt" content="Infrared remote and IR file illustration."/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-01"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Build a remote with Infrared Lab"/>
+<meta name="twitter:description" content="Record named remote buttons one at a time and download a portable Flipper .ir file."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-ir-file.png"/>
+<meta name="twitter:image:alt" content="Infrared remote and IR file illustration."/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/build-infrared-remote-web-lab/"/>
+<title>Build a remote with Infrared Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Build a remote with Infrared Lab",
+      "description": "Record named remote buttons one at a time and download a portable Flipper .ir file.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-ir-file.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/build-infrared-remote-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Build a remote with Infrared Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/build-infrared-remote-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I use a button I captured earlier?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Under Previous captures in My Remote, click + Add beside a complete recording, give it a name and confirm with Add button."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to identify the protocol first?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Guided recording stores the RAW timing sequence for each button. The label you enter identifies it in the file."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top"><div class="article-brand-tags"><a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul class="article-hero-tags" aria-label="Recipe tags"><li>Infrared</li><li>Beginner</li><li>10 min</li><li>Infrared Lab</li></ul></div><nav class="article-top-nav" aria-label="Section navigation"><a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a><a href="../../web-tools/">Web Tools</a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a></nav></div>
+<p class="eyebrow">Recipe · Beginner · Infrared</p>
+<h1>Build a remote with Infrared Lab</h1>
+<p>Make a four-button TV remote in the browser. Record Power, both volume keys and Mute, then check the saved .ir file.</p>
+</header>
+<figure class="recipe-banner"><img src="../assets/visual-ir-file.svg" alt="Infrared remote and IR file illustration." width="1040" height="600"/><figcaption>Choose a name before each press so that every recording has a useful label when you open the file again.</figcaption></figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section class="recipe-section command-step-section"><span class="step-label">Step 1</span><h2>Start a TV remote</h2><p>Follow <a href="../inspect-infrared-web-lab/">the capture recipe</a> to wire the receiver and connect the IR Toy adapter. Check that a short press produces a complete RAW recording in <a href="../../web-tools/infrared-lab/">Infrared Lab</a>.</p><p>Open <strong>My Remote</strong>. If you have buttons to keep, click <strong>Download .ir</strong> first. <strong>New remote</strong> clears the current collection. Start a new remote and enter <strong>My TV</strong> in <strong>Remote name</strong>.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 2</span><h2>Record Power</h2><ol><li>Under <strong>Record a button</strong>, choose <strong>Power</strong> or type it in <strong>Button name</strong>.</li><li>Click <strong>Record this button</strong> and wait for <strong>Press Power on your remote…</strong></li><li>Point your TV remote at the receiver and tap Power once. Wait for the Power card to appear in <strong>My Remote</strong>.</li></ol><p>The first complete RAW frame becomes the named button. The receiver can keep listening. Choose another name and click <strong>Record this button</strong> again to save the next key.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 3</span><h2>Add the other three buttons</h2><p>Record <strong>Vol +</strong>, <strong>Vol −</strong> and <strong>Mute</strong> in turn. Release each key before starting the next recording. If you choose the wrong name before pressing a key, click <strong>Cancel</strong> and choose again.</p><figure class="recipe-image-break recipe-screenshot"><a aria-label="Open full-size example" href="../assets/rf-labs/infrared-remote.webp" rel="noopener" target="_blank"><img alt="My TV with Power and the two volume buttons recorded while the recorder waits for Mute" height="1140" loading="lazy" src="../assets/rf-labs/infrared-remote.webp" width="1770"/></a><figcaption>Three buttons are saved in this example. Mute will become the fourth when the receiver gets its first complete frame.</figcaption></figure></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 4</span><h2>Check the labels and save the file</h2><p>Count four cards. To fix a spelling mistake, click <strong>Rename</strong>, edit the label and click <strong>Save name</strong>. If you pressed the wrong physical key, remove that card with <strong>×</strong> and record the correct key again.</p><p>Click <strong>Download .ir</strong>. Open <a href="../../web-tools/infrared-lab/" target="_blank" rel="noopener">Infrared Lab in a new tab</a>, go to <strong>My Remote</strong> and use <strong>Import .ir</strong> to open <code>My_TV.ir</code>. Check all four labels before closing the original tab.</p></section>
+<section class="recipe-section result-section"><h2>Result</h2><div class="callout success"><h3>What success looks like</h3><p>The imported file restores Power, Vol +, Vol − and Mute as four separate buttons. The copy on your computer is ready to open again.</p></div></section>
+<section class="recipe-section troubleshooting-section"><h2>Troubleshooting</h2><ul class="mistake-list"><li><strong>Recording unavailable?</strong> Check that the adapter is connected and supports RAW capture. Enter a button name before clicking Record this button.</li><li><strong>Still waiting for the key?</strong> If Infrared Lab reports an incomplete capture, point the remote at the receiver and tap the same key again.</li><li><strong>Two buttons look identical?</strong> Compare the <a href="../compare-infrared-buttons-web-lab/">codes and pulse patterns</a> before replacing either recording.</li></ul></section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title"><h2 id="faq-title">Infrared Lab FAQ</h2><div class="recipe-faq-list"><details class="recipe-faq-item"><summary>Can I use a button I captured earlier?</summary><p>Yes. Under Previous captures in My Remote, click + Add beside a complete recording, give it a name and confirm with Add button.</p></details><details class="recipe-faq-item"><summary>Do I need to identify the protocol first?</summary><p>No. Guided recording stores the RAW timing sequence for each button. The label you enter identifies it in the file.</p></details></div></section>
+<section class="recipe-section"><h2>Go deeper</h2><nav class="link-card-list" aria-label="Related links"><a href="../../web-tools/infrared-lab/"><span>Web Tool</span><strong>Open Infrared Lab</strong></a><a href="../inspect-infrared-web-lab/"><span>Related</span><strong>Capture and inspect an IR remote</strong></a><a href="../compare-infrared-buttons-web-lab/"><span>Related</span><strong>Compare two TV remote buttons</strong></a><a href="../import-flipper-ir-web-lab/"><span>Related</span><strong>Open a Flipper .ir remote</strong></a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank"><span>Wiki</span><strong>USB adapter modes</strong></a></nav></section>
+</article>
+<aside aria-label="Recipe setup and details" class="content-card aside-card"><dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list"><li>ESP32 Bit Pirate with current IR Toy adapter firmware</li><li>Compatible demodulating IR receiver and remote</li><li>USB data cable</li><li>Chrome or Chromium with Web Serial</li><li>IR LED driver/transmitter (optional for testing)</li></ul></dd><dt class="aside-dt-setup">Setup</dt><dd class="aside-setup-dd"><p>Use the receiver wiring from <a href="../inspect-infrared-web-lab/">the capture recipe</a>.</p></dd><dt class="aside-dt-protocol">Protocol</dt><dd>Infrared</dd><dt>Web tool</dt><dd><a href="../../web-tools/infrared-lab/">Infrared Lab</a></dd><dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters">99-Adapters</a></dd><dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd></dl></aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

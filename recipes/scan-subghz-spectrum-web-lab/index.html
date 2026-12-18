@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Survey CC1101 frequency bands in the browser, compare RSSI sweeps and open a frequency in Focus."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Find RF activity with Sub-GHz Lab"/>
+<meta property="og:description" content="Survey CC1101 frequency bands in the browser, compare RSSI sweeps and open a frequency in Focus."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-subghz-spectrum-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png"/>
+<meta property="og:image:alt" content="Sub-GHz radio and signal trace"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-01"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Find RF activity with Sub-GHz Lab"/>
+<meta name="twitter:description" content="Survey CC1101 frequency bands in the browser, compare RSSI sweeps and open a frequency in Focus."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png"/>
+<meta name="twitter:image:alt" content="Sub-GHz radio and signal trace"/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-subghz-spectrum-web-lab/"/>
+<title>Find RF activity with Sub-GHz Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Find RF activity with Sub-GHz Lab",
+      "description": "Survey CC1101 frequency bands in the browser, compare RSSI sweeps and open a frequency in Focus.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-subghz-spectrum-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Find RF activity with Sub-GHz Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/scan-subghz-spectrum-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does a 434 MHz peak identify a 433.92 MHz sensor?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The peak shows the strongest sample in that sweep. Tune to the sensor’s specified frequency and check whether activity follows its reports."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does Full range measure?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It visits 300–348, 387–464 and 779–928 MHz in sequence. The separators mark gaps between the supported bands. A short transmission can occur between visits."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top">
+<div class="article-brand-tags">
+<a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a>
+<ul class="article-hero-tags" aria-label="Recipe tags"><li>SubGHz</li><li>Beginner</li><li>8 min</li><li>Sub-GHz Lab</li></ul>
+</div>
+<nav class="article-top-nav" aria-label="Section navigation">
+<a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a>
+<a href="../">Recipes</a>
+<a href="../../web-tools/">Web Tools</a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a>
+</nav>
+</div>
+<p class="eyebrow">Recipe · Beginner · SubGHz</p>
+<h1>Find RF activity with Sub-GHz Lab</h1>
+<p>Watch a lab sensor report a measurement, find a matching peak in the waterfall and tune the CC1101 to the frequency printed on the sensor.</p>
+</header>
+<figure class="recipe-banner">
+<img src="../assets/visual-subghz.svg" alt="Sub-GHz radio and signal trace" width="1040" height="600"/>
+<figcaption>Wideband samples one frequency at a time. A peak tells you where to look more closely.</figcaption>
+</figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section aria-label="Wiring diagram" class="recipe-section wiring-visual-section">
+<p class="wiring-visual-label">Wiring View</p><figure class="wiring-diagram wiring-diagram-main">
+<svg aria-label="CC1101 wiring to Bit Pirate" role="img" viewBox="0 0 920 320">
+<rect class="wiring-node wiring-node-left" height="224" rx="8" width="220" x="34" y="48"></rect>
+<rect class="wiring-node wiring-node-right" height="224" rx="8" width="220" x="666" y="48"></rect>
+<text class="wiring-title" text-anchor="middle" x="144" y="86">CC1101</text>
+<text class="wiring-title" text-anchor="middle" x="776" y="86">BP adapter</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="122" y2="122"></line><text class="wiring-pin" text-anchor="end" x="232" y="126">CSN</text><text class="wiring-pin" x="688" y="126">CS GPIO</text>
+<line class="wiring-line wire-1" x1="254" x2="666" y1="144" y2="144"></line><text class="wiring-pin" text-anchor="end" x="232" y="148">SCK</text><text class="wiring-pin" x="688" y="148">SCK GPIO</text>
+<line class="wiring-line wire-2" x1="254" x2="666" y1="166" y2="166"></line><text class="wiring-pin" text-anchor="end" x="232" y="170">MISO</text><text class="wiring-pin" x="688" y="170">MISO GPIO</text>
+<line class="wiring-line wire-3" x1="254" x2="666" y1="188" y2="188"></line><text class="wiring-pin" text-anchor="end" x="232" y="192">MOSI</text><text class="wiring-pin" x="688" y="192">MOSI GPIO</text>
+<line class="wiring-line wire-4" x1="254" x2="666" y1="210" y2="210"></line><text class="wiring-pin" text-anchor="end" x="232" y="214">GDO0</text><text class="wiring-pin" x="688" y="214">data GPIO</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="232" y2="232"></line><text class="wiring-pin" text-anchor="end" x="232" y="236">VCC</text><text class="wiring-pin" x="688" y="236">3.3V</text>
+<line class="wiring-line wire-1" x1="254" x2="666" y1="254" y2="254"></line><text class="wiring-pin" text-anchor="end" x="232" y="258">GND</text><text class="wiring-pin" x="688" y="258">GND</text>
+</svg>
+<div aria-hidden="true" class="wiring-mobile-list"><div class="wiring-mobile-row wire-0"><span>CSN</span><span class="wiring-mobile-arrow">-&gt;</span><span>CS GPIO</span></div>
+<div class="wiring-mobile-row wire-1"><span>SCK</span><span class="wiring-mobile-arrow">-&gt;</span><span>SCK GPIO</span></div>
+<div class="wiring-mobile-row wire-2"><span>MISO</span><span class="wiring-mobile-arrow">-&gt;</span><span>MISO GPIO</span></div>
+<div class="wiring-mobile-row wire-3"><span>MOSI</span><span class="wiring-mobile-arrow">-&gt;</span><span>MOSI GPIO</span></div>
+<div class="wiring-mobile-row wire-4"><span>GDO0</span><span class="wiring-mobile-arrow">-&gt;</span><span>data GPIO</span></div>
+<div class="wiring-mobile-row wire-0"><span>VCC</span><span class="wiring-mobile-arrow">-&gt;</span><span>3.3V</span></div>
+<div class="wiring-mobile-row wire-1"><span>GND</span><span class="wiring-mobile-arrow">-&gt;</span><span>GND</span></div></div>
+<figcaption>For an external CC1101, match these pins to the GPIOs selected in the adapter setup.</figcaption>
+</figure>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 1</span>
+<h2>Connect the CC1101 adapter</h2>
+<p>Follow the <a href="../wire-cc1101-subghz-module/">CC1101 wiring guide</a> for an external module. In the Bit Pirate terminal, enter USB mode and open the adapter menu.</p>
+<div data-cli-session="" data-cli-mode="BitPirate" data-cli-commands="mode usb
+adapters"><pre><code>mode usb
+adapters</code></pre></div>
+<p>Select <strong>SubGHz Raw CDC</strong>, confirm the GPIOs and let the board restart. Close the terminal to release the port. Open <a href="../../web-tools/subghz-lab/" target="_blank" rel="noopener">Sub-GHz Lab</a>, click <strong>Connect device</strong> and choose the board’s USB port.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 2</span>
+<h2>Choose the band and record the background</h2>
+<ol>
+<li>With sweep support, <strong>Wideband</strong> starts automatically. Under <strong>Frequency band</strong>, choose <strong>387–464 MHz</strong> for a 433.92 MHz sensor or <strong>300–348 MHz</strong> for a 330 MHz sensor.</li>
+<li>Start with <strong>Quick</strong> under <strong>Scan speed</strong>. Changing the band or speed clears the plot. Click <strong>Start scanning</strong> once the previous sweep finishes.</li>
+<li>Leave the sensor idle for a few sweeps. Note the usual background level in the spectrum. In Wideband, <strong>Activity threshold</strong> highlights readings above the chosen level.</li>
+</ol>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 3</span>
+<h2>Match a peak to the sensor</h2>
+<p>Keep the antenna still. Trigger a measurement on your sensor or wait for its next report. Compare the latest spectrum with the rows of the waterfall. Look for activity that reappears in the same column when the sensor reports.</p>
+<figure class="recipe-image-break recipe-screenshot">
+<a href="../assets/rf-labs/subghz-wideband.webp" aria-label="Open full-size example" target="_blank" rel="noopener"><img src="../assets/rf-labs/subghz-wideband.webp" alt="A peak at 434.000 MHz and several bright marks aligned below it in the waterfall" loading="lazy" width="1770" height="1350"/></a>
+<figcaption>In this simulated sweep, the cursor targets 433.920 MHz. The nearest measured sample is −45 dBm at 434.000 MHz. Bright marks in the waterfall show repeated activity.</figcaption>
+</figure>
+<p>Choose <strong>Detailed</strong> and restart scanning to sample the 387–464 MHz band every 0.5 MHz instead of every 1 MHz. Use <strong>Stop</strong> to hold the plot or <strong>Single scan</strong> for one pass.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 4</span>
+<h2>Tune to the exact frequency</h2>
+<p>Hover over the spectrum. Between two samples, the tooltip shows the target frequency and the frequency of the nearest measured power reading. Click to open <strong>Focus</strong>.</p>
+<p>For a sensor marked <strong>433.92 MHz</strong>, select <strong>433.92</strong> even if the strongest sample was at 434.000 MHz. For another frequency, enter the exact value in <strong>Frequency (MHz)</strong> and click <strong>Tune &amp; listen</strong>.</p>
+<p>For keyboard control, tab to the spectrum. Use the left and right arrows for 1 kHz steps, hold Shift for 10 kHz steps and press Enter to open Focus.</p>
+</section>
+<section class="recipe-section result-section">
+<h2>Result</h2>
+<div class="callout success"><h3>What success looks like</h3><p>The selected frequency matches the sensor label. In <strong>Live signal activity</strong>, another sensor report produces a rise above the background. You can now <a href="../capture-subghz-ook-web-lab/">capture its OOK waveform</a>.</p></div>
+</section>
+<section class="recipe-section troubleshooting-section">
+<h2>Troubleshooting</h2>
+<ul class="mistake-list">
+<li>If <strong>Wideband</strong> stays disabled after connecting, check that the board is running SubGHz Raw CDC firmware with RSSI sweep support.</li>
+<li>If you miss a brief report, choose one band and Quick scans. If you know the frequency, open Focus directly.</li>
+<li>If the strongest peak stays present while the sensor is idle, compare several reports. Another source may be stronger than your sensor.</li>
+</ul>
+</section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title">
+<h2 id="faq-title">Sub-GHz Lab FAQ</h2>
+<div class="recipe-faq-list">
+<details class="recipe-faq-item"><summary>Does a 434 MHz peak identify a 433.92 MHz sensor?</summary><p>No. The peak shows the strongest sample in that sweep. Tune to the sensor’s specified frequency and check whether activity follows its reports.</p></details>
+<details class="recipe-faq-item"><summary>What does Full range measure?</summary><p>It visits 300–348, 387–464 and 779–928 MHz in sequence. The separators mark gaps between the supported bands. A short transmission can occur between visits.</p></details>
+</div>
+</section>
+<section class="recipe-section">
+<h2>Go deeper</h2>
+<nav class="link-card-list" aria-label="Related links">
+<a href="../../web-tools/subghz-lab/" rel="noopener" target="_blank"><span>Web Tool</span><strong>Open Sub-GHz Lab</strong></a>
+<a href="../../protocols/subghz/"><span>Protocol</span><strong>Sub-GHz protocol overview</strong></a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank"><span>Wiki</span><strong>USB adapter modes</strong></a>
+<a href="../wire-cc1101-subghz-module/"><span>Related</span><strong>Wire a CC1101 module</strong></a>
+<a href="../capture-subghz-ook-web-lab/"><span>Related</span><strong>Capture and export RAW OOK signals</strong></a>
+<a href="../inspect-subghz-raw-web-lab/"><span>Related</span><strong>Inspect RAW timings in Sub-GHz Lab</strong></a>
+</nav>
+</section>
+</article>
+<aside class="content-card aside-card" aria-label="Recipe setup and details">
+<dl>
+<dt class="aside-dt-requirements">Requirements</dt>
+<dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list">
+<li>ESP32 Bit Pirate with current SubGHz Raw CDC firmware</li>
+<li>CC1101 and antenna for the chosen band</li>
+<li>USB data cable and serial terminal</li>
+<li>Chrome or Edge with Web Serial</li>
+<li>Your own OOK lab sensor with a known frequency</li>
+</ul></dd>
+<dt class="aside-dt-wiring">Wiring</dt><dd class="aside-setup-dd"><ul class="wiring-list setup-list aside-setup-list" data-wiring-left="CC1101" data-wiring-right="BP adapter"><li>CSN → selected CS GPIO</li><li>SCK → selected SCK GPIO</li><li>MISO → selected MISO GPIO</li><li>MOSI → selected MOSI GPIO</li><li>GDO0 → selected data GPIO</li><li>VCC → 3.3V</li><li>GND → GND</li></ul></dd>
+<dt class="aside-dt-protocol">Protocol</dt><dd>SubGHz</dd>
+<dt>Web tool</dt><dd><a href="../../web-tools/subghz-lab/" target="_blank" rel="noopener">Sub-GHz Lab</a></dd>
+<dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">99-Adapters</a></dd>
+<dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd>
+</dl>
+</aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

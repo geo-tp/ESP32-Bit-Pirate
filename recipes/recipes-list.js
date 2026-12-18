@@ -1,5 +1,300 @@
 window.BIT_PIRATE_RECIPES = [
   {
+    "title": "Find RF activity with Sub-GHz Lab",
+    "slug": "scan-subghz-spectrum-web-lab",
+    "description": "Survey CC1101 frequency bands in the browser, compare RSSI sweeps and open a frequency in Focus.",
+    "difficulty": "Beginner",
+    "time": "8 min",
+    "protocols": [
+      "SubGHz",
+      "USB"
+    ],
+    "workflows": [
+      "Capture & analyze",
+      "Scan"
+    ],
+    "tags": [
+      "cc1101",
+      "subghz",
+      "wideband",
+      "waterfall",
+      "rssi",
+      "spectrum",
+      "browser",
+      "web serial",
+      "sub-ghz lab",
+      "focus",
+      "sensor"
+    ],
+    "takeaway": "Find a sensor peak in the waterfall and tune Focus to the exact transmitter frequency.",
+    "date": "2026-12-01",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "RF",
+    "targets": [
+      "CC1101",
+      "RF activity"
+    ],
+    "tools": [
+      "Sub-GHz Lab",
+      "Web Serial"
+    ],
+    "cover": "assets/visual-subghz.svg",
+    "hardware": "ESP32 Bit Pirate with SubGHz Raw CDC firmware, CC1101 and matching antenna, OOK test sensor, USB data cable and Chrome or Edge with Web Serial"
+  },
+  {
+    "title": "Capture and export RAW OOK signals with Sub-GHz Lab",
+    "slug": "capture-subghz-ook-web-lab",
+    "description": "Use Focus, Clean OOK and RSSI filtering to collect usable RAW waveforms and save Flipper .sub files.",
+    "difficulty": "Intermediate",
+    "time": "10 min",
+    "protocols": [
+      "SubGHz",
+      "USB"
+    ],
+    "workflows": [
+      "Capture & analyze",
+      "Read & inspect"
+    ],
+    "tags": [
+      "ook",
+      "raw",
+      "capture",
+      "rssi",
+      "sub",
+      "flipper",
+      "noise",
+      "waveform",
+      "web serial",
+      "sub-ghz lab",
+      "focus",
+      "sensor"
+    ],
+    "takeaway": "Compare Full RAW with Clean OOK bursts and save a sensor waveform as a .sub file.",
+    "date": "2026-12-01",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "RF",
+    "targets": [
+      "CC1101",
+      "RAW OOK signal",
+      "Flipper .sub"
+    ],
+    "tools": [
+      "Sub-GHz Lab",
+      "Web Serial"
+    ],
+    "cover": "assets/visual-subghz.svg",
+    "hardware": "ESP32 Bit Pirate with SubGHz Raw CDC firmware, CC1101 and matching antenna, OOK test sensor, USB data cable and Chrome or Edge with Web Serial"
+  },
+  {
+    "title": "Inspect RAW timings in Sub-GHz Lab",
+    "slug": "inspect-subghz-raw-web-lab",
+    "description": "Open a sample .sub file locally, check 51 signed durations and distinguish a sensor burst from a receiver frame.",
+    "difficulty": "Beginner",
+    "time": "6 min",
+    "protocols": [
+      "SubGHz"
+    ],
+    "workflows": [
+      "Read & inspect",
+      "Capture & analyze"
+    ],
+    "tags": [
+      "subghz",
+      "sub-ghz lab",
+      "ook",
+      "raw",
+      ".sub",
+      "saved signals",
+      "51 timings",
+      "durations",
+      "waveform",
+      "sensor",
+      "frame",
+      "example",
+      "offline"
+    ],
+    "takeaway": "Compare sample files with 51 and 155 timings and check their duration without a radio.",
+    "date": "2026-12-18",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "RF",
+    "targets": [
+      "RAW OOK signal",
+      "Flipper .sub"
+    ],
+    "tools": [
+      "Sub-GHz Lab"
+    ],
+    "cover": "assets/visual-subghz.svg",
+    "hardware": "Browser and the included sample .sub file. No radio required."
+  },
+  {
+    "title": "Capture and inspect an IR remote with Infrared Lab",
+    "slug": "inspect-infrared-web-lab",
+    "description": "Record a remote button in the browser and inspect pulse timings, waveform and basic recognition.",
+    "difficulty": "Beginner",
+    "time": "5 min",
+    "protocols": [
+      "Infrared",
+      "USB"
+    ],
+    "workflows": [
+      "Capture & analyze",
+      "Read & inspect"
+    ],
+    "tags": [
+      "infrared",
+      "ir toy",
+      "raw",
+      "capture",
+      "waveform",
+      "nec",
+      "remote",
+      "web serial",
+      "infrared lab"
+    ],
+    "takeaway": "Capture the Mute button on a TV remote and inspect its waveform and decoded fields.",
+    "date": "2026-12-01",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "IR",
+    "targets": [
+      "IR receiver",
+      "IR remote"
+    ],
+    "tools": [
+      "Infrared Lab",
+      "Web Serial"
+    ],
+    "cover": "assets/visual-infrared.svg",
+    "hardware": "ESP32 Bit Pirate with current IR Toy adapter firmware; Compatible demodulating IR receiver and remote; USB data cable; Chrome or Chromium with Web Serial; IR LED driver/transmitter (optional for testing)"
+  },
+  {
+    "title": "Compare two TV remote buttons in Infrared Lab",
+    "slug": "compare-infrared-buttons-web-lab",
+    "description": "Compare two TV remote buttons with the same timing count by checking their codes and pulse patterns in Infrared Lab.",
+    "difficulty": "Beginner",
+    "time": "8 min",
+    "protocols": [
+      "Infrared",
+      "USB"
+    ],
+    "workflows": [
+      "Capture & analyze",
+      "Read & inspect"
+    ],
+    "tags": [
+      "infrared lab",
+      "ir toy",
+      "web serial",
+      "tv remote",
+      "nec",
+      "raw",
+      "waveform",
+      "troubleshooting"
+    ],
+    "takeaway": "Tell two volume buttons apart even when both captures have the same number of timings.",
+    "date": "2026-12-18",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "IR",
+    "targets": [
+      "IR receiver",
+      "TV remote"
+    ],
+    "tools": [
+      "Infrared Lab",
+      "Web Serial"
+    ],
+    "cover": "assets/visual-infrared.svg",
+    "hardware": "ESP32 Bit Pirate with current IR Toy adapter firmware, demodulating IR receiver, TV remote, USB data cable and Chrome or Chromium with Web Serial"
+  },
+  {
+    "title": "Build a remote with Infrared Lab",
+    "slug": "build-infrared-remote-web-lab",
+    "description": "Record named remote buttons one at a time and download a portable Flipper .ir file.",
+    "difficulty": "Beginner",
+    "time": "10 min",
+    "protocols": [
+      "Infrared",
+      "USB"
+    ],
+    "workflows": [
+      "Capture & analyze",
+      "Connect & control"
+    ],
+    "tags": [
+      "infrared",
+      "remote builder",
+      "my remote",
+      "guided recording",
+      "flipper",
+      "ir file",
+      "web serial",
+      "infrared lab",
+      ".ir"
+    ],
+    "takeaway": "Record four TV buttons by name, then download and check the .ir file.",
+    "date": "2026-12-01",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "IR",
+    "targets": [
+      "IR remote",
+      "Flipper .ir"
+    ],
+    "tools": [
+      "Infrared Lab",
+      "Web Serial"
+    ],
+    "cover": "assets/visual-ir-file.svg",
+    "hardware": "ESP32 Bit Pirate with current IR Toy adapter firmware; Compatible demodulating IR receiver and remote; USB data cable; Chrome or Chromium with Web Serial; IR LED driver/transmitter (optional for testing)"
+  },
+  {
+    "title": "Open a Flipper .ir remote in Infrared Lab",
+    "slug": "import-flipper-ir-web-lab",
+    "description": "Import a remote file, inspect RAW and parsed entries and preserve its original protocol fields when exporting.",
+    "difficulty": "Intermediate",
+    "time": "5 min",
+    "protocols": [
+      "Infrared"
+    ],
+    "workflows": [
+      "Read & inspect",
+      "Import & export"
+    ],
+    "tags": [
+      "infrared",
+      "flipper",
+      "ir file",
+      "parsed",
+      "raw",
+      "import",
+      "export",
+      "infrared lab",
+      "example",
+      "offline",
+      ".ir"
+    ],
+    "takeaway": "Rename a button in the sample .ir file and verify that both RAW and parsed entries survive export.",
+    "date": "2026-12-01",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "IR",
+    "targets": [
+      "Flipper .ir",
+      "IR remote file"
+    ],
+    "tools": [
+      "Infrared Lab",
+      "Text editor"
+    ],
+    "cover": "assets/visual-ir-file.svg",
+    "hardware": "Browser, text editor and the included example .ir file. No board required."
+  },
+  {
     "title": "Measure the I2C bus frequency",
     "slug": "measure-i2c-bus-frequency",
     "description": "Measure an active I2C bus clock with the no-argument freq command.",
@@ -1159,7 +1454,7 @@ window.BIT_PIRATE_RECIPES = [
   {
     "title": "Read a PN532 RFID tag UID",
     "slug": "read-rfid-tag-pn532",
-    "description": "Use ESP32 Bit Pirate RFID mode with a PN532 reader to read UID, ATQA, SAK and tag type from a nearby 13.56 MHz tag.",
+    "description": "Use scan in RFID mode to read a test tag’s UID, ATQA, SAK and type, then check whether the PN532 also read its memory.",
     "difficulty": "Beginner",
     "type": "Recipe",
     "mark": "NFC",
@@ -1182,14 +1477,62 @@ window.BIT_PIRATE_RECIPES = [
       "nfc",
       "pn532",
       "uid",
-      "mifare"
+      "mifare",
+      "ntag",
+      "scan",
+      "atqa",
+      "sak"
     ],
     "cover": "assets/visual-rfid.svg",
     "time": "5 min",
     "hardware": "PN532 in I2C mode, 13.56 MHz tag",
-    "takeaway": "Identify a tag family and UID before attempting any write or clone workflow.",
+    "takeaway": "Read the UID and tag family, then check the separate memory result.",
     "date": "2026-06-23",
     "author": "Geo"
+  },
+  {
+    "title": "Diagnose a partial PN532 tag read",
+    "slug": "diagnose-pn532-partial-read",
+    "description": "Find out why a PN532 can show a tag UID without a memory dump. Compare page counts and read errors on a test NTAG213.",
+    "difficulty": "Intermediate",
+    "time": "7 min",
+    "protocols": [
+      "RFID",
+      "NFC",
+      "I2C"
+    ],
+    "workflows": [
+      "Find & diagnose",
+      "Read & inspect"
+    ],
+    "tags": [
+      "rfid",
+      "nfc",
+      "pn532",
+      "ntag213",
+      "partial read",
+      "uid",
+      "scan wide",
+      "read wide",
+      "dump",
+      "pages",
+      "troubleshooting"
+    ],
+    "takeaway": "Use the page count and status message to tell an interrupted read from a complete NTAG213 dump.",
+    "date": "2026-12-18",
+    "author": "Geo",
+    "type": "Recipe",
+    "mark": "NFC",
+    "targets": [
+      "PN532",
+      "NTAG213"
+    ],
+    "tools": [
+      "Serial CLI",
+      "Web Serial Terminal"
+    ],
+    "cover": "assets/visual-nfc.svg",
+    "hardware": "PN532 in I2C mode and a readable NTAG213 test tag"
   },
   {
     "title": "Scan the FM band with Si4713",
@@ -2811,7 +3154,7 @@ window.BIT_PIRATE_RECIPES = [
   {
     "title": "Write a test page to an NFC tag",
     "slug": "write-rfid-ntag-page-pn532",
-    "description": "Use RFID mode with a PN532 module to write lab data to an NTAG or Ultralight page.",
+    "description": "Write four test bytes to a user page on a spare NTAG213 and read them back with a PN532 in RFID mode.",
     "date": "2026-06-23",
     "author": "Geo",
     "difficulty": "Intermediate",
@@ -2847,14 +3190,14 @@ window.BIT_PIRATE_RECIPES = [
       "test"
     ],
     "cover": "assets/visual-rfid.svg",
-    "time": "3 min",
-    "hardware": "PN532, NTAG, Ultralight tag",
-    "takeaway": "Use RFID mode with a PN532 module to write lab data to an NTAG or Ultralight page."
+    "time": "6 min",
+    "hardware": "PN532 in I2C mode and a disposable, writable NTAG213",
+    "takeaway": "Write four bytes to page 5 of a spare NTAG213 and verify the exact row in a fresh scan."
   },
   {
     "title": "Erase a lab NFC/RFID tag",
     "slug": "erase-rfid-test-tag-pn532",
-    "description": "Use RFID erase flow with PN532 for lab tags where wiping user data is expected.",
+    "description": "Clear the user data on a disposable test tag, check the erase result and verify the affected pages or blocks with a PN532.",
     "date": "2026-06-23",
     "author": "Geo",
     "difficulty": "Intermediate",
@@ -2890,9 +3233,9 @@ window.BIT_PIRATE_RECIPES = [
       "test"
     ],
     "cover": "assets/visual-rfid.svg",
-    "time": "3 min",
-    "hardware": "PN532, MIFARE Classic, NTAG",
-    "takeaway": "Use RFID erase flow with PN532 for lab tags where wiping user data is expected."
+    "time": "6 min",
+    "hardware": "PN532 in I2C mode and a disposable NTAG213 or MIFARE Classic lab tag",
+    "takeaway": "Check the erase boundaries and verify the result on a disposable lab tag."
   },
   {
     "title": "Record an infrared remote to a .ir file",
@@ -5415,7 +5758,7 @@ window.BIT_PIRATE_RECIPES = [
   {
     "title": "Wire a PN532 RFID reader in I2C mode",
     "slug": "wire-pn532-rfid-reader-i2c",
-    "description": "Set the PN532 to I2C mode, connect SDA and SCL, then initialize it from RFID config.",
+    "description": "Select I2C on a PN532 module, connect SDA and SCL and check the first RFID configuration in Bit Pirate.",
     "date": "2026-06-24",
     "author": "Geo",
     "difficulty": "Beginner",
@@ -5448,8 +5791,8 @@ window.BIT_PIRATE_RECIPES = [
     ],
     "cover": "assets/visual-rfid.svg",
     "time": "5 min",
-    "hardware": "PN532 module and NFC/RFID tag",
-    "takeaway": "The RFID firmware expects a PN532 set to I2C mode, then prompts for SDA and SCL during configuration."
+    "hardware": "PN532 module in I2C mode and jumper wires",
+    "takeaway": "Confirm that Bit Pirate can initialize the PN532 before presenting a tag."
   },
   {
     "title": "Wire a W5500 Ethernet module",

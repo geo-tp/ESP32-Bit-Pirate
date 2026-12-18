@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Import a remote file, inspect RAW and parsed entries and preserve its original protocol fields when exporting."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Open a Flipper .ir remote in Infrared Lab"/>
+<meta property="og:description" content="Import a remote file, inspect RAW and parsed entries and preserve its original protocol fields when exporting."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/import-flipper-ir-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-ir-file.png"/>
+<meta property="og:image:alt" content="Infrared remote and IR file illustration."/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-01"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Open a Flipper .ir remote in Infrared Lab"/>
+<meta name="twitter:description" content="Import a remote file, inspect RAW and parsed entries and preserve its original protocol fields when exporting."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-ir-file.png"/>
+<meta name="twitter:image:alt" content="Infrared remote and IR file illustration."/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/import-flipper-ir-web-lab/"/>
+<title>Open a Flipper .ir remote in Infrared Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Open a Flipper .ir remote in Infrared Lab",
+      "description": "Import a remote file, inspect RAW and parsed entries and preserve its original protocol fields when exporting.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-ir-file.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/import-flipper-ir-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Open a Flipper .ir remote in Infrared Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/import-flipper-ir-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does the export preserve the entire original file?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Keep the original if you need its exact formatting. Infrared Lab writes a new header and comments, preserves the parsed protocol, address and command, and writes a duty cycle of 0.33 for RAW entries."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the NEC-like label convert a RAW entry to parsed?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The browser estimates a protocol from the timing pattern. The exported entry retains its RAW frequency and durations."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top"><div class="article-brand-tags"><a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul class="article-hero-tags" aria-label="Recipe tags"><li>Infrared</li><li>Intermediate</li><li>5 min</li><li>Infrared Lab</li></ul></div><nav class="article-top-nav" aria-label="Section navigation"><a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a><a href="../../web-tools/">Web Tools</a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a></nav></div>
+<p class="eyebrow">Recipe · Intermediate · Infrared</p>
+<h1>Open a Flipper .ir remote in Infrared Lab</h1>
+<p>Open a two-button .ir file, rename one button and check that the saved copy keeps both signal formats. You can do this without a board.</p>
+</header>
+<figure class="recipe-banner"><img src="../assets/visual-ir-file.svg" alt="Infrared remote and IR file illustration." width="1040" height="600"/><figcaption>A single .ir file can hold a decoded command and a list of pulse durations as separate buttons.</figcaption></figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section class="recipe-section command-step-section"><span class="step-label">Step 1</span><h2>Import the sample</h2><p><a href="Example_remote.ir" download>Download the two-button sample (.ir)</a>. This file contains synthetic data for inspection. You can leave the adapter disconnected throughout the recipe.</p><p>Open <a href="../../web-tools/infrared-lab/">Infrared Lab</a> and go to <strong>My Remote</strong>. Import adds buttons to your existing collection. If you have buttons to keep, save them with <strong>Download .ir</strong> before choosing <strong>New remote</strong>.</p><p>Click <strong>Import .ir</strong> and select <code>Example_remote.ir</code>. In an empty collection the filename becomes <strong>Example remote</strong>.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 2</span><h2>Compare Power and Volume</h2><p>Open the same file in a text editor. Match each <code>name</code> to a card in <strong>My Remote</strong>.</p><ul><li><strong>Power</strong> has <code>type: parsed</code>. Its NEC command is stored in the <code>protocol</code>, <code>address</code> and <code>command</code> fields. The card says <strong>Encoded on send</strong>.</li><li><strong>Volume</strong> has <code>type: raw</code>. Its <code>frequency</code> is 38,000 Hz and <code>data</code> holds 67 durations in microseconds. The browser estimates <strong>NEC-like</strong> from those timings.</li></ul><figure class="recipe-image-break recipe-screenshot"><a aria-label="Open full-size example" href="../assets/rf-labs/infrared-import.webp" rel="noopener" target="_blank"><img alt="Example remote imported while disconnected, with a parsed NEC Power button and a RAW Volume button" height="1140" loading="lazy" src="../assets/rf-labs/infrared-import.webp" width="1770"/></a><figcaption>The sample puts both formats in one collection. Volume still contains RAW timings even though its card shows an estimated code.</figcaption></figure></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 3</span><h2>Rename one button and export a copy</h2><p>Click <strong>Rename</strong> on the Volume card. Enter <strong>Volume up</strong> and confirm with <strong>Save name</strong>. Change <strong>Remote name</strong> to <strong>TV copy</strong>, then click <strong>Download .ir</strong>.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 4</span><h2>Verify the saved fields</h2><p>Open <code>TV_copy.ir</code> beside the original in your text editor. Power should still have its NEC protocol, address <code>00 00 00 00</code> and command <code>01 00 00 00</code>. Under Volume up, check that the frequency and the list beginning with <code>9000 4500 560 1690</code> match the original.</p><p>Open <a href="../../web-tools/infrared-lab/" target="_blank" rel="noopener">a fresh Infrared Lab tab</a> and import the copy into an empty <strong>My Remote</strong>. Look for <strong>Power</strong> and <strong>Volume up</strong>.</p></section>
+<section class="recipe-section result-section"><h2>Result</h2><div class="callout success"><h3>What success looks like</h3><p>The copy opens with two buttons. Power keeps its parsed fields and Volume up keeps all 67 RAW timings under the new label.</p></div></section>
+<section class="recipe-section troubleshooting-section"><h2>Troubleshooting</h2><ul class="mistake-list"><li><strong>Import failed?</strong> Check that the file begins with <code>Filetype: IR signals file</code>. The import limit is 1 MiB per file and the collection can hold up to 200 buttons.</li><li><strong>Duplicate cards?</strong> Each import appends to the collection. Open a fresh tab and import the file once.</li><li><strong>Send disabled?</strong> You can inspect, rename and download buttons while disconnected. A parsed card marked Export only can still be saved.</li></ul></section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title"><h2 id="faq-title">Infrared Lab FAQ</h2><div class="recipe-faq-list"><details class="recipe-faq-item"><summary>Does the export preserve the entire original file?</summary><p>Keep the original if you need its exact formatting. Infrared Lab writes a new header and comments, preserves the parsed protocol, address and command, and writes a duty cycle of 0.33 for RAW entries.</p></details><details class="recipe-faq-item"><summary>Does the NEC-like label convert a RAW entry to parsed?</summary><p>No. The browser estimates a protocol from the timing pattern. The exported entry retains its RAW frequency and durations.</p></details></div></section>
+<section class="recipe-section"><h2>Go deeper</h2><nav class="link-card-list" aria-label="Related links"><a href="../../web-tools/infrared-lab/"><span>Web Tool</span><strong>Open Infrared Lab</strong></a><a href="../build-infrared-remote-web-lab/"><span>Related</span><strong>Record a remote one button at a time</strong></a><a href="../inspect-infrared-web-lab/"><span>Related</span><strong>Capture and inspect an IR remote</strong></a><a href="../../protocols/infrared/"><span>Protocol</span><strong>Infrared protocol overview</strong></a></nav></section>
+</article>
+<aside aria-label="Recipe setup and details" class="content-card aside-card"><dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list"><li>Chrome or Chromium</li><li><a href="Example_remote.ir" download>Two-button sample .ir file</a> or a compatible Flipper .ir file</li><li>ESP32 Bit Pirate with current IR Toy adapter firmware, USB data cable and IR LED driver/transmitter (only for hardware testing)</li></ul></dd><dt class="aside-dt-setup">Setup</dt><dd class="aside-setup-dd"><p>Leave the adapter disconnected. The browser handles this file locally.</p></dd><dt class="aside-dt-protocol">Protocol</dt><dd>Infrared</dd><dt>Web tool</dt><dd><a href="../../web-tools/infrared-lab/">Infrared Lab</a></dd><dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters">99-Adapters</a></dd><dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd></dl></aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

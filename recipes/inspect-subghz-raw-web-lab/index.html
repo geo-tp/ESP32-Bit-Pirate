@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Open a sample .sub file locally, check 51 signed durations and distinguish a sensor burst from a receiver frame."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Inspect RAW timings in Sub-GHz Lab"/>
+<meta property="og:description" content="Open a sample .sub file locally, check 51 signed durations and distinguish a sensor burst from a receiver frame."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-subghz-raw-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png"/>
+<meta property="og:image:alt" content="Sub-GHz radio and signal trace"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-18"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Inspect RAW timings in Sub-GHz Lab"/>
+<meta name="twitter:description" content="Open a sample .sub file locally, check 51 signed durations and distinguish a sensor burst from a receiver frame."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png"/>
+<meta name="twitter:image:alt" content="Sub-GHz radio and signal trace"/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-subghz-raw-web-lab/"/>
+<title>Inspect RAW timings in Sub-GHz Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Inspect RAW timings in Sub-GHz Lab",
+      "description": "Open a sample .sub file locally, check 51 signed durations and distinguish a sensor burst from a receiver frame.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-subghz-raw-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Inspect RAW timings in Sub-GHz Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/inspect-subghz-raw-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Are 51 durations the same as 51 bits?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Each signed duration describes one interval at a given level. Reading a bit value would require the sensor’s encoding rules."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does each RAW_Data line start a new frame?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The importer reads the timings from all RAW_Data lines in order. The 155-duration example spans two lines and opens as one waveform."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I recover a missing gap between separate files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Only recorded intervals have a known length. Compare separate captures individually when the gap was never measured."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top">
+<div class="article-brand-tags">
+<a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a>
+<ul class="article-hero-tags" aria-label="Recipe tags"><li>SubGHz</li><li>Beginner</li><li>6 min</li><li>Sub-GHz Lab</li></ul>
+</div>
+<nav class="article-top-nav" aria-label="Section navigation">
+<a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a>
+<a href="../">Recipes</a>
+<a href="../../web-tools/">Web Tools</a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a>
+</nav>
+</div>
+<p class="eyebrow">Recipe · Beginner · SubGHz</p>
+<h1>Inspect RAW timings in Sub-GHz Lab</h1>
+<p>Why do several sensor readings show 51 timings? Compare two synthetic OOK recordings in Saved signals and verify the numbers with the radio disconnected.</p>
+</header>
+<figure class="recipe-banner">
+<img src="../assets/visual-subghz.svg" alt="Sub-GHz radio and signal trace" width="1040" height="600"/>
+<figcaption>A waveform shows time spent at each level. The width of each horizontal line represents its duration.</figcaption>
+</figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 1</span>
+<h2>Open the first sample locally</h2>
+<p>Download both synthetic files for this exercise. They model a lab sensor at 433.920 MHz. No board or antenna is needed.</p>
+<ul>
+<li><a href="lab-sensor-51.sub" download>Download lab-sensor-51.sub</a> for one burst.</li>
+<li><a href="lab-sensor-155.sub" download>Download lab-sensor-155.sub</a> for three bursts in one recording.</li>
+</ul>
+<p>Open <a href="../../web-tools/subghz-lab/" target="_blank" rel="noopener">Sub-GHz Lab</a> and leave the device disconnected. Select <strong>Saved signals</strong>, click <strong>Import .sub</strong> and choose <strong>lab-sensor-51.sub</strong>.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 2</span>
+<h2>Check the 51 durations</h2>
+<p>Look for <strong>433.920 MHz</strong> under Frequency, <strong>51</strong> under Durations and <strong>31.1 ms</strong> under Length. Expand <strong>RAW timing data</strong>.</p>
+<ol>
+<li>The first two values are <code>-400</code> and <code>600</code>. The sign selects the low or high level. Together they occupy 400 + 600 = 1,000 µs.</li>
+<li>The first 50 values form 25 pairs of 1,000 µs each. The last value, <code>-6100</code>, holds the line low for 6,100 µs.</li>
+<li>Add the absolute durations. The total is 25,000 + 6,100 = 31,100 µs, which is 31.1 ms. The count of 51 includes every high or low interval.</li>
+</ol>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 3</span>
+<h2>Compare three bursts in one recording</h2>
+<p>In the same tab, use <strong>Import .sub</strong> again and choose <strong>lab-sensor-155.sub</strong>. Select either file by name to switch between the two waveforms.</p>
+<figure class="recipe-image-break recipe-screenshot">
+<a href="saved-signals.png" aria-label="Open full-size example" target="_blank" rel="noopener"><img src="saved-signals.png" alt="Sub-GHz Lab with two local files and three groups of pulses in the 155-duration example" loading="lazy" width="1280" height="850"/></a>
+<figcaption>Both synthetic samples are open in Saved signals with the radio disconnected. The second waveform shows three groups of pulses. Expand RAW timing data to see the short intervals between groups.</figcaption>
+</figure>
+<p>The longer example contains three copies of the 51 intervals plus two short 35 µs highs. That gives <strong>155 durations</strong>. The total is 93,370 µs, which rounds to <strong>93.4 ms</strong> in the lab.</p>
+<p>At this scale a 35 µs pulse can be narrower than a pixel. In the timing list, look for <code>-6100, 35, -400</code> at the two joins.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 4</span>
+<h2>Trace the source of a short entry</h2>
+<p>Imported files contain only the saved waveform and file metadata. If you also have an original lab capture in the same session, select it by name. Read the line under the name before comparing counts.</p>
+<ul>
+<li><strong>Adapter OOK burst</strong> with <strong>51 timings received</strong> means the adapter sent a group of 51 intervals. Filtering may have happened on the board.</li>
+<li><strong>Browser OOK</strong> with <strong>155 timings received</strong> and <strong>51 in this burst</strong> means the browser selected a shorter group from a larger frame.</li>
+<li><strong>Full RAW</strong> with <strong>155 timings received in 2 parts</strong> means both USB fragments belong to one receiver frame. Its duration count stays at 155.</li>
+</ul>
+<p>These are examples of live capture labels. Separate frame numbers mark separate deliveries. The files do not tell you how much time passed between deliveries.</p>
+</section>
+<section class="recipe-section result-section">
+<h2>Result</h2>
+<div class="callout success"><h3>What success looks like</h3><p>The shorter file shows 51 durations over 31.1 ms and the longer one shows 155 over 93.4 ms. This confirms that Saved signals can display more than 51 timings. The number alone cannot tell you where a real sensor report ended.</p></div>
+</section>
+<section class="recipe-section troubleshooting-section">
+<h2>Troubleshooting</h2>
+<ul class="mistake-list">
+<li>If <strong>RSSI</strong> shows a dash after import, the file has no signal strength measurement. The displayed date and time refer to the import.</li>
+<li>If your own file fails to open, test the supplied sample first. Use a version 1 Flipper RAW file with an asynchronous OOK270 or OOK650 preset, up to 400 KB.</li>
+<li>If several entries show the same count, compare the actual durations, lengths and available frame details. Identical counts can describe different waveforms.</li>
+</ul>
+</section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title">
+<h2 id="faq-title">Sub-GHz Lab FAQ</h2>
+<div class="recipe-faq-list">
+<details class="recipe-faq-item"><summary>Are 51 durations the same as 51 bits?</summary><p>No. Each signed duration describes one interval at a given level. Reading a bit value would require the sensor’s encoding rules.</p></details>
+<details class="recipe-faq-item"><summary>Does each RAW_Data line start a new frame?</summary><p>No. The importer reads the timings from all RAW_Data lines in order. The 155-duration example spans two lines and opens as one waveform.</p></details>
+<details class="recipe-faq-item"><summary>Can I recover a missing gap between separate files?</summary><p>No. Only recorded intervals have a known length. Compare separate captures individually when the gap was never measured.</p></details>
+</div>
+</section>
+<section class="recipe-section">
+<h2>Go deeper</h2>
+<nav class="link-card-list" aria-label="Related links">
+<a href="../../web-tools/subghz-lab/" rel="noopener" target="_blank"><span>Web Tool</span><strong>Open Sub-GHz Lab</strong></a>
+<a href="../../protocols/subghz/"><span>Protocol</span><strong>Sub-GHz protocol overview</strong></a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank"><span>Wiki</span><strong>USB adapter modes</strong></a>
+<a href="../capture-subghz-ook-web-lab/"><span>Related</span><strong>Capture and export RAW OOK signals</strong></a>
+<a href="../scan-subghz-spectrum-web-lab/"><span>Related</span><strong>Find RF activity with Sub-GHz Lab</strong></a>
+</nav>
+</section>
+</article>
+<aside class="content-card aside-card" aria-label="Recipe setup and details">
+<dl>
+<dt class="aside-dt-requirements">Requirements</dt>
+<dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list">
+<li>A desktop browser</li>
+<li>The two synthetic .sub samples in Step 1</li>
+</ul></dd>
+<dt class="aside-dt-setup">Setup</dt><dd class="aside-setup-dd"><p>Leave the radio disconnected. Open both samples in the same browser tab.</p></dd>
+<dt class="aside-dt-protocol">Protocol</dt><dd>SubGHz</dd>
+<dt>Web tool</dt><dd><a href="../../web-tools/subghz-lab/" target="_blank" rel="noopener">Sub-GHz Lab</a></dd>
+<dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">99-Adapters</a></dd>
+<dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd>
+</dl>
+</aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

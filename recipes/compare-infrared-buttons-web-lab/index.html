@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Compare two TV remote buttons with the same timing count by checking their codes and pulse patterns in Infrared Lab."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Compare two TV remote buttons in Infrared Lab"/>
+<meta property="og:description" content="Compare two TV remote buttons with the same timing count by checking their codes and pulse patterns in Infrared Lab."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/compare-infrared-buttons-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-infrared.png"/>
+<meta property="og:image:alt" content="Infrared remote and signal waveform."/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-18"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Compare two TV remote buttons in Infrared Lab"/>
+<meta name="twitter:description" content="Compare two TV remote buttons with the same timing count by checking their codes and pulse patterns in Infrared Lab."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-infrared.png"/>
+<meta name="twitter:image:alt" content="Infrared remote and signal waveform."/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/compare-infrared-buttons-web-lab/"/>
+<title>Compare two TV remote buttons in Infrared Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Compare two TV remote buttons in Infrared Lab",
+      "description": "Compare two TV remote buttons with the same timing count by checking their codes and pulse patterns in Infrared Lab.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-infrared.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/compare-infrared-buttons-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Compare two TV remote buttons in Infrared Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/compare-infrared-buttons-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does “×2 similar” prove that I pressed the same button?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The badge groups similar timing patterns. Confirm the result with another press and compare the code or individual durations."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I compare two Unknown (RAW) captures?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Treat the IR identifier as an approximate fingerprint. Compare the sequence of short and long bursts and gaps. Small timing differences between presses are normal."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top"><div class="article-brand-tags"><a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul class="article-hero-tags" aria-label="Recipe tags"><li>Infrared</li><li>Beginner</li><li>8 min</li><li>Infrared Lab</li></ul></div><nav class="article-top-nav" aria-label="Section navigation"><a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a><a href="../../web-tools/">Web Tools</a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a></nav></div>
+<p class="eyebrow">Recipe · Beginner · Infrared</p>
+<h1>Compare two TV remote buttons in Infrared Lab</h1>
+<p>Vol + and Vol − can produce the same timing count and even the same total duration. Use a third press to find out which parts of the signal change with the button.</p>
+</header>
+<figure class="recipe-banner"><img src="../assets/visual-infrared.svg" alt="Infrared remote and signal waveform." width="1040" height="600"/><figcaption>A timing count tells you how many bursts and gaps were recorded. Their order and width can distinguish two commands.</figcaption></figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section class="recipe-section command-step-section"><span class="step-label">Step 1</span><h2>Keep the setup constant</h2><p>Use <a href="../inspect-infrared-web-lab/">the capture recipe</a> to connect the IR Toy adapter and receiver. In <a href="../../web-tools/infrared-lab/">Infrared Lab</a>, open <strong>Capture</strong> and choose <strong>RAW + Decoded</strong> if available, or <strong>RAW</strong>. Keep this mode and the remote’s position unchanged for all three presses.</p><p>Make sure the receiver is listening. You only need the receiver for this comparison.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 2</span><h2>Tap Vol +, Vol −, then Vol + again</h2><ol><li>Tap <strong>Vol +</strong>, release it and wait for its card under <strong>Captured signals</strong>. Write down the code next to the button name.</li><li>Tap <strong>Vol −</strong> once and note its code.</li><li>Tap <strong>Vol +</strong> again and click <strong>Stop</strong>. The newest capture is at the top.</li></ol><p>Use one complete frame from each press. Ignore cards marked <strong>INCOMPLETE</strong> and extra repeat frames. If the firmware provides a <strong>Repeat</strong> field in <strong>Decoder output</strong>, look for <strong>no</strong>.</p></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 3</span><h2>Compare codes in press order</h2><p>Select each card by clicking its miniature waveform. Read <strong>Protocol</strong> and <strong>Code</strong>. If the firmware identifies the signal, also compare <strong>Device</strong> and <strong>Function</strong> under <strong>Technical details</strong>. A common device with a different function is a useful clue.</p><p>Here is an example using the same browser estimate for all three presses. The values are specific to this example.</p><div class="recipe-table-scroll"><table class="recipe-data-table" aria-label="Example volume button captures in press order"><thead><tr><th scope="col">Press</th><th scope="col">Timings</th><th scope="col">Duration</th><th scope="col">NEC-like code</th></tr></thead><tbody><tr><td>1 · Vol +</td><td>67</td><td>66.8 ms</td><td><code>0x4B49692D</code></td></tr><tr><td>2 · Vol −</td><td>67</td><td>66.8 ms</td><td><code>0x5A4B4969</code></td></tr><tr><td>3 · Vol +</td><td>67</td><td>66.8 ms</td><td><code>0x4B49692D</code></td></tr></tbody></table></div><figure class="recipe-image-break recipe-screenshot"><a aria-label="Open full-size example" href="../assets/rf-labs/infrared-capture.webp" rel="noopener" target="_blank"><img alt="The two newest example cards each show 67 timings and 66.8 ms but have different NEC-like codes" height="1140" loading="lazy" src="../assets/rf-labs/infrared-capture.webp" width="1770"/></a><figcaption>The top two cards illustrate the first two presses in the table, newest first. The last row shows what to check on a second Vol + press.</figcaption></figure></section>
+<section class="recipe-section command-step-section"><span class="step-label">Step 4</span><h2>Find the difference in the pulse pattern</h2><p>Click <strong>Fit</strong> on each recording, then zoom in with <strong>+</strong>. Start at the first long burst and look for the first gap whose width changes. Read <strong>Timings (µs)</strong> to compare the values at the same position.</p><p>In this example, the eighth duration is a long gap of about <strong>1,690 µs</strong> for Vol + and a short gap of about <strong>560 µs</strong> for Vol −. On the final Vol + press, the long gap returns. For an unknown protocol, follow the same method and check which differences recur across several presses.</p></section>
+<section class="recipe-section result-section"><h2>Result</h2><div class="callout success"><h3>What success looks like</h3><p>You can point to a difference that follows the key, such as a recurring code, a function number or a change in gap width. In the example, both Vol + presses match even though all three recordings have 67 timings.</p></div></section>
+<section class="recipe-section troubleshooting-section"><h2>Troubleshooting</h2><ul class="mistake-list"><li><strong>Several cards per press?</strong> Tap and release promptly. Keep the first complete frame from each press and skip short repeats.</li><li><strong>The same key gives different codes?</strong> Some remotes change a toggle bit on each press. Repeat the test, compare the function when available and look for changes that consistently follow the key.</li><li><strong>Both buttons still look identical?</strong> Check that you selected different cards. Record each key separately again. If no stable difference appears, the comparison is inconclusive.</li></ul></section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title"><h2 id="faq-title">Infrared Lab FAQ</h2><div class="recipe-faq-list"><details class="recipe-faq-item"><summary>Does “×2 similar” prove that I pressed the same button?</summary><p>No. The badge groups similar timing patterns. Confirm the result with another press and compare the code or individual durations.</p></details><details class="recipe-faq-item"><summary>How do I compare two Unknown (RAW) captures?</summary><p>Treat the IR identifier as an approximate fingerprint. Compare the sequence of short and long bursts and gaps. Small timing differences between presses are normal.</p></details></div></section>
+<section class="recipe-section"><h2>Go deeper</h2><nav class="link-card-list" aria-label="Related links"><a href="../../web-tools/infrared-lab/"><span>Web Tool</span><strong>Open Infrared Lab</strong></a><a href="../inspect-infrared-web-lab/"><span>Related</span><strong>Capture and inspect an IR remote</strong></a><a href="../build-infrared-remote-web-lab/"><span>Related</span><strong>Record a remote one button at a time</strong></a><a href="../../protocols/infrared/"><span>Protocol</span><strong>Infrared protocol overview</strong></a></nav></section>
+</article>
+<aside aria-label="Recipe setup and details" class="content-card aside-card"><dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list"><li>ESP32 Bit Pirate with current IR Toy adapter firmware</li><li>Compatible demodulating IR receiver and TV remote</li><li>USB data cable</li><li>Chrome or Chromium with Web Serial</li></ul></dd><dt class="aside-dt-setup">Setup</dt><dd class="aside-setup-dd"><p>Use the receiver wiring from <a href="../inspect-infrared-web-lab/">the capture recipe</a>.</p></dd><dt class="aside-dt-protocol">Protocol</dt><dd>Infrared</dd><dt>Web tool</dt><dd><a href="../../web-tools/infrared-lab/">Infrared Lab</a></dd><dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters">99-Adapters</a></dd><dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd></dl></aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

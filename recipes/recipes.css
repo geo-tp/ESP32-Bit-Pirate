@@ -1,3 +1,6 @@
+@import url("../assets/brand-mark.css");
+@import url("../assets/site-ui.css");
+
 :root {
   color-scheme: dark;
   --page-bg: #121212;
@@ -790,6 +793,8 @@ h2 {
 .wiring-diagram + .callout,
 .wiring-list + .callout,
 .cli-window + .callout,
+.command-step-section > :is(ol, ul) + .callout,
+.command-step-section > :is(.callout, ol, ul, p, .recipe-screenshot) + p,
 .recipe-section [data-cli-session] + .callout {
   margin-top: 12px;
 }
@@ -1168,6 +1173,17 @@ h2 {
   aspect-ratio: 26 / 14;
   height: min(420px, 46vw);
   min-height: 210px;
+}
+
+.command-step-section .recipe-screenshot {
+  margin-top: 14px;
+}
+
+.recipe-image-break.recipe-screenshot img {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 .recipe-banner figcaption,
@@ -1950,8 +1966,8 @@ h2 {
     font-size: 0.68rem;
   }
 
-  .article-hero-top {
-    padding-right: 42px;
+  .article-hero-top:has(> .theme-nav-cluster) {
+    padding-right: 69px;
   }
 
   .article-hero-top .theme-nav-cluster {

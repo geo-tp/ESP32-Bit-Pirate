@@ -1,20 +1,219 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/>
-<meta content="Use RFID erase flow with PN532 for lab tags where wiping user data is expected." name="description"/><meta content="index,follow,max-snippet:-1,max-image-preview:large" name="robots"/>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="Clear the user data on a disposable test tag, check the erase result and verify the affected pages or blocks with a PN532." name="description"/>
+<meta content="index,follow,max-snippet:-1,max-image-preview:large" name="robots"/>
 <meta content="#121212" name="theme-color"/>
-<meta content="ESP32 Bit Pirate" property="og:site_name"/><meta content="en_US" property="og:locale"><meta content="How to erase a test NFC tag with ESP32 Bit Pirate" property="og:title"/><meta content="Use RFID erase flow with PN532 for lab tags where wiping user data is expected." property="og:description"/><meta content="article" property="og:type"/><meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/" property="og:url"/><meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-rfid.png" property="og:image"/><meta content="RFID reader communicating with a contactless tag." property="og:image:alt"/><meta content="image/png" property="og:image:type"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="2026-06-23" property="article:published_time"><meta content="2026-06-23" property="article:modified_time"><meta content="Geo" property="article:author"/>
-<meta content="summary_large_image" name="twitter:card"/><meta content="How to erase a test NFC tag with ESP32 Bit Pirate" name="twitter:title"/><meta content="Use RFID erase flow with PN532 for lab tags where wiping user data is expected." name="twitter:description"/><meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-rfid.png" name="twitter:image"/><meta content="RFID reader communicating with a contactless tag." name="twitter:image:alt"/>
-<link href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/" rel="canonical"/><title>Erase Test NFC Tag | ESP32 Bit Pirate</title>
-<link href="../recipes.css" rel="stylesheet"/>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "How to erase a test NFC tag with ESP32 Bit Pirate", "description": "Use RFID erase flow with PN532 for lab tags where wiping user data is expected.", "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-rfid.png", "datePublished": "2026-06-23", "dateModified": "2026-06-23", "author": {"@type": "Person", "name": "Geo"}, "publisher": {"@type": "Organization", "name": "ESP32 Bit Pirate", "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"}, "mainEntityOfPage": {"@type": "WebPage", "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ESP32 Bit Pirate", "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"}, {"@type": "ListItem", "position": 2, "name": "Recipes", "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"}, {"@type": "ListItem", "position": 3, "name": "Erase a lab NFC/RFID tag", "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/"}]}]}</script><script defer="" src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+<meta content="ESP32 Bit Pirate" property="og:site_name"/>
+<meta content="en_US" property="og:locale"/>
+<meta content="Erase a lab NFC/RFID tag" property="og:title"/>
+<meta content="Clear the user data on a disposable test tag, check the erase result and verify the affected pages or blocks with a PN532." property="og:description"/>
+<meta content="article" property="og:type"/>
+<meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/" property="og:url"/>
+<meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-rfid.png" property="og:image"/><meta content="RFID reader communicating with a contactless tag." property="og:image:alt"/><meta content="image/png" property="og:image:type"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="2026-06-23" property="article:published_time"/>
+<meta content="2026-12-18" property="article:modified_time"/>
+<meta content="Geo" property="article:author"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Erase a lab NFC/RFID tag" name="twitter:title"/>
+<meta content="Clear the user data on a disposable test tag, check the erase result and verify the affected pages or blocks with a PN532." name="twitter:description"/>
+<meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-rfid.png" name="twitter:image"/><meta content="RFID reader communicating with a contactless tag." name="twitter:image:alt"/>
+<link href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/" rel="canonical"/>
+<title>Erase a lab NFC/RFID tag | ESP32 Bit Pirate</title>
+<link href="../recipes.css?v=20261218-labs-rfid" rel="stylesheet"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Erase a lab NFC/RFID tag",
+      "description": "Clear the user data on a disposable test tag, check the erase result and verify the affected pages or blocks with a PN532.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-rfid.png",
+      "datePublished": "2026-06-23",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Erase a lab NFC/RFID tag",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/erase-rfid-test-tag-pn532/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this a factory reset?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The operation targets user data. The tag identifier and any permanent protections remain."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What changes for a MIFARE Classic lab tag?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Classic uses blocks. The firmware requests authentication and a separate confirmation to erase data blocks. Its progress count excludes block 0 and sector trailers. The NTAG page example does not apply."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I undo an erase with Enter?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Enter can stop the operation while it is running. It cannot restore bytes already changed."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script defer="" src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/favicon.ico" rel="icon" sizes="any"/>
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/favicon.png" rel="icon" sizes="48x48" type="image/png"/>
 <link href="https://geo-tp.github.io/ESP32-Bit-Pirate/apple-touch-icon.png" rel="apple-touch-icon"/>
-</meta></meta></meta></head>
-<body><main class="wrap"><header class="hero"><div class="article-hero-top"><div class="article-brand-tags"><a aria-label="ESP32 Bit Pirate home" class="brand" href="../"><span aria-hidden="true" class="brand-mark">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul aria-label="Recipe tags" class="article-hero-tags"><li>RFID</li><li>Intermediate</li><li>3 min</li><li>Serial CLI</li></ul></div><nav aria-label="Section navigation" class="article-top-nav"><a href="../../"><svg aria-hidden="true" class="article-nav-icon" viewbox="0 0 24 24"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a><a href="../../web-tools/">Web Tools</a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID" rel="noopener" target="_blank">Wiki</a></nav></div><p class="eyebrow">Recipe · Intermediate · RFID</p><h1>How to erase a test NFC tag</h1><p>Use RFID erase flow with PN532 for lab tags where wiping user data is expected.</p></header>
-<figure class="recipe-banner"><img alt="RFID reader communicating with a contactless tag." height="600" src="../assets/visual-rfid.svg" width="1040"/><figcaption>Start with read-only checks, then move to write, replay or automation only when the setup is understood.</figcaption></figure>
-<div class="recipe-layout"><article class="recipe-article">
-<section class="recipe-section command-step-section"><span class="step-label">Step 1</span><h2>Commands</h2><p>Use the shortest command path that matches the documented firmware workflow. When a mode needs setup, follow the prompts shown on first entry.</p><div data-cli-commands="mode rfid
-erase" data-cli-mode="BitPirate" data-cli-session=""></div></section><section class="recipe-section result-section"><h2>Result</h2><div data-cli-commands="erase" data-cli-mode="RFID" data-cli-result="Erase flow waits for a tag and then wipes user data where supported" data-cli-session=""></div><div class="callout success"><h3>What it means</h3><p>The command path is working when the target responds and the firmware prints the expected menu, status or captured data.</p></div></section><section class="recipe-section troubleshooting-section"><h2>Troubleshooting</h2><ul class="mistake-list"><li>Re-enter the mode setup when pins or peripherals are not already initialized.</li><li>Check common ground and target voltage before blaming software.</li><li>Prefer Serial CLI for long captures or high-volume output.</li><li>Repeat the read or capture to confirm stability.</li></ul></section><section class="recipe-section next-steps-section"><h2>Next steps</h2><ul><li>Save the output in your project notes.</li><li>Compare the result with the full wiki page for mode-specific details.</li><li>Create a shorter alias if you repeat this workflow often.</li></ul></section><section aria-labelledby="faq-title" class="recipe-section recipe-faq"><h2 id="faq-title">NFC tag erase FAQ</h2><div class="recipe-faq-list"><details class="recipe-faq-item"><summary>What tags should I erase with this recipe?</summary><p>Use disposable lab tags where wiping user memory is expected. Do not erase access badges, payment cards or unknown tags.</p></details><details class="recipe-faq-item"><summary>Why does erase fail on MIFARE Classic?</summary><p>Classic tags require authentication per block. If the keys are not default or known, the firmware may report authentication failure and stop the erase.</p></details><details class="recipe-faq-item"><summary>Does erase reset a tag to factory state?</summary><p>Not necessarily. It can wipe user data, but lock bits, sector trailers, UID, access conditions or permanent protection settings may remain unchanged.</p></details></div></section><section class="recipe-section"><h2>Go deeper</h2><nav aria-label="Related links" class="link-card-list"><a href="../../modules/pn532/"><span>Module</span><strong>PN532 NFC/RFID module overview</strong></a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID" rel="noopener" target="_blank"><span>Wiki</span><strong>20-RFID mode</strong></a><a href="../"><span>Recipes</span><strong>Back to recipe index</strong></a><a href="https://github.com/geo-tp/ESP32-Bit-Pirate"><span>Repo</span><strong>Firmware implementation</strong></a></nav></section></article><aside aria-label="Recipe setup and details" class="content-card aside-card"><dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list"><li>ESP32 Bit Pirate firmware</li><li>PN532</li><li>MIFARE Classic</li><li>NTAG</li><li>Short wiring and common ground when using external modules</li></ul></dd><dt class="aside-dt-setup">Setup</dt><dd class="aside-setup-dd"><ul class="wiring-list aside-setup-list" data-wiring-left="Target" data-wiring-right="BP"><li>Signal pins → configured Bit Pirate pins</li><li>GND → GND</li></ul><p>Configure the mode first, then run the smallest read-only command before write, replay or destructive actions.</p></dd><dt class="aside-dt-protocol">Protocol</dt><dd>RFID, NFC, I2C</dd><dt class="aside-dt-hardware">Hardware</dt><dd>PN532, MIFARE Classic, NTAG</dd><dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID">20-RFID mode</a></dd><dt class="aside-dt-date">Date</dt><dd>2026-06-23</dd></dl></aside></div>
-</main><script src="../recipes.js?v=20260629-recipesfix1"></script></body></html>
+</head>
+<body>
+<main class="wrap">
+<header class="hero"><div class="article-hero-top"><div class="article-brand-tags"><a aria-label="ESP32 Bit Pirate home" class="brand" href="../../"><span aria-hidden="true" class="brand-mark">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul aria-label="Recipe tags" class="article-hero-tags"><li>RFID</li><li>Intermediate</li><li>6 min</li><li>Serial CLI</li></ul></div><nav aria-label="Section navigation" class="article-top-nav"><a href="../../"><svg aria-hidden="true" class="article-nav-icon" viewbox="0 0 24 24"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a>
+<a href="../../web-tools/">Web Tools</a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki" rel="noopener" target="_blank">Wiki</a>
+
+</nav></div>
+<p class="eyebrow">Recipe · Intermediate · RFID</p>
+<h1>Erase a lab NFC/RFID tag</h1>
+<p>Clear the user area on a disposable test tag and check what remains. This walkthrough uses an NTAG213 and explains how the MIFARE Classic result differs.</p>
+</header>
+<figure class="recipe-banner">
+<img alt="RFID reader communicating with a contactless tag." height="600" src="../assets/visual-rfid.svg" width="1040"/>
+<figcaption>Erase changes user memory. Identification and configuration data can remain in place.</figcaption>
+</figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section aria-label="Generated wiring diagram" class="recipe-section wiring-visual-section">
+<p class="wiring-visual-label">Wiring View</p><figure class="wiring-diagram wiring-diagram-main">
+<svg aria-label="Generated wiring diagram" role="img" viewbox="0 0 920 320">
+<rect class="wiring-node wiring-node-left" height="224" rx="8" width="220" x="34" y="48"></rect>
+<rect class="wiring-node wiring-node-right" height="224" rx="8" width="220" x="666" y="48"></rect>
+<text class="wiring-title" text-anchor="middle" x="144" y="86">PN532</text>
+<text class="wiring-title" text-anchor="middle" x="776" y="86">BP</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="122" y2="122"></line><text class="wiring-pin" text-anchor="end" x="232" y="126">SDA</text><text class="wiring-pin" x="688" y="126">I2C SDA</text><line class="wiring-line wire-1" x1="254" x2="666" y1="144" y2="144"></line><text class="wiring-pin" text-anchor="end" x="232" y="148">SCL</text><text class="wiring-pin" x="688" y="148">I2C SCL</text><line class="wiring-line wire-2" x1="254" x2="666" y1="166" y2="166"></line><text class="wiring-pin" text-anchor="end" x="232" y="170">VCC</text><text class="wiring-pin" x="688" y="170">Module supply</text><line class="wiring-line wire-3" x1="254" x2="666" y1="188" y2="188"></line><text class="wiring-pin" text-anchor="end" x="232" y="192">GND</text><text class="wiring-pin" x="688" y="192">BP GND</text>
+</svg>
+<div aria-hidden="true" class="wiring-mobile-list"><div class="wiring-mobile-row wire-0"><span>SDA</span><span class="wiring-mobile-arrow">-&gt;</span><span>I2C SDA</span></div><div class="wiring-mobile-row wire-1"><span>SCL</span><span class="wiring-mobile-arrow">-&gt;</span><span>I2C SCL</span></div><div class="wiring-mobile-row wire-2"><span>VCC</span><span class="wiring-mobile-arrow">-&gt;</span><span>Module supply</span></div><div class="wiring-mobile-row wire-3"><span>GND</span><span class="wiring-mobile-arrow">-&gt;</span><span>BP GND</span></div></div>
+<figcaption>Connect SDA and SCL to the GPIOs selected in RFID mode. Use the supply specified for your PN532 board.</figcaption>
+</figure>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 1</span><h2>Identify the tag and save a reference</h2>
+<div class="callout warning"><h3>Erasing destroys data</h3><p>Use only an expendable lab tag you own. Stop if the tag is unknown, contains useful data or serves as a credential. An interrupted operation can leave a partly erased tag.</p></div>
+<p>Follow the <a href="../wire-pn532-rfid-reader-i2c/">PN532 wiring guide</a> and enter RFID mode. On first use, select the SDA and SCL GPIOs you wired.</p>
+<div data-cli-commands="mode rfid" data-cli-mode="BitPirate" data-cli-session=""></div>
+<div data-cli-commands="scan" data-cli-mode="RFID" data-cli-session=""></div>
+<p>Choose <strong>MIFARE / ISO14443A</strong>. Check the UID, tag type and page count. For this test use an NTAG213 with a complete read. Save the original page listing privately, press <kbd>Enter</kbd> and remove the tag.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 2</span><h2>Confirm the intended family</h2>
+<div data-cli-commands="erase" data-cli-mode="RFID" data-cli-session=""></div>
+<p>At <strong>Target tag family</strong>, select <strong>NTAG/Ultralight (4 bytes)</strong> for this tag. Read the confirmation carefully.</p>
+<pre><code>RFID Erase: This operation will ERASE the tag. Continue?</code></pre>
+<p>The default is No. Confirm only when the intended test tag is the only one nearby. Present it when requested and wait for <code>RFID Erase: Done.</code></p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 3</span><h2>Verify the user pages</h2>
+<div data-cli-commands="scan" data-cli-mode="RFID" data-cli-session=""></div>
+<p>Choose <strong>MIFARE / ISO14443A</strong> again. Compare the UID with the reference, then inspect the user area. Here are the first two expected rows in compact output.</p>
+<pre><code>004: 0300FE00
+005: 00000000</code></pre>
+<p>On the NTAG213, page 4 contains an empty record marker and pages 5 through 39 contain zeros. Check through row <code>039</code> before pressing <kbd>Enter</kbd>.</p>
+</section>
+<section class="recipe-section result-section">
+<h2>Result</h2>
+<div class="callout success"><h3>What success looks like</h3><p>The same tag reads back with an empty user area. The firmware leaves pages 0 through 3 and the configuration area beyond the NTAG213 user range untouched.</p></div>
+</section>
+<section class="recipe-section troubleshooting-section">
+<h2>Troubleshooting</h2>
+<ul class="mistake-list">
+<li><strong>Aborted.</strong> The confirmation default is No. The operation has not started.</li>
+<li><strong>Erase interrupted.</strong> Some pages may already have changed. Cancel and scan the same tag before deciding what to do next.</li>
+<li><strong>Readback differs.</strong> Check the UID and whether the read completed. Stop if the tag is protected or the layout is unsupported.</li>
+</ul>
+</section>
+<section aria-labelledby="faq-title" class="recipe-section recipe-faq"><h2 id="faq-title">NFC tag erase FAQ</h2>
+<div class="recipe-faq-list">
+<details class="recipe-faq-item"><summary>Is this a factory reset?</summary><p>No. The operation targets user data. The tag identifier and any permanent protections remain.</p></details>
+<details class="recipe-faq-item"><summary>What changes for a MIFARE Classic lab tag?</summary><p>Classic uses blocks. The firmware requests authentication and a separate confirmation to erase data blocks. Its progress count excludes block 0 and sector trailers. The NTAG page example does not apply.</p></details>
+<details class="recipe-faq-item"><summary>Can I undo an erase with Enter?</summary><p>Enter can stop the operation while it is running. It cannot restore bytes already changed.</p></details>
+</div></section>
+<section class="recipe-section next-steps-section">
+<h2>Next steps</h2>
+<nav aria-label="Related links" class="link-card-list">
+<a href="../read-rfid-tag-pn532/"><span>Recipe</span><strong>Read a PN532 RFID tag UID</strong></a>
+<a href="../diagnose-pn532-partial-read/"><span>Recipe</span><strong>Diagnose a partial PN532 tag read</strong></a>
+<a href="../write-rfid-ntag-page-pn532/"><span>Recipe</span><strong>Write a test page to an NFC tag</strong></a>
+<a href="../../modules/pn532/"><span>Module</span><strong>PN532 NFC/RFID module overview</strong></a>
+<a href="../../web-tools/web-serial-terminal/"><span>Web Tool</span><strong>Web Serial Terminal</strong></a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID" rel="noopener" target="_blank"><span>Wiki</span><strong>RFID mode</strong></a>
+</nav>
+</section>
+</article>
+<aside aria-label="Recipe setup and details" class="content-card aside-card">
+<dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd">
+<ul class="hardware-list setup-list aside-setup-list">
+<li>ESP32 Bit Pirate firmware</li>
+<li>PN532 module set to I2C</li>
+<li>Short jumper wires</li>
+<li>Disposable NTAG213 with no data you need</li>
+<li>Serial terminal</li>
+</ul>
+</dd>
+<dt class="aside-dt-wiring">Wiring</dt><dd class="aside-setup-dd">
+<ul class="wiring-list setup-list aside-setup-list" data-wiring-left="PN532" data-wiring-right="BP">
+<li>SDA → I2C SDA</li><li>SCL → I2C SCL</li><li>VCC → Module supply</li><li>GND → BP GND</li>
+</ul></dd>
+<dt class="aside-dt-protocol">Protocol</dt><dd>RFID, NFC, I2C</dd>
+<dt class="aside-dt-hardware">Hardware</dt><dd>PN532 in I2C mode and a disposable NTAG213 or MIFARE Classic lab tag</dd>
+<dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID">20-RFID</a></dd>
+<dt class="aside-dt-date">Updated</dt><dd>2026-12-18</dd></dl></aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

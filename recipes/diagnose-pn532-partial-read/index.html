@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="Find out why a PN532 can show a tag UID without a memory dump. Compare page counts and read errors on a test NTAG213." name="description"/>
+<meta content="index,follow,max-snippet:-1,max-image-preview:large" name="robots"/>
+<meta content="#121212" name="theme-color"/>
+<meta content="ESP32 Bit Pirate" property="og:site_name"/>
+<meta content="en_US" property="og:locale"/>
+<meta content="Diagnose a partial PN532 tag read" property="og:title"/>
+<meta content="Find out why a PN532 can show a tag UID without a memory dump. Compare page counts and read errors on a test NTAG213." property="og:description"/>
+<meta content="article" property="og:type"/>
+<meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/diagnose-pn532-partial-read/" property="og:url"/>
+<meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-nfc.png" property="og:image"/><meta content="RFID reader communicating with a contactless tag." property="og:image:alt"/><meta content="image/png" property="og:image:type"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="2026-12-18" property="article:published_time"/>
+<meta content="2026-12-18" property="article:modified_time"/>
+<meta content="Geo" property="article:author"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Diagnose a partial PN532 tag read" name="twitter:title"/>
+<meta content="Find out why a PN532 can show a tag UID without a memory dump. Compare page counts and read errors on a test NTAG213." name="twitter:description"/>
+<meta content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-nfc.png" name="twitter:image"/><meta content="RFID reader communicating with a contactless tag." name="twitter:image:alt"/>
+<link href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/diagnose-pn532-partial-read/" rel="canonical"/>
+<title>Diagnose a partial PN532 tag read | ESP32 Bit Pirate</title>
+<link href="../recipes.css?v=20261218-labs-rfid" rel="stylesheet"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Diagnose a partial PN532 tag read",
+      "description": "Find out why a PN532 can show a tag UID without a memory dump. Compare page counts and read errors on a test NTAG213.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-nfc.png",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/diagnose-pn532-partial-read/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Diagnose a partial PN532 tag read",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/diagnose-pn532-partial-read/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Should every test tag have 45 pages?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. That total is specific to the NTAG213 example. Use the total and unit printed for your tag. MIFARE Classic reports blocks."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is the output still compact?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Standalone mode always uses compact rows. Use a serial terminal for scan wide or read wide. The wide option changes presentation only."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I inspect a previous partial dump?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The firmware checks the entire snapshot before printing rows. Record the count and error, then obtain a complete read before comparing data."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script defer="" src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+<link href="https://geo-tp.github.io/ESP32-Bit-Pirate/favicon.ico" rel="icon" sizes="any"/>
+<link href="https://geo-tp.github.io/ESP32-Bit-Pirate/favicon.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="https://geo-tp.github.io/ESP32-Bit-Pirate/apple-touch-icon.png" rel="apple-touch-icon"/>
+</head>
+<body>
+<main class="wrap">
+<header class="hero"><div class="article-hero-top"><div class="article-brand-tags"><a aria-label="ESP32 Bit Pirate home" class="brand" href="../../"><span aria-hidden="true" class="brand-mark">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a><ul aria-label="Recipe tags" class="article-hero-tags"><li>RFID</li><li>Intermediate</li><li>7 min</li><li>Serial CLI</li></ul></div><nav aria-label="Section navigation" class="article-top-nav"><a href="../../"><svg aria-hidden="true" class="article-nav-icon" viewbox="0 0 24 24"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a><a href="../">Recipes</a>
+<a href="../../web-tools/">Web Tools</a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki" rel="noopener" target="_blank">Wiki</a>
+
+</nav></div>
+<p class="eyebrow">Recipe · Intermediate · RFID</p>
+<h1>Diagnose a partial PN532 tag read</h1>
+<p>The terminal shows a UID, but the memory dump never appears. Use a known NTAG213 to tell whether the reader lost contact, reached an unreadable page or finished normally.</p>
+</header>
+<figure class="recipe-banner">
+<img alt="RFID reader communicating with a contactless tag." height="600" src="../assets/visual-nfc.svg" width="1040"/>
+<figcaption>A UID confirms that the reader selected a tag. The page count shows how far the read went.</figcaption>
+</figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section aria-label="Generated wiring diagram" class="recipe-section wiring-visual-section">
+<p class="wiring-visual-label">Wiring View</p><figure class="wiring-diagram wiring-diagram-main">
+<svg aria-label="Generated wiring diagram" role="img" viewbox="0 0 920 320">
+<rect class="wiring-node wiring-node-left" height="224" rx="8" width="220" x="34" y="48"></rect>
+<rect class="wiring-node wiring-node-right" height="224" rx="8" width="220" x="666" y="48"></rect>
+<text class="wiring-title" text-anchor="middle" x="144" y="86">PN532</text>
+<text class="wiring-title" text-anchor="middle" x="776" y="86">BP</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="122" y2="122"></line><text class="wiring-pin" text-anchor="end" x="232" y="126">SDA</text><text class="wiring-pin" x="688" y="126">I2C SDA</text><line class="wiring-line wire-1" x1="254" x2="666" y1="144" y2="144"></line><text class="wiring-pin" text-anchor="end" x="232" y="148">SCL</text><text class="wiring-pin" x="688" y="148">I2C SCL</text><line class="wiring-line wire-2" x1="254" x2="666" y1="166" y2="166"></line><text class="wiring-pin" text-anchor="end" x="232" y="170">VCC</text><text class="wiring-pin" x="688" y="170">Module supply</text><line class="wiring-line wire-3" x1="254" x2="666" y1="188" y2="188"></line><text class="wiring-pin" text-anchor="end" x="232" y="192">GND</text><text class="wiring-pin" x="688" y="192">BP GND</text>
+</svg>
+<div aria-hidden="true" class="wiring-mobile-list"><div class="wiring-mobile-row wire-0"><span>SDA</span><span class="wiring-mobile-arrow">-&gt;</span><span>I2C SDA</span></div><div class="wiring-mobile-row wire-1"><span>SCL</span><span class="wiring-mobile-arrow">-&gt;</span><span>I2C SCL</span></div><div class="wiring-mobile-row wire-2"><span>VCC</span><span class="wiring-mobile-arrow">-&gt;</span><span>Module supply</span></div><div class="wiring-mobile-row wire-3"><span>GND</span><span class="wiring-mobile-arrow">-&gt;</span><span>BP GND</span></div></div>
+<figcaption>Connect SDA and SCL to the GPIOs selected in RFID mode. Use the supply specified for your PN532 board.</figcaption>
+</figure>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 1</span><h2>Get a reference reading</h2>
+<p>Follow the <a href="../wire-pn532-rfid-reader-i2c/">PN532 wiring guide</a> and enter RFID mode. On first use, select the SDA and SCL GPIOs you wired.</p>
+<div data-cli-commands="mode rfid" data-cli-mode="BitPirate" data-cli-session=""></div>
+<p>Run the next command in a serial terminal. Choose <strong>MIFARE / ISO14443A</strong> at <strong>Select tag type</strong>. Hold one readable NTAG213 still on the antenna.</p>
+<div data-cli-commands="scan wide" data-cli-mode="RFID" data-cli-result="RFID: Waiting for tag... Press [ENTER] to stop." data-cli-session=""></div>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 2</span><h2>Compare the count with the dump</h2>
+<p>A complete result contains a page count and a dump header. These are the two lines to look for on the reference tag.</p>
+<pre><code>45/45 pages read.
+[DUMP] 45 pages x 4 bytes</code></pre>
+<p>The wide view adds byte columns and ASCII. A complete NTAG213 dump runs from <code>Page  000</code> through <code>Page  044</code>. A normal <code>scan</code> shows the same data in compact rows.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 3</span><h2>Locate an incomplete read</h2>
+<p>If a read stops partway through, record the count and the next line. For example, these lines mean the reader obtained pages 0 through 11 and failed at page 12.</p>
+<pre><code>12/45 pages read.
+Read failed at page 12.</code></pre>
+<p>Bit Pirate withholds the full dump after a partial read. Press <kbd>Enter</kbd> and remove the tag.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 4</span><h2>Repeat the read on the same tag</h2>
+<p>Use the whole-tag option to read the same NTAG213 again.</p>
+<div data-cli-commands="read wide" data-cli-mode="RFID" data-cli-session=""></div>
+<p>Choose <strong>Whole tag</strong> under <strong>Read mode</strong>, then <strong>MIFARE / ISO14443A</strong> under <strong>Select tag type</strong>. The single-sector option is for MIFARE Classic. Present the same tag and compare the UID, page count and first error with the original scan.</p>
+<p>Press <kbd>Enter</kbd> to finish. If the read is still incomplete, repeat with a second known-good test tag in the same position.</p>
+</section>
+<section class="recipe-section result-section">
+<h2>Result</h2>
+<div class="callout success"><h3>What success looks like</h3><p>A complete count followed by <code>[DUMP]</code> confirms that the reader returned all expected rows. If only one tag fails consistently, note its type and the first missing page. If both fail at different points, check alignment and reader power.</p></div>
+</section>
+<section class="recipe-section troubleshooting-section">
+<h2>Troubleshooting</h2>
+<ul class="mistake-list">
+<li><strong>Lost contact during read.</strong> Keep the same tag centered until the read finishes.</li>
+<li><strong>Memory read not supported.</strong> Check the reported type. The driver may identify a tag without supporting its memory layout.</li>
+<li><strong>Authentication failure.</strong> Stop and use an accessible lab tag. Keep the error message with your test notes.</li>
+<li><strong>No new lines after a full read.</strong> An unchanged tag does not trigger a new dump on every poll.</li>
+</ul>
+</section>
+<section aria-labelledby="faq-title" class="recipe-section recipe-faq"><h2 id="faq-title">Partial read FAQ</h2>
+<div class="recipe-faq-list">
+<details class="recipe-faq-item"><summary>Should every test tag have 45 pages?</summary><p>No. That total is specific to the NTAG213 example. Use the total and unit printed for your tag. MIFARE Classic reports blocks.</p></details>
+<details class="recipe-faq-item"><summary>Why is the output still compact?</summary><p>Standalone mode always uses compact rows. Use a serial terminal for scan wide or read wide. The wide option changes presentation only.</p></details>
+<details class="recipe-faq-item"><summary>Can I inspect a previous partial dump?</summary><p>The firmware checks the entire snapshot before printing rows. Record the count and error, then obtain a complete read before comparing data.</p></details>
+</div></section>
+<section class="recipe-section next-steps-section">
+<h2>Next steps</h2>
+<nav aria-label="Related links" class="link-card-list">
+<a href="../wire-pn532-rfid-reader-i2c/"><span>Recipe</span><strong>Wire a PN532 RFID reader in I2C mode</strong></a>
+<a href="../read-rfid-tag-pn532/"><span>Recipe</span><strong>Read a PN532 RFID tag UID</strong></a>
+<a href="../../modules/pn532/"><span>Module</span><strong>PN532 NFC/RFID module overview</strong></a>
+<a href="../../web-tools/web-serial-terminal/"><span>Web Tool</span><strong>Web Serial Terminal</strong></a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID" rel="noopener" target="_blank"><span>Wiki</span><strong>RFID mode</strong></a>
+</nav>
+</section>
+</article>
+<aside aria-label="Recipe setup and details" class="content-card aside-card">
+<dl><dt class="aside-dt-requirements">Requirements</dt><dd class="aside-setup-dd">
+<ul class="hardware-list setup-list aside-setup-list">
+<li>ESP32 Bit Pirate firmware</li>
+<li>PN532 module set to I2C</li>
+<li>Short jumper wires</li>
+<li>One NTAG213 test tag you own</li>
+<li>Serial terminal with room for wide output</li>
+</ul>
+</dd>
+<dt class="aside-dt-wiring">Wiring</dt><dd class="aside-setup-dd">
+<ul class="wiring-list setup-list aside-setup-list" data-wiring-left="PN532" data-wiring-right="BP">
+<li>SDA → I2C SDA</li><li>SCL → I2C SCL</li><li>VCC → Module supply</li><li>GND → BP GND</li>
+</ul></dd>
+<dt class="aside-dt-protocol">Protocol</dt><dd>RFID, NFC, I2C</dd>
+<dt class="aside-dt-hardware">Hardware</dt><dd>PN532 in I2C mode and a readable NTAG213 test tag</dd>
+<dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/20-RFID">20-RFID</a></dd>
+<dt class="aside-dt-date">Updated</dt><dd>2026-12-18</dd></dl></aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>

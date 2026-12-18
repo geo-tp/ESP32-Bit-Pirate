@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="description" content="Use Focus, Clean OOK and RSSI filtering to collect usable RAW waveforms and save Flipper .sub files."/>
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"/>
+<meta name="theme-color" content="#121212"/>
+<meta property="og:site_name" content="ESP32 Bit Pirate"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:title" content="Capture and export RAW OOK signals with Sub-GHz Lab"/>
+<meta property="og:description" content="Use Focus, Clean OOK and RSSI filtering to collect usable RAW waveforms and save Flipper .sub files."/>
+<meta property="og:type" content="article"/>
+<meta property="og:url" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/capture-subghz-ook-web-lab/"/>
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png"/>
+<meta property="og:image:alt" content="Sub-GHz radio and signal trace"/>
+<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="article:published_time" content="2026-12-01"/>
+<meta property="article:modified_time" content="2026-12-18"/>
+<meta property="article:author" content="Geo"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Capture and export RAW OOK signals with Sub-GHz Lab"/>
+<meta name="twitter:description" content="Use Focus, Clean OOK and RSSI filtering to collect usable RAW waveforms and save Flipper .sub files."/>
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png"/>
+<meta name="twitter:image:alt" content="Sub-GHz radio and signal trace"/>
+<link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/capture-subghz-ook-web-lab/"/>
+<title>Capture and export RAW OOK signals with Sub-GHz Lab | ESP32 Bit Pirate</title>
+<link rel="stylesheet" href="../recipes.css?v=20261218-labs-rfid"/>
+<link rel="icon" href="../../favicon.ico" sizes="any"/>
+<link rel="icon" href="../../favicon.png" sizes="48x48" type="image/png"/>
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png"/>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Capture and export RAW OOK signals with Sub-GHz Lab",
+      "description": "Use Focus, Clean OOK and RSSI filtering to collect usable RAW waveforms and save Flipper .sub files.",
+      "image": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/assets/covers/visual-subghz.png",
+      "datePublished": "2026-12-01",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "Geo"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "ESP32 Bit Pirate",
+        "url": "https://github.com/geo-tp/ESP32-Bit-Pirate"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/capture-subghz-ook-web-lab/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ESP32 Bit Pirate",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Recipes",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Capture and export RAW OOK signals with Sub-GHz Lab",
+          "item": "https://geo-tp.github.io/ESP32-Bit-Pirate/recipes/capture-subghz-ook-web-lab/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does Full RAW switch off the RSSI filter?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Capture mode controls how pulses are grouped. The Filter live captures by RSSI checkbox controls the signal strength filter separately."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will a .sub file keep an odd number of durations?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The download preserves the original signed timings, including an odd count such as 51. The file omits RSSI, the adapter frame number and the capture mode."
+          }
+        }
+      ]
+    }
+  ]
+}</script>
+<script defer src="../../assets/theme-toggle.js?v=20260702-desktop-sober2"></script>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="article-hero-top">
+<div class="article-brand-tags">
+<a class="brand" href="../../" aria-label="ESP32 Bit Pirate home"><span class="brand-mark" aria-hidden="true">B</span><span class="visually-hidden">ESP32 Bit Pirate home</span></a>
+<ul class="article-hero-tags" aria-label="Recipe tags"><li>SubGHz</li><li>Intermediate</li><li>10 min</li><li>Sub-GHz Lab</li></ul>
+</div>
+<nav class="article-top-nav" aria-label="Section navigation">
+<a href="../../"><svg class="article-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path><path d="M9 20v-6h6v6"></path></svg>Home</a>
+<a href="../">Recipes</a>
+<a href="../../web-tools/">Web Tools</a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">Wiki</a>
+</nav>
+</div>
+<p class="eyebrow">Recipe · Intermediate · SubGHz</p>
+<h1>Capture and export RAW OOK signals with Sub-GHz Lab</h1>
+<p>Capture the pulses from your own on-off keying (OOK) lab sensor, check the timing count and save a RAW .sub file for later inspection.</p>
+</header>
+<figure class="recipe-banner">
+<img src="../assets/visual-subghz.svg" alt="Sub-GHz radio and signal trace" width="1040" height="600"/>
+<figcaption>The CC1101 listens on one frequency in Focus. A single sensor report can contain several bursts.</figcaption>
+</figure>
+<div class="recipe-layout">
+<article class="recipe-article">
+<section aria-label="Wiring diagram" class="recipe-section wiring-visual-section">
+<p class="wiring-visual-label">Wiring View</p><figure class="wiring-diagram wiring-diagram-main">
+<svg aria-label="CC1101 wiring to Bit Pirate" role="img" viewBox="0 0 920 320">
+<rect class="wiring-node wiring-node-left" height="224" rx="8" width="220" x="34" y="48"></rect>
+<rect class="wiring-node wiring-node-right" height="224" rx="8" width="220" x="666" y="48"></rect>
+<text class="wiring-title" text-anchor="middle" x="144" y="86">CC1101</text>
+<text class="wiring-title" text-anchor="middle" x="776" y="86">BP adapter</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="122" y2="122"></line><text class="wiring-pin" text-anchor="end" x="232" y="126">CSN</text><text class="wiring-pin" x="688" y="126">CS GPIO</text>
+<line class="wiring-line wire-1" x1="254" x2="666" y1="144" y2="144"></line><text class="wiring-pin" text-anchor="end" x="232" y="148">SCK</text><text class="wiring-pin" x="688" y="148">SCK GPIO</text>
+<line class="wiring-line wire-2" x1="254" x2="666" y1="166" y2="166"></line><text class="wiring-pin" text-anchor="end" x="232" y="170">MISO</text><text class="wiring-pin" x="688" y="170">MISO GPIO</text>
+<line class="wiring-line wire-3" x1="254" x2="666" y1="188" y2="188"></line><text class="wiring-pin" text-anchor="end" x="232" y="192">MOSI</text><text class="wiring-pin" x="688" y="192">MOSI GPIO</text>
+<line class="wiring-line wire-4" x1="254" x2="666" y1="210" y2="210"></line><text class="wiring-pin" text-anchor="end" x="232" y="214">GDO0</text><text class="wiring-pin" x="688" y="214">data GPIO</text>
+<line class="wiring-line wire-0" x1="254" x2="666" y1="232" y2="232"></line><text class="wiring-pin" text-anchor="end" x="232" y="236">VCC</text><text class="wiring-pin" x="688" y="236">3.3V</text>
+<line class="wiring-line wire-1" x1="254" x2="666" y1="254" y2="254"></line><text class="wiring-pin" text-anchor="end" x="232" y="258">GND</text><text class="wiring-pin" x="688" y="258">GND</text>
+</svg>
+<div aria-hidden="true" class="wiring-mobile-list"><div class="wiring-mobile-row wire-0"><span>CSN</span><span class="wiring-mobile-arrow">-&gt;</span><span>CS GPIO</span></div>
+<div class="wiring-mobile-row wire-1"><span>SCK</span><span class="wiring-mobile-arrow">-&gt;</span><span>SCK GPIO</span></div>
+<div class="wiring-mobile-row wire-2"><span>MISO</span><span class="wiring-mobile-arrow">-&gt;</span><span>MISO GPIO</span></div>
+<div class="wiring-mobile-row wire-3"><span>MOSI</span><span class="wiring-mobile-arrow">-&gt;</span><span>MOSI GPIO</span></div>
+<div class="wiring-mobile-row wire-4"><span>GDO0</span><span class="wiring-mobile-arrow">-&gt;</span><span>data GPIO</span></div>
+<div class="wiring-mobile-row wire-0"><span>VCC</span><span class="wiring-mobile-arrow">-&gt;</span><span>3.3V</span></div>
+<div class="wiring-mobile-row wire-1"><span>GND</span><span class="wiring-mobile-arrow">-&gt;</span><span>GND</span></div></div>
+<figcaption>For an external CC1101, match these pins to the GPIOs selected in the adapter setup.</figcaption>
+</figure>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 1</span>
+<h2>Tune the receiver</h2>
+<p>Start <strong>SubGHz Raw CDC</strong> and connect the board in <a href="../../web-tools/subghz-lab/" target="_blank" rel="noopener">Sub-GHz Lab</a>. The <a href="../scan-subghz-spectrum-web-lab/">Wideband recipe</a> covers the adapter setup and port selection. You can go straight to <strong>Focus</strong> if you know the frequency.</p>
+<p>Enter the frequency printed on the sensor in <strong>Frequency (MHz)</strong>. For a 433.92 MHz sensor, use <strong>433.920</strong>. Select <strong>Clean OOK bursts</strong> under <strong>Capture mode</strong>, then click <strong>Tune &amp; listen</strong>. Wait for <strong>LISTENING</strong>.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 2</span>
+<h2>Set the threshold and collect a burst</h2>
+<ol>
+<li>Check <strong>Latest RSSI</strong> while the sensor is idle. Have the sensor report a measurement and watch <strong>Live signal activity</strong>.</li>
+<li>Set <strong>Activity threshold</strong> between the two levels. If the background is about −90 dBm and reports reach −50 dBm, try −70 dBm.</li>
+<li>On supported firmware, enable <strong>Filter live captures by RSSI</strong>. Trigger another measurement and look for a new entry in <strong>Captured RAW signals</strong>.</li>
+</ol>
+<figure class="recipe-image-break recipe-screenshot">
+<a href="../assets/rf-labs/subghz-focus.webp" aria-label="Open full-size example" target="_blank" rel="noopener"><img src="../assets/rf-labs/subghz-focus.webp" alt="Three bursts above a −70 dBm threshold and three entries at 433.920 MHz" loading="lazy" width="1770" height="1350"/></a>
+<figcaption>Three simulated bursts cross the −70 dBm threshold. Each entry contains 51 timings at 433.920 MHz.</figcaption>
+</figure>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 3</span>
+<h2>Compare the capture modes</h2>
+<p>If you see several short entries for one report, switch to <strong>Full RAW</strong>. Keep the antenna, frequency and threshold unchanged. Wait for <strong>LISTENING</strong> and repeat the same test.</p>
+<p><strong>Clean OOK bursts</strong> separates groups of pulses. <strong>Full RAW</strong> keeps each receiver frame intact, including short pulses that Clean OOK may filter out. A pause of 15 ms can still end a receiver frame.</p>
+</section>
+<section class="recipe-section command-step-section">
+<span class="step-label">Step 4</span>
+<h2>Inspect and download the measurement</h2>
+<p>Click <strong>Inspect</strong> beside a capture. This opens <strong>Saved signals</strong> and stops listening. Check <strong>Frequency</strong>, <strong>Durations</strong> and <strong>Length</strong>. Expand <strong>RAW timing data</strong> for the signed values in microseconds.</p>
+<figure class="recipe-image-break recipe-screenshot">
+<a href="../assets/rf-labs/subghz-saved.webp" aria-label="Open full-size example" target="_blank" rel="noopener"><img src="../assets/rf-labs/subghz-saved.webp" alt="Saved signals with a waveform, its four measurements and the Download .sub button" loading="lazy" width="1770" height="1350"/></a>
+<figcaption>In this simulated capture, RAW 3 contains 51 durations over 31.1 ms. The line under its name shows that the adapter delivered 51 timings in frame 3.</figcaption>
+</figure>
+<p>Use <strong>Rename</strong> to identify the sensor and mode, then click <strong>Download .sub</strong>. Keep the file before refreshing the page. Note the RSSI and frame details separately if you plan to compare them later.</p>
+</section>
+<section class="recipe-section result-section">
+<h2>Result</h2>
+<div class="callout success"><h3>What success looks like</h3><p>The downloaded file opens with <strong>Import .sub</strong> in Saved signals. Its frequency, duration count and waveform length match the selected entry. You can also <a href="../inspect-subghz-raw-web-lab/">verify two sample waveforms locally</a>.</p></div>
+</section>
+<section class="recipe-section troubleshooting-section">
+<h2>Troubleshooting</h2>
+<ul class="mistake-list">
+<li>If there are no entries, check the exact frequency, the GDO0 connection and whether your sensor uses OOK. Temporarily clear the RSSI filter to check for weak signals.</li>
+<li>If idle noise fills the list, raise the threshold above the background and enable RSSI filtering. With current firmware, Clean OOK also rejects short glitches.</li>
+<li>If the activity log reports an overflow or missing fragment, collect a fresh measurement. The lab discards incomplete RAW2 frames.</li>
+</ul>
+</section>
+<section class="recipe-section recipe-faq" aria-labelledby="faq-title">
+<h2 id="faq-title">Sub-GHz Lab FAQ</h2>
+<div class="recipe-faq-list">
+<details class="recipe-faq-item"><summary>Does Full RAW switch off the RSSI filter?</summary><p>No. Capture mode controls how pulses are grouped. The Filter live captures by RSSI checkbox controls the signal strength filter separately.</p></details>
+<details class="recipe-faq-item"><summary>Will a .sub file keep an odd number of durations?</summary><p>Yes. The download preserves the original signed timings, including an odd count such as 51. The file omits RSSI, the adapter frame number and the capture mode.</p></details>
+</div>
+</section>
+<section class="recipe-section">
+<h2>Go deeper</h2>
+<nav class="link-card-list" aria-label="Related links">
+<a href="../../web-tools/subghz-lab/" rel="noopener" target="_blank"><span>Web Tool</span><strong>Open Sub-GHz Lab</strong></a>
+<a href="../../protocols/subghz/"><span>Protocol</span><strong>Sub-GHz protocol overview</strong></a>
+<a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank"><span>Wiki</span><strong>USB adapter modes</strong></a>
+<a href="../scan-subghz-spectrum-web-lab/"><span>Related</span><strong>Find RF activity with Sub-GHz Lab</strong></a>
+<a href="../inspect-subghz-raw-web-lab/"><span>Related</span><strong>Inspect RAW timings in Sub-GHz Lab</strong></a>
+<a href="../wire-cc1101-subghz-module/"><span>Related</span><strong>Wire a CC1101 module</strong></a>
+</nav>
+</section>
+</article>
+<aside class="content-card aside-card" aria-label="Recipe setup and details">
+<dl>
+<dt class="aside-dt-requirements">Requirements</dt>
+<dd class="aside-setup-dd"><ul class="hardware-list setup-list aside-setup-list">
+<li>ESP32 Bit Pirate with current SubGHz Raw CDC firmware</li>
+<li>CC1101 and antenna for the chosen band</li>
+<li>USB data cable and serial terminal</li>
+<li>Chrome or Edge with Web Serial</li>
+<li>Your own OOK lab sensor with a known frequency</li>
+</ul></dd>
+<dt class="aside-dt-wiring">Wiring</dt><dd class="aside-setup-dd"><ul class="wiring-list setup-list aside-setup-list" data-wiring-left="CC1101" data-wiring-right="BP adapter"><li>CSN → selected CS GPIO</li><li>SCK → selected SCK GPIO</li><li>MISO → selected MISO GPIO</li><li>MOSI → selected MOSI GPIO</li><li>GDO0 → selected data GPIO</li><li>VCC → 3.3V</li><li>GND → GND</li></ul></dd>
+<dt class="aside-dt-protocol">Protocol</dt><dd>SubGHz</dd>
+<dt>Web tool</dt><dd><a href="../../web-tools/subghz-lab/" target="_blank" rel="noopener">Sub-GHz Lab</a></dd>
+<dt class="aside-dt-wiki">Wiki source</dt><dd><a href="https://github.com/geo-tp/ESP32-Bit-Pirate/wiki/99-Adapters" rel="noopener" target="_blank">99-Adapters</a></dd>
+<dt class="aside-dt-date">Date</dt><dd>2026-12-18</dd>
+</dl>
+</aside>
+</div>
+</main>
+<script src="../recipes.js?v=20261009-recipes1"></script>
+</body>
+</html>
