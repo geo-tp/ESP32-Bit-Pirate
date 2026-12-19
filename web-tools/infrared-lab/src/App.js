@@ -120,11 +120,6 @@ const capture = new CaptureSession({
 });
 
 let currentWorkspace = "capture";
-const tabHints = {
-  capture: "Record a button, replay it or add it to your remote.",
-  remote: "Your buttons. Rename, remove, test and download them here.",
-  send: "Advanced protocol transmission and replay."
-};
 function showWorkspace(name, {focus=false}={}) {
   if(!["capture","remote","send"].includes(name)) return;
   currentWorkspace=name;
@@ -138,7 +133,6 @@ function showWorkspace(name, {focus=false}={}) {
   for(const key of ["capture","remote","send"]) {
     document.getElementById(`panel-${key}`).hidden=key!==name;
   }
-  ui.workspaceHint.textContent=tabHints[name];
   if(name!=="capture")renderQuickCaptures();
   if(name==="capture")requestAnimationFrame(()=>{drawWaveform();});
 }
@@ -283,6 +277,7 @@ function syncControls() {
   syncCaptureActions();
   const connected = !!client?.negotiated;
   ui.connectButton.hidden = connected;
+  ui.workspaceHint.hidden = connected;
   ui.connectButton.disabled = busy;
   ui.disconnectButton.disabled = busy;
   ui.disconnectButton.hidden = !connected;

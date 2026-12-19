@@ -24,7 +24,7 @@
   <meta name="twitter:image:alt" content="Infrared Lab showing three captures and the waveform of a decoded 32-bit NEC signal.">
   <link rel="canonical" href="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/infrared-lab/">
   <link rel="stylesheet" href="../styles/main.css">
-  <link rel="stylesheet" href="src/styles.css?v=20261218-title">
+  <link rel="stylesheet" href="src/styles.css?v=20261219-receiver">
   <title>Infrared Lab | ESP32 Bit Pirate</title>
 </head>
 <body>
@@ -35,7 +35,7 @@
     <div class="app-identity"><a class="brand-mark" href="../" aria-label="All Web Tools">B</a><div><h1>Infrared Lab</h1></div></div>
     <div class="header-right">
       <span class="status-pill" id="connectionStatus" aria-live="polite"><span class="status-dot"></span>Disconnected</span>
-      <button class="button primary" id="connectButton" type="button">Connect device</button>
+      <button class="button primary" id="connectButton" type="button" aria-describedby="workspaceHint">Connect device</button>
       <button class="button" id="disconnectButton" type="button" hidden>Disconnect</button>
       <button type="button" id="themeHeaderButton" class="theme-header-button" title="Switch theme" aria-label="Switch theme">☀</button>
       <button class="help-icon-button" type="button" aria-label="Help" title="Help" data-help-open aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg></button>
@@ -45,7 +45,7 @@
     <button class="workspace-tab active" id="tab-capture" role="tab" aria-selected="true" aria-controls="panel-capture" data-workspace="capture" type="button">Capture</button>
     <button class="workspace-tab" id="tab-remote" role="tab" aria-selected="false" aria-controls="panel-remote" data-workspace="remote" type="button">My Remote <span class="tab-badge" id="remoteTabCount">0</span></button>
     <button class="workspace-tab" id="tab-send" role="tab" aria-selected="false" aria-controls="panel-send" data-workspace="send" type="button">Send IR</button>
-    <span class="tabs-hint" id="workspaceHint" hidden></span>
+    <span class="tabs-hint" id="workspaceHint">Use a low-distortion IR receiver for reliable decoding.</span>
   </nav>
 
   <section class="workspace-panel" id="panel-capture" role="tabpanel" aria-labelledby="tab-capture">
@@ -240,6 +240,6 @@
   <section><h3>Useful to know</h3><p>RAW detection is best-effort; unknown signals remain replayable and need a name you recognize. Supported imported parsed commands are encoded when sent and preserved in their original format on export. Unsupported entries remain export only. <b>Send IR</b> supports protocol-based transmission. A demodulating receiver cannot measure carrier frequency; RAW replay defaults to 38 kHz unless specified.</p></section>
 </section>
 <script type="module" src="../shared/help-modal.js"></script>
-<script type="module" src="src/App.js"></script>
+<script type="module" src="src/App.js?v=20261219-receiver"></script>
 </body>
 </html>
