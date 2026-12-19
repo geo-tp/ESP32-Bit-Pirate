@@ -51,6 +51,18 @@ export class WebSerialConnection extends EventTarget {
         ...options
       });
 
+      // Assert DTR and RTS like a desktop serial terminal. USB CDC stacks
+      // such as the Arduino ESP32-S3 TinyUSB implementation only report
+      // "connected" (and send output) while both lines are high.
+      try {
+        await selectedPort.setSignals({
+          dataTerminalReady: true,
+          requestToSend: true
+        });
+      } catch {
+        // Some browser/driver combinations do not expose controllable signals.
+      }
+
       this.port = selectedPort;
       this.disconnecting = false;
       this.dispatchStatus("connected", this.describePort(selectedPort));
