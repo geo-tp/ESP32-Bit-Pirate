@@ -1,12 +1,12 @@
 {
   "name": "ESP32 Bit Pirate - T-Embed CC1101 Plus",
-  "version": "1.8",
+  "version": "1.9",
   "new_install_prompt_erase": false,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
       "parts": [
-        { "path": "https://geo-tp.github.io/ESP32-Bit-Pirate/webflasher/firmwares/bit_pirate_18_t-embed-s3-cc1101plus.bin", "offset": 0 }
+        { "path": "https://geo-tp.github.io/ESP32-Bit-Pirate/webflasher/firmwares/bit_pirate_19_t-embed-s3-cc1101plus.bin", "offset": 0 }
       ]
     }
   ]

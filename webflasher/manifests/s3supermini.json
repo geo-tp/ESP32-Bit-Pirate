@@ -1,13 +1,13 @@
 {
   "name": "ESP32 Bit Pirate - ESP32-S3 Super Mini / Zero",
-  "version": "1.8",
+  "version": "1.9",
   "new_install_prompt_erase": false,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "https://geo-tp.github.io/ESP32-Bit-Pirate/webflasher/firmwares/bit_pirate_18_s3-supermini.bin",
+          "path": "https://geo-tp.github.io/ESP32-Bit-Pirate/webflasher/firmwares/bit_pirate_19_s3-supermini.bin",
           "offset": 0
         }
       ]
