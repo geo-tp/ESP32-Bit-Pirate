@@ -35,5 +35,5 @@ test('app uses startup guard at download, emulator, guest shell and cleanup, reu
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  for(const needle of ['session.startupGuard.phase','session.startupGuard.pulse','download-error','startupGuard?.stop()','await failStartup(session','launch-feedback','usbAvailability(navigator.serial'])assert.ok(source.includes(needle),needle);
  assert.equal((html.match(/id="launch-feedback"/g)||[]).length,1);
- assert.match(html,/app\.js\?v=64\.16/);
+ assert.match(html,/app\.js\?v=65/);
 });

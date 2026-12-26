@@ -1500,3 +1500,81 @@ html[data-theme="light"] .lab-theme-toggle .lab-theme-sun {display:none;}
 .lab-runtime-badge[data-tone="success"] i {background:var(--green-dim);box-shadow:0 0 7px #0ea86b70;}
 .lab-runtime-badge[data-tone="busy"] i,.lab-runtime-badge[data-tone="warning"] i {background:#d7ad59;box-shadow:0 0 7px #d7ad5950;}
 .lab-runtime-badge[data-tone="error"] i {background:var(--error);box-shadow:0 0 7px #ff6b6b50;}
+
+/* V65 – mobile is one workspace, not a stack of miniature desktop windows. */
+.lab-mobile-session {
+  height:var(--lab-visible-height,100dvh);
+  gap:0;
+  padding:max(0px,env(safe-area-inset-top)) max(0px,env(safe-area-inset-right))
+    max(0px,env(safe-area-inset-bottom)) max(0px,env(safe-area-inset-left));
+}
+.lab-mobile-session .workspace {border:0;border-radius:0;}
+.lab-runtime.lab-mobile-runtime {
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+}
+.lab-mobile-runtime .lab-console-pane,
+.lab-mobile-runtime .lab-side-pane {grid-column:1;grid-row:1;min-width:0;min-height:0;}
+.lab-mobile-runtime .lab-console-pane {visibility:visible;}
+.lab-mobile-runtime:not([data-mobile-view="terminal"]) .lab-console-pane {visibility:hidden;}
+.lab-mobile-runtime[data-mobile-view="terminal"] .lab-side-pane {display:none;}
+.lab-mobile-runtime .lab-side-pane {
+  max-height:none;min-height:0;border:0;background:var(--panel-bg);
+}
+.lab-mobile-runtime .lab-side-tabs {display:none;}
+.lab-mobile-panel-header {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:46px;padding:5px 12px;border-bottom:1px solid var(--border);
+  background:var(--panel-bg);color:var(--text);flex-shrink:0;
+}
+.lab-mobile-panel-header strong {font-size:.91rem;}
+.lab-mobile-panel-header button {
+  display:flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;
+  background:var(--field-bg);color:var(--text);border-color:var(--border-strong);
+}
+.lab-mobile-panel-header svg {width:17px;height:17px;}
+.lab-mobile-nav {
+  grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;padding:6px 10px;background:var(--panel-bg);border-top:1px solid var(--border);
+}
+.lab-mobile-nav button {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  color:var(--text);font-size:.83rem;font-weight:600;min-height:44px;
+  background:var(--field-bg);border:1px solid var(--border-strong);border-radius:8px;
+  box-shadow:none;
+}
+.lab-mobile-nav button svg {width:19px;height:19px;flex-shrink:0;}
+.lab-mobile-nav button[aria-pressed="true"] {border-color:var(--green-dim);color:var(--green-dim);}
+.lab-mobile-nav button:hover:not(:disabled) {background:var(--panel-bg-deep);box-shadow:none;}
+.lab-mobile-runtime .lab-pane-header {height:43px;gap:6px;padding-inline:8px;}
+.lab-mobile-runtime .lab-console-body #terminal {padding:6px 8px 8px;}
+.lab-mobile-runtime .lab-terminal-font-controls button {height:32px;min-height:32px;width:28px;}
+.lab-mobile-runtime .lab-terminal-actions #terminal-restart {height:34px;min-height:34px;width:29px;}
+.lab-mobile-runtime .lab-files-panel,.lab-mobile-runtime .lab-commands-panel {padding:12px;gap:9px;overscroll-behavior:contain;}
+.lab-mobile-runtime .lab-command-controls {display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:8px;}
+.lab-mobile-runtime .lab-command-heading,.lab-mobile-runtime .lab-command-tools {display:none;}
+.lab-mobile-runtime .lab-command-tool-compact {display:block;min-width:0;width:100%;height:40px;padding:0 8px;background:var(--field-bg);color:var(--text);}
+.lab-mobile-runtime .lab-command-controls input {height:40px;font-size:16px;min-width:0;}
+.lab-mobile-runtime .lab-command-results {min-height:0;gap:9px;overscroll-behavior:contain;}
+.lab-mobile-runtime .lab-command-card {padding:12px;gap:9px;}
+.lab-mobile-runtime .lab-command-card code {font-size:.79rem;}
+.lab-mobile-runtime .lab-command-card p {font-size:.75rem;}
+.lab-mobile-runtime .lab-command-card-actions button {min-height:35px;padding:0 12px;font-size:.75rem;}
+.lab-mobile-runtime .lab-file-row {min-height:49px;}
+.lab-mobile-runtime .lab-file-row button:not(.lab-directory-name) {width:36px;height:36px;}
+.lab-mobile-runtime .lab-files-actions #import-file {min-height:42px;}
+.lab-mobile-runtime .lab-files-actions #export-refresh {height:42px;width:42px;}
+@media(max-width:360px) {
+  .lab-mobile-runtime .lab-pane-title strong {display:none;}
+  .lab-mobile-runtime .lab-runtime-badge {padding-left:5px;gap:4px;}
+  .lab-mobile-runtime .lab-command-controls input {font-size:16px;}
+}
+@media(max-height:460px) {
+  .lab-mobile-runtime .lab-mobile-nav {padding-block:3px;}
+  .lab-mobile-runtime .lab-mobile-nav button {min-height:34px;}
+  .lab-mobile-runtime .lab-pane-header {height:38px;}
+}
+.lab-mobile-session .toolbar {
+  border-radius:0;border-width:0 0 1px;box-shadow:none;
+  background:var(--panel-bg);
+}

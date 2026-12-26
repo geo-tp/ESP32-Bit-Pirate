@@ -3,6 +3,7 @@ import {createStartupGuard,usbAvailability,startupResourceError} from './startup
 import {optimizeCpuScheduling} from "./cpu-scheduling.js?v=57";
 import {LabFiles} from "./lab-files.js?v=61";
 import {LabTerminalControl} from "./terminal-control.js";
+import {attachMobileWorkspace} from './mobile-workspace.js?v=65';
 import {attachToolbarLayout} from "./toolbar-layout.js";
 import {linuxBootOptions,hasCachedLinuxImage} from "./boot-image.js?v=64.2";
 import {createBootProgress} from "./boot-progress.js?v=64.14";
@@ -322,6 +323,10 @@ function startDesktopProbe(){
   catch{/* keep the real boot log and the optional UART signal available */}
  },1000);
 }
+const mobileWorkspace=attachMobileWorkspace({
+ onOpen(){closeControlPanel();closeRestartPanel();usbSettings.open=false;},
+ onReturn(){scheduleTerminalResize();}
+});
 const panels=createWorkspacePanels({
  status,
  storageBusy:()=>!!activeSession?.storageBusy,
@@ -337,7 +342,7 @@ const panels=createWorkspacePanels({
    // Command reference always targets the serial console, never an arbitrary
    // focused desktop application, and does not send an Enter keystroke.
    if(document.pointerLockElement===screen)document.exitPointerLock();
-   showView(false);term.focus();vm.serial0_send(command);
+   mobileWorkspace.showTerminal();showView(false);term.focus();vm.serial0_send(command);
    status('Command inserted · review it and press Enter to run');
  }
 });
@@ -604,7 +609,7 @@ function closeLinuxSession(){
  // Explicit downloads and the Linux image cache are untouched.
  session.control?.dispose();session.control=null;
  session.files?.dispose();session.files=null;
- panels.reset();bootProgress.reset();
+ mobileWorkspace.reset();panels.reset();bootProgress.reset();
  void usb.disconnect('USB disconnected',true);
  releaseEmulator(session);
  const closing=Promise.resolve(session.disk?.close()).then(()=>true,error=>{
@@ -695,7 +700,7 @@ $('boot').onclick=async()=>{
  $('launch-feedback').hidden=true;$('launch-feedback').textContent='';
  window.addEventListener('beforeunload',warnLeavingLinux);
  $('boot').disabled=true;$('welcome').hidden=true;$('runtime-actions').hidden=mode!=='desktop';$('usb-actions').hidden=false;$('lab-runtime').hidden=false;
- panels.begin();
+ panels.begin();mobileWorkspace.reset();
  bootProgress.begin('Tiny Core x64',mode==='desktop'?'Graphical · Experimental':'CLI · '+memoryMiB+' MB RAM',{graphical:mode==='desktop'});
  $('desktop').textContent='Desktop';
  showView(mode==='desktop');

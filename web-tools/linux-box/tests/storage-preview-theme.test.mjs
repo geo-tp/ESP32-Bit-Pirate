@@ -13,7 +13,7 @@ test('storage badge and tooltip light overrides match the full dark selectors',(
  assert.match(rule(dark,tooltip),/background:#1a271e/);
  assert.match(rule(light,theme+badge),/background:var\(--light-selected\);border-color:var\(--light-border\);color:var\(--light-ink\)/);
  assert.match(rule(light,theme+tooltip),/background:#f4faf4/);
- assert.match(html,/style\.css\?v=64\.15[^>]*><link rel="stylesheet" href="theme-light\.css\?v=64\.11"/);
+ assert.match(html,/style\.css\?v=65[^>]*><link rel="stylesheet" href="theme-light\.css\?v=64\.11"/);
 });
 
  test('RAM badge advertises its explanatory tooltip with a help cursor',()=>{

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Linux Box | ESP32 Bit Pirate</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content"><title>Linux Box | ESP32 Bit Pirate</title>
 <meta name="description" content="Run a lightweight 64-bit Linux workspace for electronics, file analysis and hardware debugging directly in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Linux Box | Bit Pirate Web Tools">
@@ -14,7 +14,7 @@
 <meta name="twitter:description" content="Native Linux tools in your browser. Run Flashrom, Binwalk 3, Sigrok CLI and more locally.">
 <meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/linux-lab/assets/linux-box-og.png">
 <meta name="twitter:image:alt" content="Bit Pirate Linux Box, a browser-based Linux workspace with terminal and shared files.">
-<script src="theme-preference.js"></script><link rel="stylesheet" href="style.css?v=64.15"><link rel="stylesheet" href="theme-light.css?v=64.11"><link rel="stylesheet" href="vendor/xterm/xterm.css"></head><body><svg class="lab-brand-filter" width="0" height="0" aria-hidden="true" focusable="false"><filter id="lab-brand-ink" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 3 0 0 -0.52" result="brightMask"/><feComposite in="SourceGraphic" in2="brightMask" operator="in"/></filter><filter id="lab-brand-light-ink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 .36 0 0 .075  0 .47 0 0 .28  0 .38 0 0 .14  0 0 0 1 0"/></filter></svg><main class="app-shell">
+<script src="theme-preference.js"></script><link rel="stylesheet" href="style.css?v=65"><link rel="stylesheet" href="theme-light.css?v=64.11"><link rel="stylesheet" href="vendor/xterm/xterm.css"></head><body><svg class="lab-brand-filter" width="0" height="0" aria-hidden="true" focusable="false"><filter id="lab-brand-ink" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 3 0 0 -0.52" result="brightMask"/><feComposite in="SourceGraphic" in2="brightMask" operator="in"/></filter><filter id="lab-brand-light-ink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 .36 0 0 .075  0 .47 0 0 .28  0 .38 0 0 .14  0 0 0 1 0"/></filter></svg><main class="app-shell">
 <header class="toolbar">
   <div class="toolbar-brand"><a class="brand-mark lab-brand-mark" href="../" aria-label="Bit Pirate Web Tools"><img src="assets/bit-pirate.webp" alt="" width="21" height="21"></a><h1>Linux Box</h1></div>
   <div class="toolbar-actions lab-toolbar-actions">
@@ -89,7 +89,7 @@
           <small id="memory-note" class="lab-memory-note" hidden></small>
         </div>
         <button id="boot" class="primary lab-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>Start Linux <small id="boot-download-size" class="lab-download-size" title="Approximate first download; browser cache may reduce it">≈125 MB download</small><span aria-hidden="true">→</span></button>
-        <p class="lab-requirements">WebAssembly · Web Serial for USB</p>
+        <p class="lab-requirements">Desktop & mobile · WebAssembly · Web Serial for USB</p>
         <p id="launch-feedback" class="lab-launch-feedback" role="status" hidden></p>
       </div>
       <div class="lab-landing-visual">
@@ -220,6 +220,10 @@
 
     </section>
     <aside id="lab-side-pane" class="lab-side-pane" aria-label="Linux Box tools">
+      <header class="lab-mobile-panel-header" hidden>
+        <strong id="mobile-panel-title">Commands</strong>
+        <button id="mobile-terminal-back" type="button" class="lab-quiet-button" aria-label="Back to terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Terminal</button>
+      </header>
       <div class="lab-side-tabs" role="tablist" aria-label="Workspace panels">
         <button id="tab-commands" role="tab" aria-selected="true" aria-controls="commands-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m8 10 3 2-3 2m5 1h3"/></svg><span>Commands</span></button>
         <button id="tab-files" role="tab" aria-selected="false" aria-controls="export-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg><span>Files</span></button>
@@ -271,6 +275,10 @@
         <div id="command-results" class="lab-command-results"></div>
       </section>
     </aside>
+    <nav id="mobile-workspace-nav" class="lab-mobile-nav" aria-label="Mobile workspace" hidden>
+      <button id="mobile-commands" type="button" aria-controls="commands-panel" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m8 10 3 2-3 2m5 1h3"/></svg><span>Commands</span></button>
+      <button id="mobile-files" type="button" aria-controls="export-panel" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg><span>Files</span></button>
+    </nav>
   </div>
 </div></main>
 <dialog id="lab-guide" class="lab-guide" aria-labelledby="guide-title">
@@ -338,4 +346,4 @@
     <p id="storage-confirm-description"></p>
     <div class="lab-delete-actions"><button value="cancel" autofocus>Cancel</button><button id="storage-confirm-action" class="lab-delete-confirm" value="confirm">Clear files</button></div>
   </form>
-</dialog><script src="vendor/xterm/xterm.min.js"></script><script src="vendor/xterm/addon-fit.min.js"></script><script type="module" src="app.js?v=64.16"></script></body></html>
+</dialog><script src="vendor/xterm/xterm.min.js"></script><script src="vendor/xterm/addon-fit.min.js"></script><script type="module" src="app.js?v=65"></script></body></html>
