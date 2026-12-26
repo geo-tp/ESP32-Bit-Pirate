@@ -2,6 +2,14 @@
 // The console retains its geometry and session while a panel covers it.
 export const MOBILE_WORKSPACE_QUERY='(max-width: 760px), (max-width: 1000px) and (hover: none) and (pointer: coarse)';
 
+// Conservative initial RAM on mobile and touch-only tablets. Do not
+// reapply this when the viewport changes: the user owns their selection.
+export function initialVmRam(win=window){
+ return win.matchMedia(MOBILE_WORKSPACE_QUERY).matches||
+   win.matchMedia('(hover: none) and (pointer: coarse)').matches?1024:2048;
+}
+
+
 export function attachMobileWorkspace({doc=document,win=window,onOpen=()=>{},onReturn=()=>{}}={}){
  const $=id=>doc.getElementById(id);
  const runtime=$('lab-runtime'),consolePane=runtime.querySelector('.lab-console-pane');

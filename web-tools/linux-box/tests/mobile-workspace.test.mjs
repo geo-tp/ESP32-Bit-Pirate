@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachMobileWorkspace,MOBILE_WORKSPACE_QUERY} from '../mobile-workspace.js';
+import {attachMobileWorkspace,MOBILE_WORKSPACE_QUERY,initialVmRam} from '../mobile-workspace.js';
 
 function setup(mobile=true) {
  const previous=globalThis.MutationObserver;
@@ -51,4 +51,12 @@ test('desktop restores both panes; mobile rotation and keyboard viewport are han
  assert.equal(shell.style.getPropertyValue('--lab-visible-height'),undefined);
  media.matches=true;media.dispatch('change');assert.equal(ids['lab-runtime'].dataset.mobileView,'terminal');
  viewport.scale=2;viewport.dispatch('resize');assert.equal(shell.style.getPropertyValue('--lab-visible-height'),undefined);
+});
+
+test('initial VM RAM is 1 GiB for mobile views and touch-only tablets, 2 GiB on desktop',()=>{
+ const win=(mobile,coarse)=>({matchMedia(query){return {matches:query===MOBILE_WORKSPACE_QUERY?mobile:coarse};}});
+ assert.equal(initialVmRam(win(true,true)),1024);
+ assert.equal(initialVmRam(win(true,false)),1024);
+ assert.equal(initialVmRam(win(false,true)),1024);
+ assert.equal(initialVmRam(win(false,false)),2048);
 });

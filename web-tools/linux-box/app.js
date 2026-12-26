@@ -3,7 +3,7 @@ import {createStartupGuard,usbAvailability,startupResourceError} from './startup
 import {optimizeCpuScheduling} from "./cpu-scheduling.js?v=57";
 import {LabFiles} from "./lab-files.js?v=65.1";
 import {LabTerminalControl} from "./terminal-control.js";
-import {attachMobileWorkspace} from './mobile-workspace.js?v=65';
+import {attachMobileWorkspace,initialVmRam} from './mobile-workspace.js?v=65.2';
 import {attachToolbarLayout} from "./toolbar-layout.js";
 import {linuxBootOptions,hasCachedLinuxImage} from "./boot-image.js?v=64.2";
 import {createBootProgress} from "./boot-progress.js?v=64.14";
@@ -350,6 +350,9 @@ const panels=createWorkspacePanels({
 // The bundled emulator uses a separate 64-bit guest memory above 3 GiB.
 const memoryChoices=new Set([512,1024,2048,4096]);
 const memoryInputs=[...document.querySelectorAll('input[name="vm-memory"]')];
+const defaultMemory=initialVmRam();
+const initialMemoryInput=memoryInputs.find(input=>Number(input.value)===defaultMemory);
+if(initialMemoryInput)initialMemoryInput.checked=true;
 const selectedMemory=()=>Number(memoryInputs.find(input=>input.checked)?.value);
 const memoryNote=$('memory-note');
 // Minimal valid module with a 32-bit and a 64-bit linear memory. This
@@ -379,7 +382,7 @@ let diskCleanup=Promise.resolve();
 try{if(localStorage.getItem('bitpirate-linuxlab-storage-prototype-used'))
  diskCleanup=import('./opfs-disk.js?v=64.3').then(m=>m.sweepPrototypeDisks()).catch(()=>{});
 }catch{}
-const profile={base:'./vendor/v86-x64/',image:'TinyCorePure64-17.1-bitpirate-v63.iso',imageBytes:132448256,ram:2048,vga:16,acpi:true};
+const profile={base:'./vendor/v86-x64/',image:'TinyCorePure64-17.1-bitpirate-v63.iso',imageBytes:132448256,ram:defaultMemory,vga:16,acpi:true};
 // The estimate is the versioned ISO plus one emulator Wasm build, loader
 // and both BIOS images. HTTP cache/compression can reduce actual transfer.
 const emulatorBytes=3184321+381780+36352+131072;
