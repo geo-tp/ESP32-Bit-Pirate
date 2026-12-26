@@ -727,13 +727,13 @@ $('boot').onclick=async()=>{
  let overlayPromise;
  function storageOverlay(){
    return overlayPromise??=(async()=>{
-     const response=await fetch('./guest/opfs-boot.cpio.gz?v=65.1',{signal:downloadController.signal});
+     const response=await fetch('./guest/opfs-boot.cpio.gz?v=65.5',{signal:downloadController.signal});
      if(!response.ok)throw Error('Missing storage boot overlay');
      const overlay=await response.arrayBuffer();
      if(overlay.byteLength>1024*1024)throw Error('Invalid storage boot overlay');
      // A cached pre-retention overlay must never see a retained disk.
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',overlay)),b=>b.toString(16).padStart(2,'0')).join('');
-     if(hash!=='dfa7c5b18def71c56eb8317156e7b16574766f4c8c156dd01140d05667d11f84')throw Error('Storage boot overlay version mismatch');
+     if(hash!=='e34068adfbba7128d649d91ee008485c0104ad043bebe11981833cb522023c70')throw Error('Storage boot overlay version mismatch');
      return overlay;
    })();
  }
@@ -780,12 +780,12 @@ $('boot').onclick=async()=>{
  if(session.prefer9p||session.experiment9p){
    try{
      if(!session.standardOverlayReady)throw Error('Standard boot overlay unavailable');
-     const response=await fetch('./guest/9p-prototype.cpio.gz?v=61',{signal:downloadController.signal});
+     const response=await fetch('./guest/9p-prototype.cpio.gz?v=65.5',{signal:downloadController.signal});
      if(!response.ok)throw Error('9P module overlay unavailable');
      const overlay=await response.arrayBuffer();
      if(overlay.byteLength>1024*1024)throw Error('Invalid 9P module overlay');
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',overlay)),b=>b.toString(16).padStart(2,'0')).join('');
-     if(hash!=='e4fe3e4178bea6b20802ce599c3563c0d8b9a9e57d8f27ff5f5b157f2dd07873')throw Error('9P module overlay checksum mismatch');
+     if(hash!=='6be93f78e5aa667557aea10a8f502c4c5c00eb9748be09c1e8f2e3aad83b011f')throw Error('9P module overlay checksum mismatch');
      const {Readonly9p}=await import('./readonly-9p.js?v=61');
      if(activeSession!==session||session.closed)return;
      session.direct9p=new Readonly9p();
