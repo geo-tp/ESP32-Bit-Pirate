@@ -1,0 +1,341 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Linux Box | ESP32 Bit Pirate</title>
+<meta name="description" content="Run a lightweight 64-bit Linux workspace for electronics, file analysis and hardware debugging directly in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Linux Box | Bit Pirate Web Tools">
+<meta property="og:description" content="Native Linux tools in your browser. Run Flashrom, Binwalk 3, Sigrok CLI and more locally.">
+<meta property="og:site_name" content="Bit Pirate">
+<meta property="og:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/linux-lab/assets/linux-box-og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bit Pirate Linux Box, a browser-based Linux workspace with terminal and shared files.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Linux Box | Bit Pirate Web Tools">
+<meta name="twitter:description" content="Native Linux tools in your browser. Run Flashrom, Binwalk 3, Sigrok CLI and more locally.">
+<meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/linux-lab/assets/linux-box-og.png">
+<meta name="twitter:image:alt" content="Bit Pirate Linux Box, a browser-based Linux workspace with terminal and shared files.">
+<script src="theme-preference.js"></script><link rel="stylesheet" href="style.css?v=64.15"><link rel="stylesheet" href="theme-light.css?v=64.11"><link rel="stylesheet" href="vendor/xterm/xterm.css"></head><body><svg class="lab-brand-filter" width="0" height="0" aria-hidden="true" focusable="false"><filter id="lab-brand-ink" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 3 0 0 -0.52" result="brightMask"/><feComposite in="SourceGraphic" in2="brightMask" operator="in"/></filter><filter id="lab-brand-light-ink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 .36 0 0 .075  0 .47 0 0 .28  0 .38 0 0 .14  0 0 0 1 0"/></filter></svg><main class="app-shell">
+<header class="toolbar">
+  <div class="toolbar-brand"><a class="brand-mark lab-brand-mark" href="../" aria-label="Bit Pirate Web Tools"><img src="assets/bit-pirate.webp" alt="" width="21" height="21"></a><h1>Linux Box</h1></div>
+  <div class="toolbar-actions lab-toolbar-actions">
+    <input id="import-input" type="file" multiple hidden>
+    <div id="runtime-actions" class="lab-graphical-actions" hidden>
+    <div class="clipboard-actions graphical-only" hidden>
+      <button id="copy" class="toolbar-icon" disabled title="Copy (Ctrl+C)" aria-label="Copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+      <button id="paste" class="toolbar-icon" disabled title="Paste (Ctrl+V)" aria-label="Paste">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M8 13h8m-8 4h6"/></svg>
+      </button>
+    </div>
+    <button id="fullscreen" class="graphical-only" hidden title="Fullscreen" aria-label="Fullscreen">⛶</button>
+    <details class="options graphical-only" hidden><summary title="Settings" aria-label="Settings">⚙</summary><div class="options-panel">
+      <label>Keyboard<select id="keyboard"><option value="auto">Auto</option><option value="us">US (physical)</option></select></label>
+      <button id="capture" disabled>Capture mouse</button><button id="console">Console</button><button id="desktop" hidden>Desktop</button>
+    </div></details>
+    </div>
+    <span id="runtime-memory" class="lab-runtime-memory" hidden title="Allocated VM RAM" aria-label="Allocated VM RAM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="6" width="14" height="12" rx="2"/><path d="M8 3v3m4-3v3m4-3v3M8 18v3m4-3v3m4-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 10h6v4H9z"/></svg><span id="runtime-memory-value"></span><span class="lab-runtime-memory-unit">RAM</span></span>
+    <button id="theme-toggle" class="toolbar-icon lab-theme-toggle" type="button" aria-label="Switch to light theme" title="Switch to light theme">
+      <svg class="lab-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5m0-14.2-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg>
+      <svg class="lab-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 14.4A9 9 0 0 1 9.6 3.3 9 9 0 1 0 20.7 14.4z"/></svg>
+    </button>
+    <button id="guide-toggle" class="toolbar-icon lab-guide-toggle" title="Quick guide" aria-label="Quick guide" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/></svg></button>
+    <div id="usb-actions" class="lab-usb-actions" hidden>
+      <details id="usb-settings" class="options lab-usb-settings">
+        <summary title="USB settings" aria-label="USB settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2" fill="var(--field-bg)"/><circle cx="15" cy="12" r="2" fill="var(--field-bg)"/><circle cx="10" cy="17" r="2" fill="var(--field-bg)"/></svg></summary>
+        <div class="options-panel lab-usb-panel">
+          <strong>USB serial settings</strong>
+          <label>Baud rate<select id="baud" aria-label="USB serial baud rate"><option>1200</option><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select></label>
+          <label>Framing<select id="framing" aria-label="USB serial framing" title="USB serial framing"><option value="none">8N1</option><option value="even">8E1</option><option value="odd">8O1</option><option value="none-2">8N2</option></select></label>
+          <small id="usb-settings-note">Configure baud rate and framing before connecting.</small>
+        </div>
+      </details>
+      <button id="connect" class="primary" disabled title="Connect USB" aria-label="Connect USB"><span class="lab-usb-label-full">Connect USB</span><span class="lab-usb-label-short" aria-hidden="true">Connect</span><span class="lab-usb-label-tiny" aria-hidden="true">USB</span></button><button id="disconnect" class="primary" hidden disabled title="Disconnect USB" aria-label="Disconnect USB"><span class="lab-usb-label-full">Disconnect</span><span class="lab-usb-label-short" aria-hidden="true">Disconnect</span><span class="lab-usb-label-tiny" aria-hidden="true">USB</span></button><span id="connection" class="connection-status lab-usb-status" data-state="disconnected" role="status" title="USB disconnected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="lab-usb-status-off" d="m9 15 6-6"/><path class="lab-usb-status-on" d="m8.5 12 2.4 2.4 4.7-5"/><path class="lab-usb-status-busy" d="M12 8v4l2.5 1.5"/></svg><span id="connection-label" class="lab-sr-only">USB disconnected</span></span>
+    </div>
+  </div>
+</header>
+<div class="workspace">
+  <section id="welcome" class="lab-welcome" aria-labelledby="welcome-title">
+    <div class="lab-welcome-inner lab-landing">
+      <div class="lab-landing-main">
+        <div class="lab-kicker"><span class="lab-kicker-dot"></span> BIT PIRATE <span class="lab-kicker-separator">/</span> WEB TOOLS</div>
+        <div class="lab-hero-heading">
+          <div class="lab-welcome-icon" aria-hidden="true"><img src="assets/tux.svg" alt="" width="50" height="58"></div>
+          <div><h2 id="welcome-title">Linux Box</h2><p class="lab-hero-tagline">Native tools. In your browser.</p></div>
+        </div>
+        <p class="lab-intro">Run a lightweight 64-bit Linux environment for electronics, file analysis and hardware debugging. Connect Bit Pirate or other compatible USB devices when needed.</p>
+        <div class="lab-feature-tags" aria-label="Features">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"/></svg> x86-64</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8m-4-4v4"/></svg> Runs locally</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3v15m0-7 6-4m-6 8-6-4"/><path d="m9 6 3-3 3 3"/><circle cx="12" cy="19" r="2"/><rect x="17" y="4" width="3" height="3"/><circle cx="5" cy="10" r="1.5"/></svg> Optional USB</span>
+        </div>
+        <div class="lab-mode lab-mode-static" aria-label="Linux command-line workspace">
+          <span class="lab-mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 4 3-4 3m6 0h4"/></svg></span>
+          <span class="lab-mode-text"><strong>CLI <em class="lab-mode-label">Command-line interface</em></strong><small class="lab-core-version">Tiny Core Linux 17.1 <a class="lab-core-link" href="http://tinycorelinux.net/" target="_blank" rel="noopener noreferrer" aria-label="Tiny Core Linux official website (new tab)" title="Tiny Core Linux official website">Website <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M8 3h5v5M13 3 7 9"/></svg></a></small></span>
+          <span class="lab-disk-preview" tabindex="0" aria-describedby="disk-preview-tip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 11h18M6 15h.01M10 15h.01"/></svg>
+            <span id="disk-preview-value">Disk …</span>
+            <span id="disk-preview-tip" class="lab-disk-preview-tip" role="tooltip">Local disk, not VM RAM: allow persistent storage for this site in Firefox or free other site data in Chrome (max. 256 GB).</span>
+          </span>
+          <div class="lab-memory" role="group" aria-labelledby="lab-memory-label">
+            <span id="lab-memory-label">Virtual Machine RAM</span>
+            <div class="lab-memory-options">
+              <label><input type="radio" name="vm-memory" value="512"><span>512 MB</span></label>
+              <label><input type="radio" name="vm-memory" value="1024"><span>1024 MB</span></label>
+              <label><input type="radio" name="vm-memory" value="2048" checked><span>2048 MB</span></label>
+              <label><input type="radio" name="vm-memory" value="4096" id="memory-large"><span>4096 MB</span></label>
+            </div>
+          </div>
+          <small id="memory-note" class="lab-memory-note" hidden></small>
+        </div>
+        <button id="boot" class="primary lab-start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg>Start Linux <small id="boot-download-size" class="lab-download-size" title="Approximate first download; browser cache may reduce it">≈125 MB download</small><span aria-hidden="true">→</span></button>
+        <p class="lab-requirements">WebAssembly · Web Serial for USB</p>
+        <p id="launch-feedback" class="lab-launch-feedback" role="status" hidden></p>
+      </div>
+      <div class="lab-landing-visual">
+        <div class="lab-installed">
+          <div class="lab-installed-heading"><h3>Ready-to-use tools</h3><span>Preinstalled · offline</span></div>
+          <ul class="lab-tool-list">
+            <li><a class="lab-tool-card" href="https://flashrom.org/" target="_blank" rel="noopener noreferrer" aria-label="Flashrom project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/flashrom.png" alt=""></span><span class="lab-tool-copy"><strong>Flashrom</strong><small>Flash memory utilities</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://sigrok.org/wiki/Main_Page" target="_blank" rel="noopener noreferrer" aria-label="Sigrok CLI project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/sigrok.png" alt=""></span><span class="lab-tool-copy"><strong>Sigrok CLI</strong><small>Signal analysis</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://github.com/esp-rs/espflash" target="_blank" rel="noopener noreferrer" aria-label="ESPFlash project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/espflash.svg" alt=""></span><span class="lab-tool-copy"><strong>ESPFlash</strong><small>ESP32 tools · native Rust</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://sourceforge.net/p/stm32flash/wiki/Home/" target="_blank" rel="noopener noreferrer" aria-label="STM32Flash project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/stm32flash.png" alt=""></span><span class="lab-tool-copy"><strong>STM32Flash</strong><small>STM32 UART bootloader</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://github.com/avrdudes/avrdude" target="_blank" rel="noopener noreferrer" aria-label="AVRDUDE project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/avrdude.svg" alt=""></span><span class="lab-tool-copy"><strong>AVRDUDE</strong><small>AVR microcontroller tools</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://www.lirc.org/" target="_blank" rel="noopener noreferrer" aria-label="LIRC project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/lirc.svg" alt=""></span><span class="lab-tool-copy"><strong>LIRC</strong><small>Infrared tools · IR Toy</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://openocd.org/" target="_blank" rel="noopener noreferrer" aria-label="OpenOCD project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/openocd.webp" alt=""></span><span class="lab-tool-copy"><strong>OpenOCD</strong><small>Embedded debugging</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://sourceware.org/gdb/" target="_blank" rel="noopener noreferrer" aria-label="GNU GDB project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/gdb.webp" alt=""></span><span class="lab-tool-copy"><strong>GDB Multiarch</strong><small>Native code debugging</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://github.com/ReFirmLabs/binwalk" target="_blank" rel="noopener noreferrer" aria-label="Binwalk 3 project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/binwalk.png" alt=""></span><span class="lab-tool-copy"><strong>Binwalk 3</strong><small>Firmware analysis</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://www.sleuthkit.org/sleuthkit/" target="_blank" rel="noopener noreferrer" aria-label="The Sleuth Kit project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/sleuthkit.png" alt=""></span><span class="lab-tool-copy"><strong>Sleuth Kit</strong><small>Disk image analysis</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://www.cgsecurity.org/wiki/PhotoRec" target="_blank" rel="noopener noreferrer" aria-label="PhotoRec project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/photorec.png" alt=""></span><span class="lab-tool-copy"><strong>PhotoRec</strong><small>File recovery from raw data</small></span></a></li>
+            <li><a class="lab-tool-card" href="https://github.com/plougher/squashfs-tools" target="_blank" rel="noopener noreferrer" aria-label="SquashFS project website (opens in a new tab)"><span class="lab-tool-symbol" aria-hidden="true"><img src="assets/tools/squashfs.svg" alt=""></span><span class="lab-tool-copy"><strong>SquashFS</strong><small>Embedded filesystems</small></span></a></li>
+            <li class="lab-tool-band" aria-label="More preinstalled tools">
+              <div class="lab-tool-band-links">
+                <a href="https://github.com/LongSoft/UEFITool" target="_blank" rel="noopener noreferrer" aria-label="UEFIExtract project website (opens in a new tab)" title="UEFIExtract"><img src="assets/tools/uefi.png" alt="" width="15" height="15"><span>UEFI Ext.</span></a>
+                <a href="https://github.com/espressif/esptool" target="_blank" rel="noopener noreferrer" aria-label="esptool project website (opens in a new tab)" title="esptool"><img src="assets/tools/esptool-mini.svg" alt="" width="15" height="15"><span>esptool</span></a>
+                <a href="https://github.com/u-boot/u-boot" target="_blank" rel="noopener noreferrer" aria-label="U-Boot project website (opens in a new tab)" title="U-Boot"><img src="assets/tools/uboot.png" alt="" width="15" height="15"><span>U-Boot</span></a>
+                <a href="https://github.com/onekey-sec/ubi_reader" target="_blank" rel="noopener noreferrer" aria-label="UBI Reader project website (opens in a new tab)" title="UBI Reader"><img src="assets/tools/ubi-mini.svg" alt="" width="15" height="15"><span>UBI Reader</span></a>
+                <a href="https://github.com/shumatech/BOSSA" target="_blank" rel="noopener noreferrer" aria-label="BOSSA project website (opens in a new tab)" title="BOSSA" class="lab-extra-small"><img src="assets/tools/bossa.png" alt="" width="15" height="15"><span>BOSSA</span></a>
+                <a href="https://github.com/epsilonrt/mbpoll" target="_blank" rel="noopener noreferrer" aria-label="mbpoll project website (opens in a new tab)" title="mbpoll" class="lab-extra-small"><img src="assets/tools/mbpoll-mini.svg" alt="" width="15" height="15"><span>mbpoll</span></a>
+                <a href="https://github.com/onekey-sec/jefferson" target="_blank" rel="noopener noreferrer" aria-label="JFFS2 project website (opens in a new tab)" title="JFFS2" class="lab-extra-medium"><img src="assets/tools/jffs2-mini.svg" alt="" width="15" height="15"><span>JFFS2</span></a>
+                <a href="https://github.com/igrr/mkspiffs" target="_blank" rel="noopener noreferrer" aria-label="SPIFFS project website (opens in a new tab)" title="SPIFFS" class="lab-extra-medium"><img src="assets/tools/spiffs-mini.svg" alt="" width="15" height="15"><span>SPIFFS</span></a>
+                <a href="https://www.gnu.org/software/mtools/" target="_blank" rel="noopener noreferrer" aria-label="Mtools project website (opens in a new tab)" title="Mtools" class="lab-extra-wide"><img src="assets/tools/mtools-mini.svg" alt="" width="15" height="15"><span>Mtools</span></a>
+                <span class="lab-extra-wide lab-more-tools" title="More tools in Command reference">And more…</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <aside class="lab-workbench">
+        <div class="lab-workbench-content">
+          <div class="lab-workbench-title">
+            <img class="lab-workbench-mark" src="assets/workbench-mark.svg" width="48" height="48" alt="">
+            <div class="lab-workbench-text"><h3>Bit Pirate Workbench</h3><p>Support Bit Pirate and get a complete graphical workspace with 147+ apps, optimized for your devices.</p></div>
+          </div>
+          <a href="https://bit-pirate.com/workbench/" target="_blank" rel="noopener noreferrer">Explore Workbench <span aria-hidden="true">→</span></a>
+        </div>
+        <a class="lab-workbench-image-link" href="https://bit-pirate.com/workbench/" target="_blank" rel="noopener noreferrer" aria-label="Explore Bit Pirate Workbench">
+          <img class="lab-workbench-image" src="assets/workbench-workspace.webp" width="780" height="406" alt="Bit Pirate Workbench with its app launcher, Sub-GHz Decoder and I²C EEPROM instruments" decoding="async">
+        </a>
+      </aside>
+    </div>
+  </section>
+  <div id="lab-runtime" class="lab-runtime" hidden>
+    <section class="lab-console-pane" aria-label="Linux console">
+      <header class="lab-pane-header">
+        <span class="lab-pane-title"><svg id="terminal-title-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 7 6 5-6 5M13 17h6"/></svg><svg id="desktop-title-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" hidden><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18m-15-2h1m2 0h1"/></svg><strong id="console-title">Terminal</strong></span>
+        <span id="runtime-badge" class="lab-runtime-badge" data-tone="busy"><i aria-hidden="true"></i><span id="status" role="status">Starting Linux…</span></span>
+        <div id="terminal-actions" class="lab-terminal-actions">
+          <button type="button" id="terminal-restart" aria-label="Restart terminal or Linux" title="Restart terminal or Linux" aria-controls="terminal-restart-panel" aria-expanded="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1.6 6.4"/></svg></button>
+          <span class="lab-terminal-action-divider" aria-hidden="true"></span>
+          <div id="terminal-font-controls" class="lab-terminal-font-controls" role="group" aria-label="Terminal controls">
+          <button type="button" id="terminal-control-toggle" aria-label="Send control characters" aria-controls="terminal-control-panel" aria-expanded="false" title="Send raw control characters" disabled>Ctrl</button>
+          <button type="button" id="terminal-clear" aria-label="Clear terminal" title="Clear terminal display" disabled>Clear</button>
+          <button type="button" id="terminal-font-minus" aria-label="Decrease terminal text size" title="Decrease terminal text size">−</button>
+          <button type="button" id="terminal-font-plus" aria-label="Increase terminal text size" title="Increase terminal text size">+</button>
+        </div>
+        </div>
+      </header>
+      <div class="lab-console-body">
+        <aside id="disk-error" class="lab-terminal-control-panel" role="alert" hidden>
+          <div class="lab-terminal-control-heading"><strong>Browser disk needs attention</strong></div>
+          <p id="disk-error-text" style="line-height:1.4;font-size:12px;overflow-wrap:anywhere"></p>
+          <button type="button" class="primary" id="disk-retry" hidden>Retry disk operation</button>
+        </aside>
+        <div id="terminal" hidden></div><div id="screen" hidden><div></div><canvas style="display:none"></canvas></div>
+        <section id="terminal-restart-panel" class="lab-terminal-restart-panel" aria-label="Restart options" hidden>
+          <div class="lab-terminal-control-heading"><strong>Restart</strong><button id="terminal-restart-close" type="button" class="lab-quiet-button" aria-label="Close restart options">×</button></div>
+          <div id="terminal-restart-choices" class="lab-restart-choices">
+            <button id="terminal-restart-fast" type="button"><strong>Restart terminal</strong><small id="terminal-restart-fast-status">Preparing terminal recovery…</small></button>
+            <button id="terminal-restart-full" type="button"><strong>Restart Linux</strong><small>Full VM reboot</small></button>
+          </div>
+        </section>
+        <section id="terminal-control-panel" class="lab-terminal-control-panel" aria-label="Raw control characters" hidden>
+          <div class="lab-terminal-control-heading"><strong>Control keys</strong><button id="terminal-control-close" type="button" class="lab-quiet-button" aria-label="Close control keys">×</button></div>
+          <p class="lab-control-note">Click a key to send its Ctrl shortcut, even when your browser reserves it.</p>
+          <div class="lab-control-group-label"><kbd>Ctrl</kbd><span>+</span><span>Letter</span></div>
+          <div id="terminal-control-buttons" class="lab-terminal-control-grid lab-control-letters" role="group" aria-label="Ctrl plus letter"></div>
+          <div class="lab-control-group-label"><kbd>Ctrl</kbd><span>+</span><span>Symbol</span></div>
+          <div id="terminal-control-special" class="lab-terminal-control-grid lab-control-symbols" role="group" aria-label="Ctrl plus symbol"></div>
+          <div class="lab-control-group-label"><span>Function keys</span></div>
+          <div id="terminal-control-functions" class="lab-terminal-control-grid lab-control-functions" role="group" aria-label="Function keys F1 to F12"></div>
+          <aside class="lab-control-example" aria-label="Picocom shortcuts">
+            <strong>Picocom</strong><span>Start each shortcut with A.</span>
+            <div class="lab-control-example-keys"><div><kbd>A</kbd><span aria-hidden="true">→</span><kbd>H</kbd><small>Help</small></div><div><kbd>A</kbd><span aria-hidden="true">→</span><kbd>X</kbd><small>Exit</small></div></div>
+          </aside>
+          <p id="terminal-control-status" role="status"></p>
+        </section>
+        <section id="boot-overlay" class="lab-boot-overlay" aria-label="Linux startup" hidden>
+          <div class="lab-boot-card">
+            <div class="lab-boot-head"><span class="lab-boot-spinner" aria-hidden="true"></span><div><h2>Starting Linux</h2><p id="boot-profile">Tiny Core</p></div></div>
+            <div class="lab-boot-detail"><span id="boot-elapsed">0s elapsed</span><span id="boot-message">Initializing…</span></div>
+            <div id="boot-download" class="lab-boot-download" hidden>
+              <div><span id="boot-download-label">Linux image</span><span id="boot-download-bytes">Preparing…</span></div>
+              <progress id="boot-download-meter" aria-label="Linux image loading progress"></progress>
+            </div>
+            <div class="lab-boot-guide"><span id="boot-guide-time">Startup usually takes about a minute.</span><button id="boot-guide-open" class="lab-guide-link" type="button" aria-haspopup="dialog" disabled>Read the quick guide <span aria-hidden="true">→</span></button></div>
+            <aside id="boot-tip" class="lab-boot-tip" aria-label="Linux Box tip" hidden>
+              <span class="lab-tip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6m-5 3h4M8 15a6 6 0 1 1 8 0c-.8.6-1 1.4-1 2H9c0-.6-.2-1.4-1-2Z"/></svg></span>
+              <div class="lab-tip-content"><strong id="boot-tip-title"></strong><p id="boot-tip-text"></p></div>
+            </aside>
+          </div>
+        </section>
+        <div class="lab-notice-stack">
+        <aside id="usb-notice" class="lab-extensions-notice lab-usb-notice" aria-label="USB connection notice" hidden>
+          <div class="lab-extensions-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m0-7 6-4m-6 8-6-4M9 6l3-3 3 3"/><circle cx="12" cy="19" r="2"/><rect x="17" y="4" width="3" height="3"/><circle cx="5" cy="10" r="1.5"/></svg></div>
+          <div class="lab-extensions-text" role="status"><strong id="usb-notice-title"></strong><p id="usb-notice-text"></p></div>
+          <button id="usb-notice-close" class="lab-quiet-button" type="button" aria-label="Dismiss USB notice" title="Dismiss">×</button>
+        </aside>
+        <aside id="boot-extensions-notice" class="lab-extensions-notice" aria-label="Linux extension startup" hidden>
+          <div class="lab-extensions-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5-8 4.5-8-4.5L12 3zM4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></svg></div>
+          <div class="lab-extensions-text" role="status"><strong>Loading Linux extensions</strong><p>Linux is preparing its core tools. The first launch can take a little longer; some tools load when first used.</p></div>
+          <button id="boot-extensions-close" class="lab-quiet-button" type="button" aria-label="Dismiss startup tip" title="Dismiss">×</button>
+        </aside>
+        <aside id="boot-share-notice" class="lab-extensions-notice" aria-label="Linux Box welcome" hidden>
+          <div class="lab-extensions-icon lab-brand-mark" aria-hidden="true"><img src="assets/bit-pirate.webp" alt="" width="21" height="21"></div>
+          <div class="lab-extensions-text" role="status"><strong>Bit Pirate Linux Box</strong><p>Linux is ready. Type a command or browse Commands. You're in the shared folder ~/share. Import and export files via the Files tab.</p></div>
+          <button id="boot-share-close" class="lab-quiet-button" type="button" aria-label="Dismiss welcome tip" title="Dismiss">×</button>
+        </aside>
+        </div>
+      </div>
+
+    </section>
+    <aside id="lab-side-pane" class="lab-side-pane" aria-label="Linux Box tools">
+      <div class="lab-side-tabs" role="tablist" aria-label="Workspace panels">
+        <button id="tab-commands" role="tab" aria-selected="true" aria-controls="commands-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m8 10 3 2-3 2m5 1h3"/></svg><span>Commands</span></button>
+        <button id="tab-files" role="tab" aria-selected="false" aria-controls="export-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg><span>Files</span></button>
+      </div>
+      <section id="export-panel" class="lab-files-panel" role="tabpanel" aria-labelledby="tab-files" hidden>
+        <div class="lab-files-path"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h6l2 3h8v11H4z"/></svg><div id="file-path" class="lab-path-crumbs" aria-label="Shared folder path"></div></div>
+        <div class="lab-files-actions">
+          <button id="import-file" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>Import files</button>
+          <button id="export-refresh" class="lab-quiet-button" title="Refresh files" aria-label="Refresh files" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M5 10a7.5 7.5 0 0 1 13-4l2 5M19 14a7.5 7.5 0 0 1-13 4l-2-5"/></svg></button>
+        </div>
+        <div id="file-progress" class="lab-file-progress" hidden><progress id="file-progress-meter" max="100" value="0"></progress><div class="lab-file-progress-detail"><small id="file-progress-text"></small><button id="file-progress-cancel" class="lab-quiet-button lab-transfer-cancel" type="button" disabled>Cancel</button></div></div>
+        <aside class="lab-session-note lab-storage-note" id="storage-note" aria-label="Session storage">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M6 15h.01M10 15h.01M3 11h18"/></svg>
+          <div class="lab-storage-copy">
+            <strong id="storage-note-title">Temporary storage</strong>
+            <p id="storage-note-text">Files cleared when Linux closes.</p>
+            <div class="lab-storage-controls" id="storage-options" hidden>
+              <label class="lab-storage-toggle"><input id="keep-files" type="checkbox" aria-label="Keep files between sessions"><span>Keep files</span></label>
+              <button id="clear-saved-files" class="lab-storage-clear" type="button" title="Delete all files in the shared folder" disabled><span class="lab-clear-label">Clear files</span><span class="lab-clear-spinner" aria-hidden="true"></span></button>
+            </div>
+            <small id="storage-feedback" role="status" hidden></small>
+          </div>
+        </aside>
+        <aside id="lab-9p-panel" class="lab-session-note lab-9p-note" hidden aria-label="Experimental 9P share">
+          <div class="lab-9p-copy">
+            <strong>Direct file access · Experimental</strong>
+            <p>Read-only files at <code>/mnt/lab9p</code>. No copy into the VM. Save output in <code>~/share</code>.</p>
+            <button id="lab-9p-select" type="button" class="lab-quiet-button" disabled>Choose local files</button>
+            <input id="lab-9p-input" type="file" multiple hidden>
+            <small id="lab-9p-info" role="status"></small>
+          </div>
+        </aside>
+        <div class="lab-files-columns"><span>Name</span><span>Size / Actions</span></div>
+        <p id="file-delete-compatibility" class="lab-files-note lab-delete-compatibility" role="status" hidden>Delete requires the V31 Linux image.</p>
+        <div id="export-list" class="lab-file-list" aria-live="polite">
+          <div class="lab-files-empty"><span aria-hidden="true">⌛</span><strong>Waiting for Linux</strong><small>The shared folder will appear when Linux is ready.</small></div>
+        </div>
+        <p id="files-connection-status" class="lab-files-feedback" role="status"></p>
+        <p id="files-feedback" class="lab-files-feedback" role="status"></p>
+        <div id="file-drop" class="lab-file-drop" tabindex="0" role="button" aria-label="Import files by selection or drag and drop" aria-describedby="file-capacity file-export-limit"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><strong id="file-drop-label">Drop files here</strong><small class="lab-file-drop-meta"><span>or browse</span><span id="file-capacity" class="lab-file-capacity">Checking storage…</span><span id="file-export-limit" class="lab-file-export-limit" hidden></span></small></div>
+      </section>
+      <section id="commands-panel" class="lab-commands-panel" role="tabpanel" aria-labelledby="tab-commands">
+        <div class="lab-command-controls">
+          <div class="lab-command-heading"><label for="command-search" class="lab-command-label">Command reference</label><button id="command-filter-all" class="lab-quiet-button" type="button" aria-pressed="false">All tools</button></div>
+          <select id="command-tool-compact" class="lab-command-tool-compact" aria-label="Select command tool"></select>
+          <input id="command-search" type="search" aria-label="Search all commands" placeholder="Search commands…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+          <div id="command-tools" class="lab-command-tools" aria-label="Filter by tool"></div>
+        </div>
+        <div id="command-results" class="lab-command-results"></div>
+      </section>
+    </aside>
+  </div>
+</div></main>
+<dialog id="lab-guide" class="lab-guide" aria-labelledby="guide-title">
+  <header class="lab-guide-header">
+    <div class="lab-guide-title"><span class="lab-guide-mark" aria-hidden="true">i</span><div><h2 id="guide-title">Linux Box guide</h2><p>Your local Linux workspace.</p></div></div>
+    <button id="guide-close" class="lab-quiet-button" type="button" aria-label="Close guide" autofocus>×</button>
+  </header>
+  <div class="lab-guide-body">
+    <section class="lab-guide-step">
+      <div class="lab-guide-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg></div>
+      <div class="lab-guide-step-content">
+        <h3><span>01</span> Start Linux</h3>
+        <p>Choose VM RAM and start Linux locally. Some tools load entire files into RAM; allocate more for large files, within your device and browser limits.</p>
+      </div>
+    </section>
+    <section class="lab-guide-step">
+      <div class="lab-guide-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m0-7 6-4m-6 8-6-4M9 6l3-3 3 3"/><circle cx="12" cy="19" r="2"/><rect x="17" y="4" width="3" height="3"/><circle cx="5" cy="10" r="1.5"/></svg></div>
+      <div class="lab-guide-step-content">
+        <h3><span>02</span> Connect your device <small class="lab-guide-badge">Optional</small></h3>
+        <p>Use <strong>Connect USB</strong> in a Web Serial browser (Chrome, Edge or Firefox 151+ on desktop). Linux sees the device as <code>/dev/ttyS1</code>.</p>
+        <p class="lab-guide-subtitle">Match the Bit Pirate mode to your tool</p>
+        <div class="lab-guide-adapters">
+          <div class="lab-guide-adapter"><img src="assets/tools/flashrom.png" alt=""><div><strong>Flashrom</strong><small>SERPROG adapter</small></div></div>
+          <div class="lab-guide-adapter"><img src="assets/tools/sigrok.png" alt=""><div><strong>Sigrok CLI</strong><small>SUMP adapter</small></div></div>
+          <div class="lab-guide-adapter"><img src="assets/tools/lirc.svg" alt=""><div><strong>LIRC</strong><small>IR Toy adapter</small></div></div>
+          <div class="lab-guide-adapter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></svg><div><strong>Serial terminal</strong><small>Microcom / Picocom</small></div></div>
+        </div>
+        <div class="lab-guide-terminal"><code>microcom -s 115200 /dev/ttyS1</code><span><kbd>Ctrl</kbd> + <kbd>X</kbd> to exit</span></div>
+        <p>Match USB baud and framing. STM32Flash normally needs 8E1 and manual bootloader entry.</p>
+        <div class="lab-guide-callout lab-guide-reconnect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11-2l3 6M4 12l3 6a7 7 0 0 0 11-2"/></svg><div><strong>Switching Bit Pirate modes?</strong><p>Exit the serial tool; reconnect USB after Bit Pirate reboots or re-enumerates.</p></div></div>
+      </div>
+    </section>
+    <section class="lab-guide-step">
+      <div class="lab-guide-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 0v11M7 13h3m-3 3h3"/></svg></div>
+      <div class="lab-guide-step-content">
+        <h3><span>03</span> Use tools and files</h3>
+        <div class="lab-guide-workspace">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m8 10 3 2-3 2m5 1h3"/></svg><p><strong>Commands</strong> · Browse and insert commands.</p></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg><p><strong>Files</strong> · Import and export files in <code>~/share</code>, including folders.</p></div>
+        </div>
+        <div class="lab-guide-callout lab-guide-temporary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg><div><strong>Browser storage</strong><p>Browser-backed disk (up to 256 GiB), separate from VM RAM. Allow persistent storage for this site in Firefox or free other site data in Chrome. RAM fallback if unavailable.</p><p>Enable Keep files to resume across sessions. Finish writes before closing; clearing site data removes saved files. Exports over 1 GiB need direct saving.</p></div></div>
+      </div>
+    </section>
+  </div>
+</dialog>
+<dialog id="terminal-restart-dialog" class="lab-delete-dialog lab-restart-dialog" aria-labelledby="terminal-restart-title" aria-describedby="terminal-restart-description">
+  <div class="lab-restart-content">
+    <h2 id="terminal-restart-title">Restart</h2>
+    <p id="terminal-restart-description"></p>
+    <p id="terminal-restart-message" role="status"></p>
+    <div class="lab-delete-actions"><button id="terminal-restart-cancel" type="button" value="cancel" autofocus>Cancel</button><button id="terminal-restart-confirm" type="button" class="primary">Restart terminal</button></div>
+  </div>
+</dialog>
+<dialog id="delete-confirmation" class="lab-delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+  <form method="dialog">
+    <div class="lab-delete-heading"><span class="lab-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></span><h2 id="delete-title">Delete file?</h2></div>
+    <p id="delete-filename"></p>
+    <p id="delete-description">This will permanently remove the file from Linux.</p>
+    <div class="lab-delete-actions"><button value="cancel" autofocus>Cancel</button><button class="lab-delete-confirm" value="delete">Delete</button></div>
+  </form>
+</dialog>
+<dialog id="storage-confirmation" class="lab-delete-dialog" aria-labelledby="storage-confirm-title" aria-describedby="storage-confirm-description">
+  <form method="dialog">
+    <div class="lab-delete-heading"><span class="lab-delete-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg></span><h2 id="storage-confirm-title">Clear files?</h2></div>
+    <p id="storage-confirm-description"></p>
+    <div class="lab-delete-actions"><button value="cancel" autofocus>Cancel</button><button id="storage-confirm-action" class="lab-delete-confirm" value="confirm">Clear files</button></div>
+  </form>
+</dialog><script src="vendor/xterm/xterm.min.js"></script><script src="vendor/xterm/addon-fit.min.js"></script><script type="module" src="app.js?v=64.16"></script></body></html>

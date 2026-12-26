@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "image": "TinyCorePure64-17.1-bitpirate-v63.iso",
+  "size": 132448256,
+  "sha256": "826e73a6abfebcd3f3fb32851ce9cb320f032862154a4b1a0e4bb135f2164a41",
+  "parts": [
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0000.952c99a77d3b2e99074aa76df7c27acb7ae16f4984c06d75387ca4e31127c5c0.bin",
+      "size": 16777216,
+      "sha256": "952c99a77d3b2e99074aa76df7c27acb7ae16f4984c06d75387ca4e31127c5c0"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0001.83a3a427d7df93c9feeb210f01d3234c2c3167f4e5e0184f80995d2b50bb17b5.bin",
+      "size": 16777216,
+      "sha256": "83a3a427d7df93c9feeb210f01d3234c2c3167f4e5e0184f80995d2b50bb17b5"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0002.0d00f1dd8d64bac5218b8ea5cd68cc857f7c773310f6545a462d948525d6873e.bin",
+      "size": 16777216,
+      "sha256": "0d00f1dd8d64bac5218b8ea5cd68cc857f7c773310f6545a462d948525d6873e"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0003.c7e9a1ac647efc7d8905373d038051379a5bc641603a18a393e6a91588a221c0.bin",
+      "size": 16777216,
+      "sha256": "c7e9a1ac647efc7d8905373d038051379a5bc641603a18a393e6a91588a221c0"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0004.60e3df175879970ae717fdaab4120301477da59ee805a693f2eae296f77f1021.bin",
+      "size": 16777216,
+      "sha256": "60e3df175879970ae717fdaab4120301477da59ee805a693f2eae296f77f1021"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0005.4f1aa8461dc0abe9ef930f50a28ad188d1e837f647691031439fd6696a726255.bin",
+      "size": 16777216,
+      "sha256": "4f1aa8461dc0abe9ef930f50a28ad188d1e837f647691031439fd6696a726255"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0006.0c22f03ea03fa2d0efdaee74c60dd129099aee97c34e91cab938aa3c60a8cffa.bin",
+      "size": 16777216,
+      "sha256": "0c22f03ea03fa2d0efdaee74c60dd129099aee97c34e91cab938aa3c60a8cffa"
+    },
+    {
+      "file": "TinyCorePure64-17.1-bitpirate-v63.iso.part-0007.bbf3c10611aaa3b4458708181e38673fbfeab1a73a10cfa580b27cd9b685f2c9.bin",
+      "size": 15007744,
+      "sha256": "bbf3c10611aaa3b4458708181e38673fbfeab1a73a10cfa580b27cd9b685f2c9"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+PhotoRec logo: unmodified src/photorec_64x64.png from the TestDisk and
+PhotoRec 7.2 source distribution, CGSecurity.
+Source: https://www.cgsecurity.org/testdisk-7.2.tar.bz2
+Project: https://www.cgsecurity.org/wiki/PhotoRec
+The upstream suite is GPL-2.0-or-later; its source archive contains COPYING.

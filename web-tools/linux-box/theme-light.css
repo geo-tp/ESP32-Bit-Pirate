@@ -1,0 +1,279 @@
+/* Light palette for Linux Lab. Dark mode remains the original style.css.
+   Images and the native guest graphical display are not inverted. */
+html[data-theme="light"] {
+  color-scheme:light;
+  --page-bg:#eef2ef;
+  --panel-bg:#ffffff;
+  --panel-bg-deep:#f2f6f3;
+  --field-bg:#f5f8f6;
+  --border:#d2ded5;
+  --border-strong:#bdcfc2;
+  --text:#22332a;
+  --muted:#52675a;
+  --green:#237049;
+  --green-dim:#287b51;
+  --cyan:#087a70;
+  --gold:#885a14;
+  --error:#a72c2c;
+  --warning:#80540e;
+  --light-tint:#edf5ee;
+  --light-selected:#dceee0;
+  --light-ink:#27583c;
+  --light-border:#a9c5b0;
+  --light-warn-bg:#fff6e6;
+  --light-warn-border:#e3cda4;
+  --light-warn-ink:#745018;
+  --light-shadow:0 6px 22px rgba(48,75,58,.09);
+}
+html[data-theme="light"] body {background:var(--page-bg);color:var(--text);}
+html[data-theme="light"] button,
+html[data-theme="light"] select,
+html[data-theme="light"] input {background:#f8faf8;border-color:var(--border-strong);color:var(--text);}
+html[data-theme="light"] button:hover:not(:disabled),
+html[data-theme="light"] select:hover:not(:disabled) {background:#e8f2ea;box-shadow:none;}
+html[data-theme="light"] button:focus-visible,
+html[data-theme="light"] select:focus-visible,
+html[data-theme="light"] input:focus-visible {border-color:var(--cyan);box-shadow:0 0 0 2px #087a7028;}
+html[data-theme="light"] button.primary {background:#e4f2e7;border-color:#a6c4ac;color:#215c38;box-shadow:none;}
+html[data-theme="light"] button.primary:hover:not(:disabled) {background:#d4eadb;border-color:#7aaa8a;}
+html[data-theme="light"] .toolbar {background:#fff;border-color:var(--border);box-shadow:0 1px 5px #25432b0c;}
+/* Recolor the original circuit artwork, preserving its source alpha. */
+html[data-theme="light"] .brand-mark.lab-brand-mark {background:#edf5ee;border-color:#b4cfbc;box-shadow:none;}
+html[data-theme="light"] .lab-brand-mark img {filter:url(#lab-brand-light-ink);}
+html[data-theme="light"] .toolbar .lab-theme-toggle,
+html[data-theme="light"] .toolbar .lab-guide-toggle {background:var(--light-tint);border-color:var(--light-border);color:var(--light-ink);}
+html[data-theme="light"] .toolbar .lab-theme-toggle:hover:not(:disabled),
+html[data-theme="light"] .toolbar .lab-guide-toggle:hover:not(:disabled) {background:var(--light-selected);}
+html[data-theme="light"] .lab-usb-settings>summary {background:#f5f8f6;border-color:var(--border-strong);color:#354c3c;}
+html[data-theme="light"] .lab-usb-settings[open]>summary {background:var(--light-selected);border-color:#86b393;color:var(--light-ink);}
+html[data-theme="light"] .options-panel {background:#fff;border-color:var(--border-strong);box-shadow:var(--light-shadow);}
+html[data-theme="light"] .lab-usb-status {color:#68786c;}
+html[data-theme="light"] .lab-usb-status[data-state="connected"] {color:#267849;}
+html[data-theme="light"] .lab-usb-status[data-state="connecting"],
+html[data-theme="light"] .lab-usb-status[data-state="closing"] {color:#8f5d14;}
+html[data-theme="light"] .workspace {background:#f7faf8;border-color:var(--border);}
+html[data-theme="light"] .lab-console-pane,
+html[data-theme="light"] #terminal,
+html[data-theme="light"] #terminal:fullscreen {background:#f7faf8;color:#26372d;}
+html[data-theme="light"] #screen,
+html[data-theme="light"] #screen:fullscreen {background:#f0f3f1;}
+html[data-theme="light"] .lab-pane-header,
+html[data-theme="light"] .lab-side-tabs {background:#f4f7f4;border-color:var(--border);}
+html[data-theme="light"] .lab-runtime-badge {border-color:var(--border-strong);color:var(--muted);}
+html[data-theme="light"] .lab-runtime-badge i {background:#a27322;box-shadow:none;}
+html[data-theme="light"] .lab-runtime-badge[data-ready="true"] i {background:#2b8a52;box-shadow:none;}
+html[data-theme="light"] .lab-side-pane,
+html[data-theme="light"] .lab-files-panel,
+html[data-theme="light"] .lab-commands-panel {background:#ffffff;border-color:var(--border);}
+html[data-theme="light"] .lab-side-tabs [role="tab"] {background:#f0f4f0;border-color:transparent;color:var(--muted);}
+html[data-theme="light"] .lab-side-tabs [role="tab"][aria-selected="true"] {background:var(--light-selected);border-color:#97bd9e;color:#245a38;}
+html[data-theme="light"] .lab-side-tabs [role="tab"]:hover:not([aria-selected="true"]) {background:#e8f0e9;}
+html[data-theme="light"] .lab-quiet-button {background:#f6f9f6;border-color:var(--border-strong);color:#4a6252;}
+html[data-theme="light"] .lab-quiet-button:hover:not(:disabled) {background:#e5f0e7;color:#27583c;}
+/* Pre-launch presentation */
+html[data-theme="light"] .lab-welcome {
+  background:radial-gradient(ellipse at 18% 0%,#dcefe1a0,transparent 58%),radial-gradient(ellipse at 80% 75%,#e0efe780,transparent 56%),#f7faf7;
+}
+html[data-theme="light"] .lab-kicker {color:#46634f;}
+html[data-theme="light"] .lab-kicker-dot {background:#44905a;box-shadow:0 0 8px #2b8b5244;}
+html[data-theme="light"] .lab-kicker-separator {color:#7c9080;}
+html[data-theme="light"] .lab-landing .lab-welcome-icon {background:linear-gradient(145deg,#e3f2e5,#f4f9f4);border-color:#b4cfb9;color:#28794b;box-shadow:0 5px 16px #416e4b14;}
+html[data-theme="light"] .lab-landing h2 {color:#22392b;}
+html[data-theme="light"] .lab-welcome .lab-hero-tagline {color:#28684a;}
+html[data-theme="light"] .lab-welcome .lab-landing .lab-intro {color:#52665a;}
+html[data-theme="light"] .lab-feature-tags span {background:#edf5ee;border-color:#bed0c0;color:#3b6649;}
+html[data-theme="light"] .lab-feature-tags svg {color:#40834e;}
+html[data-theme="light"] .lab-landing .lab-mode {background:#f4f8f3;border-color:#c3d6c6;}
+html[data-theme="light"] .lab-landing .lab-mode-static {background:#eaf4eb;border-color:#b1cbb5;}
+html[data-theme="light"] .lab-landing .lab-mode-static .lab-mode-icon {background:#dceee0;border-color:#a9c5af;color:#316c46;}
+html[data-theme="light"] .lab-landing .lab-mode-label {color:#35734a;}
+html[data-theme="light"] .lab-landing .lab-mode small {color:#526a59;}
+html[data-theme="light"] .lab-core-link {color:#36724b;}
+html[data-theme="light"] .lab-landing .lab-memory {border-color:#bed2c1;}
+html[data-theme="light"] .lab-landing .lab-memory>span {color:#4a6852;}
+html[data-theme="light"] .lab-memory-options {background:#f8faf8;border-color:#b9cfbd;}
+html[data-theme="light"] .lab-landing .lab-memory-options label span {color:#53695a;}
+html[data-theme="light"] .lab-landing .lab-memory-options label:hover span {color:#225f39;}
+html[data-theme="light"] .lab-landing .lab-memory-options input:checked+span {background:#c9e6d0;color:#235d37;}
+html[data-theme="light"] .lab-landing .lab-memory-options input:focus-visible+span {outline-color:var(--cyan);}
+html[data-theme="light"] .lab-landing .lab-memory-note {color:var(--warning);}
+html[data-theme="light"] .lab-landing .lab-start {background:#277849;border-color:#22673f;color:#fff;box-shadow:0 5px 14px #2a82502b;}
+html[data-theme="light"] .lab-landing .lab-start:hover:not(:disabled) {background:#216738;border-color:#215d37;box-shadow:0 0 0 2px #3a895033;}
+html[data-theme="light"] .lab-landing .lab-start>span,
+html[data-theme="light"] .lab-landing .lab-start .lab-download-size {color:#e4f4e8;opacity:1;}
+html[data-theme="light"] .lab-welcome .lab-landing .lab-requirements {color:var(--muted);}
+html[data-theme="light"] .lab-landing .lab-installed {background:#ffffff;border-color:#c8d8ca;box-shadow:0 5px 20px #325b3b0a;}
+html[data-theme="light"] .lab-installed-heading h3 {color:#294738;}
+html[data-theme="light"] .lab-installed-heading span {color:#587460;}
+html[data-theme="light"] .lab-landing .lab-tool-list {--lab-tool-card-bg:#f7faf7;}
+html[data-theme="light"] .lab-landing .lab-tool-list li {background:var(--lab-tool-card-bg);border-color:#d0dfd1;}
+html[data-theme="light"] .lab-landing .lab-tool-symbol {background:#e4efe5;border-color:#bcd3c0;color:#326c46;}
+html[data-theme="light"] .lab-landing .lab-tool-list small {color:#526a59;}
+html[data-theme="light"] .lab-landing .lab-tool-card:hover {background:#e8f3e9;}
+html[data-theme="light"] .lab-tool-card::after,
+html[data-theme="light"] .lab-landing .lab-tool-card:hover::after {color:#407758;}
+html[data-theme="light"] .lab-landing .lab-workbench {background:linear-gradient(110deg,#edf5f8,#f5f8fa);border-color:#c2d5df;box-shadow:0 4px 16px #37677f0c;}
+html[data-theme="light"] .lab-workbench-text h3 {color:#244557;}
+html[data-theme="light"] .lab-welcome .lab-workbench-text p {color:#4c6572;}
+html[data-theme="light"] .lab-workbench-image {border-color:#bccfd8;box-shadow:0 4px 12px #294a611a;}
+html[data-theme="light"] .lab-landing .lab-workbench a:not(.lab-workbench-image-link) {background:#e1edf4;border-color:#a0bdce;color:#285775;}
+html[data-theme="light"] .lab-landing .lab-workbench a:not(.lab-workbench-image-link):hover {background:#cfe4ee;border-color:#779fb8;}
+/* Commands and Files */
+html[data-theme="light"] .lab-command-controls input {background:#f8faf8;color:var(--text);border-color:var(--border);}
+html[data-theme="light"] .lab-command-tools button {background:#f3f7f3;border-color:var(--border);color:#4c6252;}
+html[data-theme="light"] .lab-command-tools button:hover {background:#e7f2e8;}
+html[data-theme="light"] .lab-command-tools button[aria-pressed="true"],
+html[data-theme="light"] .lab-command-tool-compact {background:var(--light-selected);border-color:#a3c6ac;color:#285d3b;}
+html[data-theme="light"] .lab-command-category-label {color:#4b6a53;}
+html[data-theme="light"] .lab-command-title-row strong {color:#295c3b;}
+html[data-theme="light"] .lab-command-project {color:#36724b;}
+html[data-theme="light"] .lab-command-meta-tag {background:#eaf4eb;border-color:#bfd6c3;color:#396a48;}
+html[data-theme="light"] .lab-command-group {color:#4d6854;}
+html[data-theme="light"] .lab-command-group-change {color:#865819;}
+html[data-theme="light"] .lab-command-placeholder {color:#566a5d;}
+html[data-theme="light"] .lab-command-variable {color:#865309;text-decoration-color:#9c711d;}
+html[data-theme="light"] .lab-command-card {background:#f8fbf8;border-color:#d0ded1;}
+html[data-theme="light"] .lab-command-card code {color:#225b37;}
+html[data-theme="light"] .lab-command-card-actions button:last-child {color:#245e3b;border-color:#a7c7ae;background:#e4f2e7;}
+html[data-theme="light"] .lab-command-card-actions button:last-child:hover:not(:disabled) {background:#d7eadd;}
+html[data-theme="light"] .lab-help-text {background:#f3f7f3;border-color:var(--border);color:#35483a;}
+html[data-theme="light"] .lab-help-details summary {color:#42664e;}
+html[data-theme="light"] .lab-help-catalog,
+html[data-theme="light"] .lab-help-section {border-color:var(--border);}
+html[data-theme="light"] .lab-files-path {background:#f6f9f6;border-color:var(--border);}
+html[data-theme="light"] .lab-files-path svg {color:#43805a;}
+html[data-theme="light"] .lab-path-segment {color:#4d7759;}
+html[data-theme="light"] .lab-path-segment[aria-current="location"] {color:#295e3c;}
+html[data-theme="light"] .lab-path-separator {color:#849487;}
+html[data-theme="light"] .lab-files-columns,
+html[data-theme="light"] .lab-file-row {border-color:#e0e8e1;}
+html[data-theme="light"] .lab-file-row:hover {background:#f0f6f1;}
+html[data-theme="light"] .lab-directory-row {background:#ecf5ed;}
+html[data-theme="light"] .lab-file-icon,
+html[data-theme="light"] .lab-directory-row .lab-file-icon,
+html[data-theme="light"] .lab-files-empty span {color:#4d855c;}
+html[data-theme="light"] .lab-file-row button.lab-directory-name {color:#325e40;}
+html[data-theme="light"] .lab-file-row button.lab-directory-name:hover {color:#215b38;background:none;}
+html[data-theme="light"] .lab-files-empty strong {color:#3f5848;}
+html[data-theme="light"] .lab-file-drop {background:#eff7ef;border-color:#a9c4ad;color:#396b49;}
+html[data-theme="light"] .lab-file-drop.dragging,
+html[data-theme="light"] .lab-file-drop:focus-visible {background:#dceee0;border-color:var(--green-dim);}
+html[data-theme="light"] .lab-files-note code {color:#2e6e44;}
+html[data-theme="light"] .lab-session-note,
+html[data-theme="light"] .lab-guide-temporary {background:var(--light-warn-bg);border-color:var(--light-warn-border);color:var(--light-warn-ink);}
+html[data-theme="light"] .lab-session-note>svg,
+html[data-theme="light"] .lab-guide-temporary>svg,
+html[data-theme="light"] .lab-guide-temporary strong {color:#8b611b;}
+html[data-theme="light"] .lab-session-note p,
+html[data-theme="light"] .lab-guide-temporary p {color:#705837;}
+/* Boot and quick-start guide */
+html[data-theme="light"] .lab-boot-overlay {background:rgba(241,246,242,.94);}
+html[data-theme="light"] .lab-boot-card {background:#fff;border-color:#bed3c1;box-shadow:0 10px 28px #274a3424;}
+html[data-theme="light"] .lab-boot-head h2 {color:#254b35;}
+html[data-theme="light"] .lab-boot-spinner {border-color:#d5e4d7;border-top-color:#37985d;}
+html[data-theme="light"] .lab-boot-detail {border-color:var(--border);}
+html[data-theme="light"] #boot-elapsed {color:#40734e;}
+html[data-theme="light"] .lab-boot-guide .lab-guide-link {color:#2e7a49;}
+html[data-theme="light"] .lab-boot-download,
+html[data-theme="light"] .lab-boot-tip {background:#edf6ee;border-color:#b5cdb9;}
+html[data-theme="light"] .lab-boot-download>div,
+html[data-theme="light"] #boot-download-bytes {color:#476852;}
+html[data-theme="light"] .lab-boot-download progress {accent-color:#348855;}
+html[data-theme="light"] .lab-tip-icon,
+html[data-theme="light"] .lab-extensions-icon {background:#d7ebdb;border-color:#accdb4;color:#366f45;}
+html[data-theme="light"] .lab-tip-content strong {color:#315d3e;}
+html[data-theme="light"] .lab-tip-content p {color:#4f6655;}
+html[data-theme="light"] .lab-extensions-notice {background:#eff8f0;border-color:#a6c8ae;color:#315b3c;box-shadow:0 6px 20px #2e583b20;}
+html[data-theme="light"] .lab-extensions-text p {color:#506a57;}
+html[data-theme="light"] .lab-guide {background:#fff;border-color:#b9ccbd;color:var(--text);box-shadow:0 20px 70px #24372d42;}
+html[data-theme="light"] .lab-guide::backdrop {background:#22372b7a;}
+html[data-theme="light"] .lab-guide-header {background:#f2f7f2;border-color:#d3e0d4;}
+html[data-theme="light"] .lab-guide-mark {background:#dceee0;border-color:#aecab3;color:#356b44;}
+html[data-theme="light"] .lab-guide-title h2 {color:#2a4934;}
+html[data-theme="light"] .lab-guide-body h3,
+html[data-theme="light"] .lab-guide-body strong {color:#2b5136;}
+html[data-theme="light"] .lab-guide-step+.lab-guide-step {border-color:#dbe5dc;}
+html[data-theme="light"] .lab-guide-step-icon,
+html[data-theme="light"] .lab-guide-badge {background:#e4f2e6;border-color:#b9d1be;color:#3c714b;}
+html[data-theme="light"] .lab-guide-step-content h3>span,
+html[data-theme="light"] .lab-guide-body .lab-guide-subtitle {color:#577c5e;}
+html[data-theme="light"] .lab-guide-body p,
+html[data-theme="light"] .lab-guide-callout {color:#4c6151;}
+html[data-theme="light"] .lab-guide-body code {background:#e8f2e9;border-color:#c8dccc;color:#2d6840;}
+html[data-theme="light"] .lab-guide-adapter {background:#f3f8f3;border-color:#d0ded1;}
+html[data-theme="light"] .lab-guide-adapter>svg {color:#41764e;}
+html[data-theme="light"] .lab-guide-adapter small {color:#536b58;}
+html[data-theme="light"] .lab-guide-terminal {background:#f3f8f3;border-color:#cadbcd;}
+html[data-theme="light"] .lab-guide-terminal code {background:transparent;color:#275b36;}
+html[data-theme="light"] .lab-guide-terminal>span {color:#5d7061;}
+html[data-theme="light"] .lab-guide-terminal kbd {background:#e8f0e9;border-color:#c0d0c3;color:#3d5a45;}
+html[data-theme="light"] .lab-guide-reconnect {background:#e8f4e9;border-color:#bdd4c0;}
+html[data-theme="light"] .lab-guide-reconnect>svg,
+html[data-theme="light"] .lab-guide-workspace svg {color:#487d54;}
+html[data-theme="light"] .lab-guide-reconnect p {color:#4d6753;}
+html[data-theme="light"] .lab-guide-temporary strong,
+html[data-theme="light"] .lab-guide-temporary>svg {color:#805917;}
+html[data-theme="light"] .lab-guide-temporary p {color:#705837;}
+
+html[data-theme="light"] .lab-file-row button.lab-file-delete {color:#947276;}
+html[data-theme="light"] .lab-file-row button.lab-file-delete:hover:not(:disabled) {color:#a32e3b;background:#fae8e9;border-color:#dbb4b8;}
+html[data-theme="light"] .lab-delete-dialog {background:#fff;border-color:#d6ded7;box-shadow:var(--light-shadow);}
+html[data-theme="light"] .lab-delete-dialog::backdrop {background:#27342c65;}
+html[data-theme="light"] .lab-delete-icon {background:#f9e6e8;color:#ad3543;}
+html[data-theme="light"] .lab-delete-actions .lab-delete-confirm {background:#ae3d49;border-color:#a33440;color:#fff;}
+html[data-theme="light"] .lab-delete-actions .lab-delete-confirm:hover {background:#98303b;}
+
+html[data-theme="light"] .lab-file-row button:not(.lab-directory-name) {color:#42664e;background:#f9fbf9;border-color:#c3d5c7;}
+html[data-theme="light"] .lab-file-row button.lab-file-delete {color:#a73544;background:#fcf0f1;border-color:#dfbcc1;}
+html[data-theme="light"] .lab-file-row button.lab-file-delete:hover:not(:disabled) {color:#922b36;background:#f7dce0;border-color:#d39ba4;}
+html[data-theme="light"] .lab-delete-compatibility {color:#80540e;}
+
+html[data-theme="light"] .lab-terminal-font-controls {background:#eef6ef;border-color:#c3d5c7;}
+html[data-theme="light"] .lab-terminal-font-controls button {color:#355e41;background:transparent;}
+html[data-theme="light"] .lab-terminal-font-controls button+button {border-color:#c3d5c7;}
+html[data-theme="light"] .lab-terminal-font-controls button:hover:not(:disabled) {background:#dceee0;color:#204e2e;}
+
+html[data-theme="light"] .lab-files-empty .lab-files-spinner {border-color:#c3d7c8;border-top-color:#37824c;}
+
+html[data-theme="light"] #command-filter-all[aria-pressed="true"] {background:var(--light-selected);border-color:#a3c6ac;color:#285d3b;}
+
+html[data-theme="light"] .lab-landing .lab-tool-list .lab-tool-band {background:transparent;border:0;}
+html[data-theme="light"] .lab-tool-band-links a,
+html[data-theme="light"] .lab-tool-band-links .lab-more-tools {background:var(--lab-tool-card-bg);border-color:#c6d9c8;color:#35503c;}
+html[data-theme="light"] .lab-tool-band-links .lab-more-tools {color:var(--muted);}
+html[data-theme="light"] .lab-tool-band-links a[href*="espressif"] img,
+html[data-theme="light"] .lab-tool-band-links a[href*="picocom"] img,
+html[data-theme="light"] .lab-tool-band-links a[href*="mbpoll"] img,
+html[data-theme="light"] .lab-tool-band-links a[href*="ubi_reader"] img,
+html[data-theme="light"] .lab-tool-band-links a[href*="jefferson"] img,
+html[data-theme="light"] .lab-tool-band-links a[href*="mkspiffs"] img,
+html[data-theme="light"] .lab-tool-band-links a[href*="/mtools/"] img {filter:brightness(.65) saturate(1.2);}
+html[data-theme="light"] .lab-tool-band-links a:hover,
+html[data-theme="light"] .lab-tool-band-links a:focus-visible {background:#e5f1e7;border-color:#75a781;color:#204c2a;}
+
+html[data-theme="light"] .lab-file-capacity {background:#e5f1e7;border-color:#b9cfbd;color:#355b40;}
+html[data-theme="light"] .lab-file-capacity[data-storage="ram"] {background:#f8eedb;border-color:#decca7;color:#78551f;}
+html[data-theme="light"] .lab-file-export-limit {background:transparent;border-color:#bfd2c1;color:#587360;}
+
+html[data-theme="light"] .lab-storage-toggle {color:#6e5739;}
+html[data-theme="light"] .lab-storage-toggle input {background:#e7dbbf;border-color:#c3ad83;}
+html[data-theme="light"] .lab-storage-toggle input::before {background:#a48550;}
+html[data-theme="light"] .lab-storage-toggle input:checked {background:#70a47a;border-color:#579363;}
+html[data-theme="light"] .lab-storage-toggle input:checked::before {background:#f5fff6;}
+html[data-theme="light"] .lab-storage-clear {background:#f9eae8;border-color:#deb7b3;color:#99493e;}
+html[data-theme="light"] .lab-storage-clear:hover:not(:disabled) {background:#f4d9d4;}
+html[data-theme="light"] .lab-storage-note[data-kept="true"] {background:#eaf4eb;border-color:#bdd4c0;color:#3b5f43;}
+html[data-theme="light"] .lab-storage-note[data-kept="true"]>svg,html[data-theme="light"] .lab-storage-note[data-kept="true"] strong {color:#37613f;}
+html[data-theme="light"] .lab-storage-note[data-kept="true"] p {color:#4d6753;}
+html[data-theme="light"] .lab-storage-note[data-kept="true"] .lab-storage-toggle {color:#3b5f43;}
+
+html[data-theme="light"] .lab-landing .lab-mode-static .lab-disk-preview {background:var(--light-selected);border-color:var(--light-border);color:var(--light-ink);}
+html[data-theme="light"] .lab-landing .lab-disk-preview .lab-disk-preview-tip {background:#f4faf4;border-color:#b4cbb8;color:#3f5e47;box-shadow:0 6px 20px #22472c20;}
+
+html[data-theme="light"] .lab-usb-notice[data-state="disconnected"] {background:var(--light-warn-bg);border-color:var(--light-warn-border);color:var(--light-warn-ink);box-shadow:var(--light-shadow);}
+html[data-theme="light"] .lab-usb-notice[data-state="disconnected"] .lab-extensions-icon {background:#f5e5c4;border-color:#dfc899;color:#805917;}
+html[data-theme="light"] .lab-usb-notice[data-state="disconnected"] .lab-extensions-text p {color:#705837;}
+
+html[data-theme="light"] .lab-runtime-badge[data-tone="success"] i {background:#2b8a52;box-shadow:none;}
+html[data-theme="light"] .lab-runtime-badge[data-tone="busy"] i,html[data-theme="light"] .lab-runtime-badge[data-tone="warning"] i {background:#a27322;box-shadow:none;}
+html[data-theme="light"] .lab-runtime-badge[data-tone="error"] i {background:#a72c2c;box-shadow:none;}

@@ -1,0 +1,4 @@
+Tux, the Linux penguin: original design by Larry Ewing (lewing@isc.tamu.edu), created with The GIMP.
+Vectorization by Kjoonlee with Inkscape; attribution-only permission to use and redistribute.
+Source: https://commons.wikimedia.org/wiki/File:Tux-simple.svg
+Unmodified SVG source: https://upload.wikimedia.org/wikipedia/commons/2/2b/Tux-simple.svg
