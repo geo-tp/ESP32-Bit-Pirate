@@ -65,7 +65,7 @@ test('notice is initially hidden, shares existing theme and animation, and inclu
  assert.match(notice,/class="lab-extensions-notice"[^>]*hidden/);
  assert.match(notice,/class="lab-extensions-text" role="status"/);
  assert.match(notice,/Bit Pirate Linux Box/);
- assert.match(notice,/class="lab-extensions-icon lab-brand-mark"[^>]*><img src="assets\/bit-pirate\.webp"/);
+ assert.match(notice,/class="lab-extensions-icon lab-brand-mark"[^>]*><img src="assets\/bit-pirate-mark\.webp"/);
  assert.match(notice,/Linux is ready\. Type a command or browse Commands/);
  assert.match(notice,/You're in the shared folder ~\/share/);
  assert.match(notice,/Import and export files via the Files tab/);

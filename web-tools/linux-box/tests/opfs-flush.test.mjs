@@ -25,3 +25,25 @@ test('disk flush waits behind a failed write until retry succeeds',async()=>{
   await disk.close();
  }finally{globalThis.Worker=previous.Worker;globalThis.localStorage=previous.localStorage;}
 });
+
+test('all concurrent close calls wait for the same worker acknowledgement',async()=>{
+ let replyClose,closeCount=0,terminated=false;
+ class Worker{
+  postMessage(m){
+   if(m.op==='close'){closeCount++;replyClose=()=>this.onmessage({data:{id:m.id,ok:true}});}
+   else queueMicrotask(()=>this.onmessage({data:{id:m.id,ok:true,result:{bytes:1024**3}}}));
+  }
+  terminate(){terminated=true;}
+ }
+ const previous={Worker:globalThis.Worker,localStorage:globalThis.localStorage};
+ globalThis.Worker=Worker;globalThis.localStorage={setItem(){}};
+ try{
+  const disk=await openPrototypeDisk(()=>{});
+  const first=disk.close(),second=disk.close();
+  assert.equal(first,second);assert.equal(closeCount,1);assert.equal(terminated,false);
+  let done=false;second.then(()=>{done=true;});
+  await Promise.resolve();assert.equal(done,false);
+  replyClose();await first;await second;
+  assert.equal(terminated,true);assert.equal(done,true);
+ }finally{globalThis.Worker=previous.Worker;globalThis.localStorage=previous.localStorage;}
+});

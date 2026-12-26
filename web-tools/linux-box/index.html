@@ -16,9 +16,9 @@
 <meta name="twitter:description" content="Native Linux tools in your browser, on mobile and desktop. Run Flashrom, Binwalk 3, Sigrok CLI and more locally.">
 <meta name="twitter:image" content="https://geo-tp.github.io/ESP32-Bit-Pirate/web-tools/linux-box/assets/linux-box-og.png">
 <meta name="twitter:image:alt" content="Bit Pirate Linux Box, a browser-based Linux workspace with terminal and shared files.">
-<script src="theme-preference.js"></script><link rel="stylesheet" href="style.css?v=65"><link rel="stylesheet" href="theme-light.css?v=64.11"><link rel="stylesheet" href="vendor/xterm/xterm.css"></head><body><svg class="lab-brand-filter" width="0" height="0" aria-hidden="true" focusable="false"><filter id="lab-brand-ink" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 3 0 0 -0.52" result="brightMask"/><feComposite in="SourceGraphic" in2="brightMask" operator="in"/></filter><filter id="lab-brand-light-ink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 .36 0 0 .075  0 .47 0 0 .28  0 .38 0 0 .14  0 0 0 1 0"/></filter></svg><main class="app-shell">
+<script src="theme-preference.js"></script><link rel="stylesheet" href="style.css?v=65.11"><link rel="stylesheet" href="theme-light.css?v=65.11"><link rel="stylesheet" href="vendor/xterm/xterm.css"></head><body><main class="app-shell">
 <header class="toolbar">
-  <div class="toolbar-brand"><a class="brand-mark lab-brand-mark" href="../" aria-label="Bit Pirate Web Tools"><img src="assets/bit-pirate.webp" alt="" width="21" height="21"></a><h1>Linux Box</h1></div>
+  <div class="toolbar-brand"><a class="brand-mark lab-brand-mark" href="../" aria-label="Bit Pirate Web Tools"><img src="assets/bit-pirate-mark.webp" alt="" width="21" height="21"></a><h1>Linux Box</h1></div>
   <div class="toolbar-actions lab-toolbar-actions">
     <input id="import-input" type="file" multiple hidden>
     <div id="runtime-actions" class="lab-graphical-actions" hidden>
@@ -164,6 +164,11 @@
           <button type="button" class="primary" id="disk-retry" hidden>Retry disk operation</button>
         </aside>
         <div id="terminal" hidden></div><div id="screen" hidden><div></div><canvas style="display:none"></canvas></div>
+        <section id="mobile-terminal-selection" class="lab-mobile-selection" aria-label="Selectable terminal output" hidden>
+          <div class="lab-mobile-selection-header"><span>Select text</span><button id="mobile-terminal-copy" type="button">Copy</button><button id="mobile-terminal-selection-close" type="button" aria-label="Return to terminal">Done</button></div>
+          <pre id="mobile-terminal-output" aria-label="Terminal output"></pre>
+          <p id="mobile-terminal-copy-status" role="status"></p>
+        </section>
         <section id="terminal-restart-panel" class="lab-terminal-restart-panel" aria-label="Restart options" hidden>
           <div class="lab-terminal-control-heading"><strong>Restart</strong><button id="terminal-restart-close" type="button" class="lab-quiet-button" aria-label="Close restart options">×</button></div>
           <div id="terminal-restart-choices" class="lab-restart-choices">
@@ -213,13 +218,17 @@
           <button id="boot-extensions-close" class="lab-quiet-button" type="button" aria-label="Dismiss startup tip" title="Dismiss">×</button>
         </aside>
         <aside id="boot-share-notice" class="lab-extensions-notice" aria-label="Linux Box welcome" hidden>
-          <div class="lab-extensions-icon lab-brand-mark" aria-hidden="true"><img src="assets/bit-pirate.webp" alt="" width="21" height="21"></div>
+          <div class="lab-extensions-icon lab-brand-mark" aria-hidden="true"><img src="assets/bit-pirate-mark.webp" alt="" width="21" height="21"></div>
           <div class="lab-extensions-text" role="status"><strong>Bit Pirate Linux Box</strong><p>Linux is ready. Type a command or browse Commands. You're in the shared folder ~/share. Import and export files via the Files tab.</p></div>
           <button id="boot-share-close" class="lab-quiet-button" type="button" aria-label="Dismiss welcome tip" title="Dismiss">×</button>
         </aside>
         </div>
       </div>
 
+      <form id="mobile-terminal-form" class="lab-mobile-command-form" aria-label="Mobile command input">
+        <textarea id="mobile-terminal-input" rows="1" placeholder="Type or paste a command…" aria-label="Command" enterkeyhint="send" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" disabled></textarea>
+        <button id="mobile-terminal-send" class="primary" type="submit" aria-label="Send command" title="Send command (Enter)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      </form>
     </section>
     <aside id="lab-side-pane" class="lab-side-pane" aria-label="Linux Box tools">
       <header class="lab-mobile-panel-header" hidden>
@@ -348,4 +357,4 @@
     <p id="storage-confirm-description"></p>
     <div class="lab-delete-actions"><button value="cancel" autofocus>Cancel</button><button id="storage-confirm-action" class="lab-delete-confirm" value="confirm">Clear files</button></div>
   </form>
-</dialog><script src="vendor/xterm/xterm.min.js"></script><script src="vendor/xterm/addon-fit.min.js"></script><script type="module" src="app.js?v=65.5"></script></body></html>
+</dialog><script src="vendor/xterm/xterm.min.js"></script><script src="vendor/xterm/addon-fit.min.js"></script><script type="module" src="app.js?v=65.11"></script></body></html>

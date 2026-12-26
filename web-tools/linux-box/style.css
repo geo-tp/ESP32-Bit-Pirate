@@ -1078,11 +1078,9 @@ html[data-theme="light"] .compatibility-banner a {
 @media(max-width:440px){.lab-extensions-notice {right:8px;top:8px;width:calc(100% - 16px);padding:9px 8px;gap:7px;grid-template-columns:26px minmax(0,1fr) 23px;}.lab-extensions-icon {width:26px;height:26px;}.lab-extensions-icon svg {width:17px;height:17px;}.lab-extensions-notice button {width:23px;height:23px;min-height:23px;}}
 
 
-/* V28.1 — keep the neon circuit mark, suppress the dark-green fill only
-   in this small header rendering. The source brand asset is unchanged. */
-.lab-brand-filter {position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;}
+/* The small circuit mark has a transparent, pre-rendered outline. */
 .brand-mark.lab-brand-mark {color:transparent;font-size:0;text-shadow:none;box-shadow:none;}
-.lab-brand-mark img {filter:url(#lab-brand-ink);}
+.lab-brand-mark img {filter:none;}
 
 /* Short, unobtrusive movement; reduced-motion users get an immediate notice. */
 .lab-extensions-notice:not([hidden]) {animation:lab-notice-in .18s ease-out both;}
@@ -1578,3 +1576,19 @@ html[data-theme="light"] .lab-theme-toggle .lab-theme-sun {display:none;}
   border-radius:0;border-width:0 0 1px;box-shadow:none;
   background:var(--panel-bg);
 }
+
+/* Native mobile command editor; the live terminal remains a raw console. */
+.lab-mobile-runtime .lab-mobile-command-form {display:flex;align-items:flex-end;gap:7px;flex-shrink:0;padding:6px 9px;background:var(--panel-bg);border-top:1px solid var(--border);}
+.lab-mobile-command-form textarea {display:block;flex:1;min-width:0;min-height:38px;max-height:96px;resize:none;padding:9px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--field-bg);color:var(--text);font:16px/1.2 var(--font-mono);overflow-y:auto;user-select:text;-webkit-user-select:text;}
+.lab-mobile-command-form button {width:40px;height:38px;flex:0 0 auto;padding:0;display:grid;place-items:center;}
+.lab-mobile-command-form button svg {width:20px;height:20px;}
+.lab-mobile-selection {position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;background:var(--panel-bg-deep);color:var(--text);}
+.lab-mobile-selection-header {display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid var(--border);background:var(--panel-bg);}
+.lab-mobile-selection-header span {flex:1;font-size:.81rem;font-weight:600;}
+.lab-mobile-selection-header button {min-height:34px;padding:0 10px;font-size:.75rem;color:var(--text);}
+#mobile-terminal-output {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:9px 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.35 var(--font-mono);user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:pan-y;}
+#mobile-terminal-copy-status:not(:empty) {padding:6px 10px;font-size:.74rem;color:var(--muted);}
+@media(max-width:440px){.lab-mobile-runtime .lab-pane-title strong {display:none;}}
+
+.lab-mobile-command-form {display:none;}
+.lab-mobile-runtime .lab-mobile-command-form {display:flex;}

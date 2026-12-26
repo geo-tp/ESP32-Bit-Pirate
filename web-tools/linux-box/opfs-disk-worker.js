@@ -22,6 +22,9 @@ async function sweepRoot(parent,namespace,keepAware){
   catch(e){if(e.name==='NotFoundError')return;throw e;}
   for await (const [entry, handle] of folder.entries()) {
     if(handle.kind!=='directory'||!SESSION.test(entry))continue;
+    // Saved volumes never need sweeping. Avoid briefly locking one while
+    // another worker is reopening it; recheck after acquiring for temporary disks.
+    if(keepAware){try{if(await hasKeep(handle))continue;}catch{continue;}}
     await navigator.locks.request(namespace+':'+entry,{ifAvailable:true},async lock=>{
       if(!lock)return;
       // If marker access fails, preserve data rather than guessing.
@@ -55,10 +58,21 @@ async function acquireSession(id){
   name=id;
   let acquire,rejectAcquire;
   const acquired=new Promise((resolve,reject)=>{acquire=resolve;rejectAcquire=reject;});
-  heldLock=navigator.locks.request(lockName(id),{ifAvailable:true},async lock=>{
-    if(!lock){const e=Error('Saved files are open in another Linux Box tab. Close that session first, or use RAM mode.');e.name='SavedDiskInUse';rejectAcquire(e);return;}
+  // A just-closed worker or concurrent directory sweep may still be releasing
+  // its lock. Queue briefly instead of rejecting an otherwise valid reboot.
+  // Never steal a lock from a genuinely active tab or open the disk twice.
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),3000);
+  heldLock=navigator.locks.request(lockName(id),{signal:controller.signal},async lock=>{
+    clearTimeout(timer);
     await new Promise(resolve=>{releaseLock=resolve;acquire();});
-  }).catch(rejectAcquire);
+  }).catch(error=>{
+    clearTimeout(timer);
+    if(controller.signal.aborted){
+      const e=Error('Saved files are open in another Linux Box tab. Close that session first, or use RAM mode.');
+      e.name='SavedDiskInUse';rejectAcquire(e);
+    }else rejectAcquire(error);
+  });
   await acquired;
 }
 function flushDirty(){

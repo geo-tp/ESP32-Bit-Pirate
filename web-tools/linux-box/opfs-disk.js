@@ -2,7 +2,7 @@ import {GIB,MAX_DISK_BYTES} from './disk-capacity.js?v=55';
 // v86's custom buffer contract. The emulator retains only its MBR cache;
 // everything else crosses a bounded asynchronous worker request.
 const MARKER='bitpirate-linuxlab-storage-prototype-used';
-function makeWorker(){return new Worker(new URL('./opfs-disk-worker.js?v=64.3',import.meta.url),{type:'module'});}
+function makeWorker(){return new Worker(new URL('./opfs-disk-worker.js?v=65.6',import.meta.url),{type:'module'});}
 class Requests {
   constructor(){
     this.worker=makeWorker();this.next=0;this.pending=new Map();this.closed=false;
@@ -53,7 +53,7 @@ export async function openPrototypeDisk(onFailure,onRecovery=()=>{}){
     info=await requests.ask('init',{name:'disk-'+crypto.randomUUID()});
     if(!Number.isSafeInteger(info?.bytes)||info.bytes<GIB||info.bytes>MAX_DISK_BYTES||info.bytes%GIB)throw Error('Invalid virtual disk capacity');
   }catch(e){requests.dispose();throw e;}
-  let ending=false,mbr=null,pendingRetry=null,queue=Promise.resolve();
+  let ending=false,mbr=null,pendingRetry=null,queue=Promise.resolve(),closePromise=null;
   // Preserve the VM and its existing files on a storage failure. Never
   // acknowledge a failed disk write. Pause new operations behind the error
   // until the user frees storage and requests a retry.
@@ -114,9 +114,11 @@ export async function openPrototypeDisk(onFailure,onRecovery=()=>{}){
     },
     get_state(){throw Error('Disk snapshots are not supported in this prototype');},
     set_state(){throw Error('Disk snapshots are not supported in this prototype');},
-    async close(){
-      if(ending)return;ending=true;pendingRetry?.();
-      try{await requests.ask('close');}finally{requests.dispose();}
+    close(){
+      if(closePromise)return closePromise;
+      ending=true;pendingRetry?.();
+      closePromise=requests.ask('close').finally(()=>requests.dispose());
+      return closePromise;
     }
   };
 }

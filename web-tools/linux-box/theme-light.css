@@ -39,7 +39,7 @@ html[data-theme="light"] button.primary:hover:not(:disabled) {background:#d4eadb
 html[data-theme="light"] .toolbar {background:#fff;border-color:var(--border);box-shadow:0 1px 5px #25432b0c;}
 /* Recolor the original circuit artwork, preserving its source alpha. */
 html[data-theme="light"] .brand-mark.lab-brand-mark {background:#edf5ee;border-color:#b4cfbc;box-shadow:none;}
-html[data-theme="light"] .lab-brand-mark img {filter:url(#lab-brand-light-ink);}
+html[data-theme="light"] .lab-brand-mark img {filter:brightness(.46) saturate(.72);}
 html[data-theme="light"] .toolbar .lab-theme-toggle,
 html[data-theme="light"] .toolbar .lab-guide-toggle {background:var(--light-tint);border-color:var(--light-border);color:var(--light-ink);}
 html[data-theme="light"] .toolbar .lab-theme-toggle:hover:not(:disabled),

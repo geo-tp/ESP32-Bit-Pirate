@@ -1,3 +1,4 @@
+import {attachMobileTerminal} from './mobile-terminal.js?v=65.10';
 import {createRuntimeStatus} from './runtime-status.js';
 import {createStartupGuard,usbAvailability,startupResourceError} from './startup-guard.js?v=64.1';
 import {optimizeCpuScheduling} from "./cpu-scheduling.js?v=57";
@@ -274,7 +275,7 @@ restartConfirm.onclick=()=>{
 async function restartTerminalSession(){
  const session=activeSession,client=files,state=recoveryState();
  if(!session||!state.available)return;
- terminalRestarting=true;restartButton.disabled=true;clearTerminal.disabled=true;controlToggle.disabled=true;closeControlPanel();
+ terminalRestarting=true;mobileTerminal.ready(false);mobileTerminal.closeSelection();restartButton.disabled=true;clearTerminal.disabled=true;controlToggle.disabled=true;closeControlPanel();
  const wasReady=linuxReady;linuxReady=false;term.options.disableStdin=true;panels.update();
  status('Restarting terminal…','busy');
  clearTimeout(terminalResizeTimer);terminalResizeTimer=null;
@@ -297,14 +298,14 @@ async function restartTerminalSession(){
  }finally{
   if(activeSession===session&&!session.closed){
    terminalRestarting=false;linuxReady=succeeded||wasReady;term.options.disableStdin=false;
-   restartButton.disabled=false;clearTerminal.disabled=!linuxReady;controlToggle.disabled=!linuxReady;
+   mobileTerminal.ready(linuxReady);restartButton.disabled=false;clearTerminal.disabled=!linuxReady;controlToggle.disabled=!linuxReady;
    panels.update();if(succeeded)scheduleTerminalResize();term.focus();
   }
  }
 }
 const bootProgress=createBootProgress(document,{onStatus:status,onConsoleReady:()=>{
  activeSession?.startupGuard?.stop();
- linuxReady=true;restartButton.disabled=false;clearTerminal.disabled=false;controlToggle.disabled=false;panels.consoleReady();scheduleTerminalResize();
+ linuxReady=true;mobileTerminal.ready(true);restartButton.disabled=false;clearTerminal.disabled=false;controlToggle.disabled=false;panels.consoleReady();scheduleTerminalResize();
  if(activeSession?.direct9p)update9pPanel(activeSession);
  activeSession?.control?.startProbe();updateRestartDialog();
 }});
@@ -323,8 +324,12 @@ function startDesktopProbe(){
   catch{/* keep the real boot log and the optional UART signal available */}
  },1000);
 }
+const mobileTerminal=attachMobileTerminal({
+ term,canSend:()=>!!vm&&linuxReady&&!terminalRestarting&&!$('terminal').hidden,
+ send:text=>{if(text)term.paste(text);vm.serial0_send('\r');}
+});
 const mobileWorkspace=attachMobileWorkspace({
- onOpen(){closeControlPanel();closeRestartPanel();usbSettings.open=false;},
+ onOpen(){closeControlPanel();closeRestartPanel();mobileTerminal.closeSelection();usbSettings.open=false;},
  onReturn(){scheduleTerminalResize();}
 });
 const panels=createWorkspacePanels({
@@ -342,7 +347,7 @@ const panels=createWorkspacePanels({
    // Command reference always targets the serial console, never an arbitrary
    // focused desktop application, and does not send an Enter keystroke.
    if(document.pointerLockElement===screen)document.exitPointerLock();
-   mobileWorkspace.showTerminal();showView(false);term.focus();vm.serial0_send(command);
+   mobileWorkspace.showTerminal();showView(false);if($('lab-runtime').classList.contains('lab-mobile-runtime'))mobileTerminal.insert(command);else{term.focus();vm.serial0_send(command);}
    status('Command inserted · review it and press Enter to run');
  }
 });
@@ -380,7 +385,7 @@ if(lowMemoryTest){
 }
 let diskCleanup=Promise.resolve();
 try{if(localStorage.getItem('bitpirate-linuxlab-storage-prototype-used'))
- diskCleanup=import('./opfs-disk.js?v=64.3').then(m=>m.sweepPrototypeDisks()).catch(()=>{});
+ diskCleanup=import('./opfs-disk.js?v=65.6').then(m=>m.sweepPrototypeDisks()).catch(()=>{});
 }catch{}
 const profile={base:'./vendor/v86-x64/',image:'TinyCorePure64-17.1-bitpirate-v63.iso',imageBytes:132448256,ram:defaultMemory,vga:16,acpi:true};
 // The estimate is the versioned ISO plus one emulator Wasm build, loader
@@ -404,7 +409,7 @@ async function refreshDiskPreview(cacheCheck=firstCacheCheck){
  const quotaHint='Local disk, not VM RAM: allow persistent storage for this site in Firefox or free other site data in Chrome (max. 256 GB).';
  if(!diskMode){show('RAM storage','RAM mode is selected. Remove the storage=ram parameter to use the browser disk.');return;}
  try{
-   const [cached,module]=await Promise.all([cacheCheck,import('./opfs-disk.js?v=64.3'),diskCleanup]);
+   const [cached,module]=await Promise.all([cacheCheck,import('./opfs-disk.js?v=65.6'),diskCleanup]);
    const result=await module.estimateStorageDisk(cached?0:profile.imageBytes);
    if(result?.saved&&Number.isSafeInteger(result.bytes)){
      show('Up to '+(result.bytes/1024**3)+' GB storage',quotaHint);
@@ -595,10 +600,13 @@ $('lab-9p-input').onchange=()=>{
  try{session.direct9p.addFiles(files);update9pPanel(session);}
  catch(error){update9pPanel(session,error.message);}
 };
+let sessionClosing=null;
 function closeLinuxSession(){
+ if(sessionClosing)return sessionClosing;
  const session=activeSession;
  if(!session)return Promise.resolve(true);
  session.startupGuard?.stop();
+ mobileTerminal.reset();
  session.closed=true;activeSession=null;
  session.direct9p?.close();session.direct9p=null;update9pPanel(null);
  window.removeEventListener('beforeunload',warnLeavingLinux);
@@ -626,7 +634,11 @@ function closeLinuxSession(){
  if($('storage-confirmation').open)$('storage-confirmation').close('cancel');
  storageFeedback();renderStorageNote();
  resetLauncher();
- return closing;
+ $('boot').disabled=true;
+ // Keep the launcher blocked until the previous worker has closed its
+ // handles and released the saved-volume lock, including repeated close calls.
+ sessionClosing=closing.finally(()=>{sessionClosing=null;if(!activeSession)$('boot').disabled=false;});
+ return sessionClosing;
 }
 // beforeunload only warns. Cleanup must not run when the user cancels that
 // dialog, switches tabs, or the document is merely hidden. pagehide denotes
@@ -672,7 +684,7 @@ function loadScript(src,signal){
  });
 }
 $('boot').onclick=async()=>{
- if(activeSession)return;
+ if(activeSession||sessionClosing)return;
  if(typeof WebAssembly!=='object'){
    launchFeedback('WebAssembly is unavailable in this browser. Try a supported browser.');return;
  }
@@ -747,7 +759,9 @@ $('boot').onclick=async()=>{
    bootProgress.advance(1,'Preparing browser disk…');
    let disk;
    try{
-     const {openPrototypeDisk}=await import('./opfs-disk.js?v=64.3');
+     await diskCleanup;
+     if(activeSession!==session||session.closed)return;
+     const {openPrototypeDisk}=await import('./opfs-disk.js?v=65.6');
      disk=await openPrototypeDisk((error,retry)=>{
        if(activeSession!==session)return;
        $('disk-error-text').textContent=retry?'Storage write/read failed. Free browser or system disk space, then retry. '+error.message:'Storage connection failed. Restart Linux when ready. '+error.message;
@@ -848,7 +862,7 @@ $('boot').onclick=async()=>{
  }};
 term.onData(s=>{if(vm&&!terminalRestarting)vm.serial0_send(s);});
 
-function showView(desktop){if(desktop){closeControlPanel();closeRestartPanel();}$('console-title').textContent=desktop?$('desktop').textContent:'Terminal';$('terminal-title-icon').toggleAttribute('hidden',desktop);$('desktop-title-icon').toggleAttribute('hidden',!desktop);$('screen').hidden=!desktop;$('terminal').hidden=desktop;$('terminal-actions').hidden=desktop;$('desktop').hidden=desktop;$('console').hidden=!desktop;if(!desktop)requestAnimationFrame(()=>{fit.fit();scheduleTerminalResize();term.focus();});}
+function showView(desktop){if(desktop){closeControlPanel();closeRestartPanel();mobileTerminal.closeSelection();}$('console-title').textContent=desktop?$('desktop').textContent:'Terminal';$('terminal-title-icon').toggleAttribute('hidden',desktop);$('desktop-title-icon').toggleAttribute('hidden',!desktop);$('screen').hidden=!desktop;$('terminal').hidden=desktop;$('terminal-actions').hidden=desktop;$('desktop').hidden=desktop;$('console').hidden=!desktop;if(!desktop)requestAnimationFrame(()=>{fit.fit();scheduleTerminalResize();if(!$('lab-runtime').classList.contains('lab-mobile-runtime'))term.focus();});}
 $('desktop').onclick=()=>showView(true);$('console').onclick=()=>showView(false);$('fullscreen').onclick=()=>(screen.hidden?$('terminal'):screen).requestFullscreen().catch(e=>status(e.message,'error'));
 
 const screen=$('screen'), canvas=screen.querySelector('canvas');
