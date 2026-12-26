@@ -44,3 +44,25 @@ test('Files startup warning is bounded and ignores a late timer after reset or R
  f.setReady(false);f.consoleReady();const late=timers.get(id);f.reset();late();assert.equal(calls.at(-1),'Preparing files');
  f.consoleReady();f.setReady(true);f.ready();assert.equal(timers.has(id),false);
 });
+
+test('VirtIO control replies wait for an available receive descriptor and preserve order',()=>{
+ let config;
+ const requests=[],replies=[],context={
+  Qc:function(_,c){config=c;this.queues=[null,null,{
+   is_configured:()=>true,has_request:()=>requests.length>0,pop_request(){assert.ok(requests.length,'empty RX ring');return requests.shift();},
+  },null];this.reset=()=>{};},
+  K:(fields,values,buf)=>{const v=new DataView(buf.buffer);v.setUint32(0,values[0],true);v.setUint16(4,values[1],true);v.setUint16(6,values[2],true);},
+  Uint8Array,DataView,TextEncoder
+ };
+ const Pc=runInNewContext(source.slice(start,end)+';Pc',context);
+ const device=new Pc({}, {register(){},send(){}});
+ device.Send=(q,descriptor,bytes)=>replies.push([q,descriptor,new DataView(bytes.buffer).getUint16(4,true)]);
+ // Guest is slow to post control receive buffers.
+ device.SendEvent(1,4,1);device.SendName(1,'virtio-1');device.SendEvent(1,6,1);
+ assert.equal(replies.length,0);assert.equal(device.control_pending.length,3);
+ requests.push(10,11);config.notification.handlers[2](2);
+ assert.deepEqual(replies,[[2,10,4],[2,11,7]]);assert.equal(device.control_pending.length,1);
+ requests.push(12);config.notification.handlers[2](2);
+ assert.deepEqual(replies,[[2,10,4],[2,11,7],[2,12,6]]);assert.equal(device.control_pending.length,0);
+ device.SendEvent(2,4,1);device.reset();assert.equal(device.control_pending.length,0);
+});

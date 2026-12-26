@@ -1,13 +1,13 @@
 import {createRuntimeStatus} from './runtime-status.js';
 import {createStartupGuard,usbAvailability,startupResourceError} from './startup-guard.js?v=64.1';
 import {optimizeCpuScheduling} from "./cpu-scheduling.js?v=57";
-import {LabFiles} from "./lab-files.js?v=61";
+import {LabFiles} from "./lab-files.js?v=65.1";
 import {LabTerminalControl} from "./terminal-control.js";
 import {attachMobileWorkspace} from './mobile-workspace.js?v=65';
 import {attachToolbarLayout} from "./toolbar-layout.js";
 import {linuxBootOptions,hasCachedLinuxImage} from "./boot-image.js?v=64.2";
 import {createBootProgress} from "./boot-progress.js?v=64.14";
-import {createWorkspacePanels} from "./workspace-panels.js?v=64.16";
+import {createWorkspacePanels} from "./workspace-panels.js?v=65.1";
 import {createSerialBridge} from "./serial-bridge.js?v=64.11";
 import {terminalTheme,attachThemeToggle} from "./theme.js";
 import {controlByteForEvent,fallbackKeySequence,rawControlKeys} from "./terminal-keys.js?v=45.1";
@@ -712,7 +712,7 @@ $('boot').onclick=async()=>{
  // The native desktop retains its boot menu; CLI boots the text profile.
  // Start loading the emulator and Linux image in parallel.
  const [,bootOptions]=await Promise.all([
-   loadScript(base+'build/libv86.js?v=64.16',downloadController.signal),
+   loadScript(base+'build/libv86.js?v=65.1',downloadController.signal),
    linuxBootOptions(isoUrl,{desktop:mode==='desktop',parallelism:transferOptions.get('download')==='serial'?1:2,signal:downloadController.signal,onProgress:progress=>{if(activeSession===session){session.startupGuard.pulse();bootProgress.downloadProgress(progress);}}})
  ]);
  if(activeSession!==session||session.closed)return;
@@ -724,13 +724,13 @@ $('boot').onclick=async()=>{
  let overlayPromise;
  function storageOverlay(){
    return overlayPromise??=(async()=>{
-     const response=await fetch('./guest/opfs-boot.cpio.gz?v=63',{signal:downloadController.signal});
+     const response=await fetch('./guest/opfs-boot.cpio.gz?v=65.1',{signal:downloadController.signal});
      if(!response.ok)throw Error('Missing storage boot overlay');
      const overlay=await response.arrayBuffer();
      if(overlay.byteLength>1024*1024)throw Error('Invalid storage boot overlay');
      // A cached pre-retention overlay must never see a retained disk.
      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',overlay)),b=>b.toString(16).padStart(2,'0')).join('');
-     if(hash!=='8745268b1769e85090b49b7633e45addf764d6da74f3180efdda94cecb82d979')throw Error('Storage boot overlay version mismatch');
+     if(hash!=='dfa7c5b18def71c56eb8317156e7b16574766f4c8c156dd01140d05667d11f84')throw Error('Storage boot overlay version mismatch');
      return overlay;
    })();
  }
@@ -812,7 +812,7 @@ $('boot').onclick=async()=>{
    startDesktopProbe();
  },()=>{
    if(activeSession===session&&!session.closed){panels.update();renderStorageNote();if(!files.waiting&&!files.recovering)scheduleTerminalResize();}
- });
+ },{expectV2:session.standardOverlayReady===true});
  files.direct9p=session.prefer9p?(session.direct9p||null):null;
  files.flushImport=()=>session.files?.storage==='disk'&&session.disk?session.disk.flush():Promise.resolve();
  panels.setClient(files);

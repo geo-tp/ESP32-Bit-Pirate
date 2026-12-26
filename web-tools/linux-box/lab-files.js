@@ -22,11 +22,11 @@ export function checkTransfer(signal) {
 }
 
 export class LabFiles {
-  constructor(vm, onReady, onState=()=>{}) {
+  constructor(vm, onReady, onState=()=>{}, {expectV2=false}={}) {
     this.vm = vm;
     this.onReady = onReady;
     this.onState = onState;
-    this.protocol = null;
+    this.protocol = expectV2?2:null;
     this.token = null;
     this.nextId = 0;
     this.waiting = false;
@@ -123,7 +123,7 @@ export class LabFiles {
         // A fresh daemon may have started before this truncated reply ended.
         // Look only while waiting/recovering, or when the new READY itself
         // is fully present. CRC and generation checks reject stale replies.
-        const offset=(this.waiting||this.recovering)?this.freshReadyOffset():-1;
+        const offset=(!this.ready||this.waiting||this.recovering)?this.freshReadyOffset():-1;
         if(offset<0)return;
         this.buffer=this.buffer.slice(offset);continue;
       }
@@ -148,6 +148,8 @@ export class LabFiles {
     try{capabilities=JSON.parse(decoder.decode(payload));}catch{}
     if(token&&capabilities.protocol!==2)return;
     const newGeneration=token&&!sameBytes(token,this.token);
+    // Initial READY retransmissions are idempotent and do not interrupt a request.
+    if(token&&!newGeneration&&this.ready)return;
     if(newGeneration&&this.pending){
       const pending=this.pending;this.clearPending(pending);
       pending.reject(new Error('File service restarted. Retry after reconnection; completed files are preserved.'));

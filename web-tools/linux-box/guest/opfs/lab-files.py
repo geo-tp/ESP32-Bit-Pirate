@@ -874,7 +874,14 @@ def handle(kind, data):
         raise ValueError("Unknown request")
 
 try:
-    packet(0x82, json.dumps(dict(protocol=2, fastImport=True, fastProbe=True, terminalResize=True, terminalRestart=True, folderImport=True, storageSync=DISK_BACKED, clearAll=True, importChunk=IMPORT_CHUNK, storage="disk" if DISK_BACKED else "ram", limit=MAX_FILE)).encode())
+    # The browser can miss the first READY if port startup and listener
+    # registration overlap. Announce the same generation until the first
+    # request arrives; never insert unsolicited packets after a request.
+    ready_payload = json.dumps(dict(protocol=2, fastImport=True, fastProbe=True, terminalResize=True, terminalRestart=True, folderImport=True, storageSync=DISK_BACKED, clearAll=True, importChunk=IMPORT_CHUNK, storage="disk" if DISK_BACKED else "ram", limit=MAX_FILE)).encode()
+    while True:
+        packet(0x82, ready_payload)
+        if select.select([port], [], [], 10)[0]:
+            break
     while True:
         _, _, request_id, size, kind, checksum = read_header()
         if size > (IMPORT_CHUNK if kind == 3 else CHUNK):

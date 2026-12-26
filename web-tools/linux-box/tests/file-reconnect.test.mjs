@@ -53,3 +53,16 @@ test('legacy connections wait for a late reply instead of failing permanently',a
  const payload=json({ok:true,files:[]});const frame=new Uint8Array(5+payload.length);new DataView(frame.buffer).setUint32(0,payload.length,true);frame[4]=0x80;frame.set(payload,5);
  x.receive(frame);await pending;assert.equal(x.f.waiting,false);assert.equal(x.f.failed,false);x.f.dispose();
 });
+test('known V2 overlay resynchronizes after junk or a truncated first READY',()=>{
+ let listener,readyCount=0;const vm={add_listener:(_,fn)=>listener=fn,remove_listener(){},bus:{send(){}}};
+ const f=new LabFiles(vm,()=>readyCount++,()=>{},{expectV2:true});
+ const r=ready(token(9)), truncated=r.slice(0,HEADER+4);
+ const combined=new Uint8Array(4+truncated.length+r.length);combined.set([0,5,9,10]);combined.set(truncated,4);combined.set(r,4+truncated.length);
+ listener(combined.slice(0,36));listener(combined.slice(36));
+ assert.equal(f.ready,true);assert.equal(f.protocol,2);assert.equal(readyCount,1);
+ listener(r);assert.equal(readyCount,1);f.dispose();
+});
+test('repeated initial READY never discards a pending request',async()=>{
+ const x=mock(),t=token(1);x.receive(ready(t));const pending=x.f.list(),h=frameHeader(x.output[0]);x.receive(ready(t));assert.equal(x.f.pending.id,h.id);
+ x.receive(reply(t,h.id,{ok:true,files:[]}));await pending;x.f.dispose();
+});

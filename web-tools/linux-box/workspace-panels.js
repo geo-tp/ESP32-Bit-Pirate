@@ -1,5 +1,5 @@
 import {tools,helpSections,commandFilters} from './command-reference.js?v=64.3';
-import {LEGACY_LIMIT,BLOB_LIMIT,limitLabel,TransferCancelledError,checkTransfer} from './lab-files.js?v=61';
+import {LEGACY_LIMIT,BLOB_LIMIT,limitLabel,TransferCancelledError,checkTransfer} from './lab-files.js?v=65.1';
 import {captureDrop,planDroppedItems,FOLDER_GUIDANCE} from './drop-import.js?v=61';
 
 const icon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
@@ -717,7 +717,7 @@ export function createWorkspacePanels({doc=document,status,onInsert,canInsert,st
     if(epoch!==generation||client?.ready)return;
     // Keep the terminal and retained disk intact. A delayed READY still
     // replaces this warning automatically, without forcing a restart.
-    empty('Files not connected','The Linux file service did not respond. Reload to retry. Do not clear site data if you keep files.','!');
+    empty('Files not connected','Still retrying automatically. If needed, restart Linux; do not clear saved site data.','!');
     status('File service did not respond','warning');
    },60000);
   }
