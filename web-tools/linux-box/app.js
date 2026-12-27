@@ -4,7 +4,7 @@ import {createStartupGuard,usbAvailability,startupResourceError} from './startup
 import {optimizeCpuScheduling} from "./cpu-scheduling.js?v=57";
 import {LabFiles} from "./lab-files.js?v=65.1";
 import {LabTerminalControl} from "./terminal-control.js";
-import {attachMobileWorkspace,initialVmRam} from './mobile-workspace.js?v=65.2';
+import {attachMobileWorkspace,initialVmRam} from './mobile-workspace.js?v=65.12';
 import {attachToolbarLayout} from "./toolbar-layout.js";
 import {linuxBootOptions,hasCachedLinuxImage} from "./boot-image.js?v=64.2";
 import {createBootProgress} from "./boot-progress.js?v=64.14";

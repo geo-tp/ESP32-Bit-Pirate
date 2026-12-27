@@ -1499,9 +1499,13 @@ html[data-theme="light"] .lab-theme-toggle .lab-theme-sun {display:none;}
 .lab-runtime-badge[data-tone="busy"] i,.lab-runtime-badge[data-tone="warning"] i {background:#d7ad59;box-shadow:0 0 7px #d7ad5950;}
 .lab-runtime-badge[data-tone="error"] i {background:var(--error);box-shadow:0 0 7px #ff6b6b50;}
 
-/* V65 – mobile is one workspace, not a stack of miniature desktop windows. */
+/* Mobile runtime is fixed to the visible viewport, not the document.
+   iOS keyboards can move the visual viewport as well as shrink it. */
+html.lab-mobile-viewport-locked,html.lab-mobile-viewport-locked body {overflow:hidden;overscroll-behavior:none;}
 .lab-mobile-session {
-  height:var(--lab-visible-height,100dvh);
+  position:fixed;top:var(--lab-visible-top,0px);left:var(--lab-visible-left,0px);
+  width:var(--lab-visible-width,100%);height:var(--lab-visible-height,100dvh);
+  overflow:hidden;
   gap:0;
   padding:max(0px,env(safe-area-inset-top)) max(0px,env(safe-area-inset-right))
     max(0px,env(safe-area-inset-bottom)) max(0px,env(safe-area-inset-left));

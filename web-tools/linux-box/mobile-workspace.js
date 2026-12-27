@@ -22,7 +22,9 @@ export function attachMobileWorkspace({doc=document,win=window,onOpen=()=>{},onR
  function render(){
   const mobile=media.matches,showPanel=mobile&&view!=='terminal';
   runtime.classList.toggle('lab-mobile-runtime',mobile);
-  shell.classList.toggle('lab-mobile-session',mobile&&!runtime.hidden);
+  const active=mobile&&!runtime.hidden;
+  shell.classList.toggle('lab-mobile-session',active);
+  doc.documentElement?.classList.toggle('lab-mobile-viewport-locked',active);
   runtime.dataset.mobileView=mobile?view:'desktop';
   nav.hidden=!mobile;header.hidden=!mobile;
   // Only the active view should receive focus, including virtual keyboards.
@@ -36,9 +38,17 @@ export function attachMobileWorkspace({doc=document,win=window,onOpen=()=>{},onR
  }
  function syncViewport(){
   const viewport=win.visualViewport;
-  if(media.matches&&!runtime.hidden&&viewport&&Math.abs(viewport.scale-1)<.01){
+  const active=media.matches&&!runtime.hidden&&viewport&&Math.abs(viewport.scale-1)<.01;
+  // iOS may pan the visual viewport downward when a native input gets
+  // focus, independently of its keyboard resize. Follow both changes.
+  if(active){
    shell.style.setProperty('--lab-visible-height',Math.round(viewport.height)+'px');
-  }else shell.style.removeProperty('--lab-visible-height');
+   shell.style.setProperty('--lab-visible-top',Math.max(0,Math.round(viewport.offsetTop||0))+'px');
+   shell.style.setProperty('--lab-visible-left',Math.max(0,Math.round(viewport.offsetLeft||0))+'px');
+   if(Number.isFinite(viewport.width)&&viewport.width>0)
+    shell.style.setProperty('--lab-visible-width',Math.round(viewport.width)+'px');
+   else shell.style.removeProperty('--lab-visible-width');
+  }else for(const property of ['height','top','left','width'])shell.style.removeProperty('--lab-visible-'+property);
  }
  function showTerminal({restoreFocus=false}={}){
   if(view==='terminal')return;
@@ -60,6 +70,8 @@ export function attachMobileWorkspace({doc=document,win=window,onOpen=()=>{},onR
  $('mobile-terminal-back').addEventListener('click',()=>showTerminal({restoreFocus:true}));
  media.addEventListener('change',()=>{showTerminal();render();});
  win.visualViewport?.addEventListener('resize',syncViewport);
+ win.visualViewport?.addEventListener('scroll',syncViewport);
+ win.addEventListener?.('resize',syncViewport);
  new MutationObserver(render).observe(runtime,{attributes:true,attributeFilter:['hidden']});
  render();
  return {showTerminal,reset(){view='terminal';render();}};

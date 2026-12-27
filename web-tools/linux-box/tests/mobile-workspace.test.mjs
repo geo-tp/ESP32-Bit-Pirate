@@ -16,8 +16,8 @@ function setup(mobile=true) {
  const ids=Object.fromEntries(['lab-runtime','lab-side-pane','mobile-workspace-nav','mobile-commands','mobile-files','mobile-panel-title','mobile-terminal-back','tab-files','tab-commands'].map(id=>[id,element()]));
  const shell=element(),consolePane=element(),header=element();
  ids['lab-runtime'].querySelector=()=>consolePane;ids['lab-side-pane'].querySelector=()=>header;
- const doc={getElementById:id=>ids[id],querySelector:()=>shell,activeElement:null};
- const media={...element(),matches:mobile},viewport={...element(),height:844,scale:1};
+ const doc={getElementById:id=>ids[id],querySelector:()=>shell,activeElement:null,documentElement:element()};
+ const media={...element(),matches:mobile},viewport={...element(),height:844,width:390,offsetTop:0,offsetLeft:0,scale:1};
  const win={matchMedia:q=>{assert.equal(q,MOBILE_WORKSPACE_QUERY);return media;},visualViewport:viewport};
  let opened=0,returned=0,tab='';
  ids['tab-files'].addEventListener('click',()=>tab='files');
@@ -59,4 +59,20 @@ test('initial VM RAM is 1 GiB for mobile views and touch-only tablets, 2 GiB on 
  assert.equal(initialVmRam(win(true,false)),1024);
  assert.equal(initialVmRam(win(false,true)),1024);
  assert.equal(initialVmRam(win(false,false)),2048);
+});
+
+test('iOS keyboard pan tracks offset changes; leaving runtime clears every viewport override',()=>{
+ const {shell,viewport,ids,doc,ui,media}=setup();
+ assert.equal(doc.documentElement.classList.contains('lab-mobile-viewport-locked'),true);
+ viewport.height=460;viewport.offsetTop=210;viewport.width=390;viewport.dispatch('resize');
+ assert.equal(shell.style.getPropertyValue('--lab-visible-height'),'460px');
+ assert.equal(shell.style.getPropertyValue('--lab-visible-top'),'210px');
+ viewport.offsetTop=268;viewport.dispatch('scroll');
+ assert.equal(shell.style.getPropertyValue('--lab-visible-top'),'268px');
+ viewport.offsetTop=0;viewport.height=844;viewport.dispatch('resize');
+ assert.equal(shell.style.getPropertyValue('--lab-visible-top'),'0px');
+ assert.equal(shell.style.getPropertyValue('--lab-visible-height'),'844px');
+ ids['lab-runtime'].hidden=true;ui.reset();
+ for(const n of ['height','top','left','width'])assert.equal(shell.style.getPropertyValue('--lab-visible-'+n),undefined);
+ assert.equal(doc.documentElement.classList.contains('lab-mobile-viewport-locked'),false);
 });
