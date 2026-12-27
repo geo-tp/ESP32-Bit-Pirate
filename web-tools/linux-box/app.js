@@ -22,7 +22,8 @@ function initialFontSize(){
  }catch{}
  return fontDefault;
 }
-const term = new Terminal({convertEol:false,theme:terminalTheme(document.documentElement.dataset.theme),fontSize:initialFontSize()});
+// xterm 5.5 defaults to Courier, whose ligatures can corrupt Firefox's glyph metrics.
+const term = new Terminal({convertEol:false,fontFamily:'monospace',theme:terminalTheme(document.documentElement.dataset.theme),fontSize:initialFontSize()});
 attachThemeToggle(term,$('theme-toggle'));
 const fit = new FitAddon.FitAddon(); term.loadAddon(fit);term.open($('terminal'));new ResizeObserver(()=>{if(!$("terminal").hidden)fit.fit();}).observe($('terminal'));
 const fontMinus=$('terminal-font-minus'),fontPlus=$('terminal-font-plus');

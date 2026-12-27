@@ -1596,3 +1596,11 @@ html.lab-mobile-viewport-locked,html.lab-mobile-viewport-locked body {overflow:h
 
 .lab-mobile-command-form {display:none;}
 .lab-mobile-runtime .lab-mobile-command-form {display:flex;}
+
+/* Keep the DOM renderer and its width-measurement elements in the same
+   fixed-width grid. Firefox/Courier can otherwise measure repeated f as a
+   ligature (xterm.js #5156). */
+#terminal .xterm-rows,
+#terminal .xterm-width-cache-measure-container,
+#terminal .xterm-char-measure-element,
+#mobile-terminal-output {font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0;}
