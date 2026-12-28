@@ -1,24 +1,24 @@
-#if defined(DEVICE_STICKS3)
+#if defined(DEVICE_STICKS3) || defined(DEVICE_CHAIN_CAPTAIN)
 
-#include "StickInput.h"
+#include "M5ButtonInput.h"
 
-StickInput::StickInput() = default;
+M5ButtonInput::M5ButtonInput(m5::Button_Class& nextButton) : nextButton(nextButton) {}
 
-char StickInput::mapButton() {
+char M5ButtonInput::mapButton() {
     M5.update();
 
     if (M5.BtnA.wasPressed()) return KEY_OK;
     if (M5.BtnB.wasPressed()) return KEY_ARROW_LEFT;
-    if (M5.BtnPWR.wasPressed()) return KEY_ARROW_RIGHT;
+    if (nextButton.wasPressed()) return KEY_ARROW_RIGHT;
 
     return KEY_NONE;
 }
 
-char StickInput::readChar() {
+char M5ButtonInput::readChar() {
     return mapButton();
 }
 
-char StickInput::handler() {
+char M5ButtonInput::handler() {
     char c = KEY_NONE;
     while ((c = mapButton()) == KEY_NONE) {
         delay(10);
@@ -26,7 +26,7 @@ char StickInput::handler() {
     return c;
 }
 
-void StickInput::waitPress(uint32_t timeoutMs) {
+void M5ButtonInput::waitPress(uint32_t timeoutMs) {
     uint32_t start = millis();
     for (;;) {
         char c = mapButton();

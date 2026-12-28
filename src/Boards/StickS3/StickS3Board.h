@@ -3,7 +3,7 @@
 #ifdef DEVICE_STICKS3
 
 #include "Boards/Common/Views/M5DeviceView.h"
-#include "Boards/StickS3/StickInput.h"
+#include "Boards/Common/Inputs/M5ButtonInput.h"
 #include "Boards/Common/Serial/BoardHostSerial.h"
 
 class StickS3Board final {
@@ -16,7 +16,7 @@ public:
 private:
     BoardHostSerial hostSerial;
     M5DeviceView deviceView;
-    StickInput deviceInput;
+    M5ButtonInput deviceInput{M5.BtnPWR};
 };
 
 #endif

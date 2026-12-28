@@ -1,14 +1,20 @@
-#if defined(DEVICE_CARDPUTER) || defined(DEVICE_STICKS3)
+#if defined(DEVICE_CARDPUTER) || defined(DEVICE_STICKS3) || defined(DEVICE_CHAIN_CAPTAIN)
 
 #include "M5DeviceView.h"
+#include "Boards/Common/BoardSpi.h"
 #include "Data/WelcomeScreen.h"
+
+// Center the 240 x 135 M5 layouts on taller panels.
+static int contentTop() {
+    return std::max<int>(0, (M5.Lcd.height() - WELCOME_IMAGE_HEIGHT) / 2);
+}
 
 void M5DeviceView::initialize() {
     M5.Lcd.fillScreen(BACKGROUND_COLOR);
 }
 
 SPIClass& M5DeviceView::getSharedSpiInstance() {
-    return SPI;
+    return boardSpi;
 }
 
 void* M5DeviceView::getScreen() {
@@ -32,12 +38,12 @@ void M5DeviceView::logo() {
 
     // img  
     M5.Lcd.setSwapBytes(true);
-    M5.Lcd.pushImage(0, 0, WELCOME_IMAGE_WIDTH, WELCOME_IMAGE_HEIGHT, WelcomeScreen);
+    M5.Lcd.pushImage(0, contentTop(), WELCOME_IMAGE_WIDTH, WELCOME_IMAGE_HEIGHT, WelcomeScreen);
     M5.Lcd.setSwapBytes(false);
 
     // Box
     int boxX = 10;
-    int boxY = 97;
+    int boxY = contentTop() + 97;
     int boxW = M5.Lcd.width() - 20;
     int boxH = 26;
 
@@ -70,7 +76,7 @@ void M5DeviceView::show(PinoutConfig& config) {
         return;
     }
 
-    showModeName(mode, 5);
+    showModeName(mode, contentTop() + 5);
 
     if (mappings.empty()) {
         noMapping();
@@ -78,7 +84,7 @@ void M5DeviceView::show(PinoutConfig& config) {
     }
 
     int boxHeight = 24;
-    int startY = 25;
+    int startY = contentTop() + 25;
     int spacing = 4;
 
     for (size_t i = 0; i < mappings.size(); ++i) {
@@ -97,7 +103,7 @@ void M5DeviceView::show(PinoutConfig& config) {
 }
 
 void M5DeviceView::topBar(const std::string& title, bool submenu, bool searchBar) {
-   M5.Lcd.fillRect(0, 0, M5.Lcd.width(), TOP_BAR_SIZE, BACKGROUND_COLOR);
+   M5.Lcd.fillRect(0, 0, M5.Lcd.width(), contentTop() + TOP_BAR_SIZE, BACKGROUND_COLOR);
 
    M5.Lcd.setTextSize(2);
    M5.Lcd.setTextColor(TEXT_COLOR);
@@ -108,7 +114,7 @@ void M5DeviceView::topBar(const std::string& title, bool submenu, bool searchBar
     }
 
    int x = (M5.Lcd.width() -M5.Lcd.textWidth(text.c_str())) / 2;
-   M5.Lcd.setCursor(x, 16);
+   M5.Lcd.setCursor(x, contentTop() + 16);
    M5.Lcd.printf(text.c_str());
 }
 
@@ -118,77 +124,80 @@ void M5DeviceView::horizontalSelection(
     const std::string& description1,
     const std::string& description2) {
 
-    M5.Lcd.fillRect(0, TOP_BAR_SIZE, M5.Lcd.width(),M5.Lcd.height(), BACKGROUND_COLOR);
+    const int top = contentTop();
+    M5.Lcd.fillRect(0, top + TOP_BAR_SIZE, M5.Lcd.width(), M5.Lcd.height(), BACKGROUND_COLOR);
 
     // Description 1
     M5.Lcd.setTextSize(1.7);
     M5.Lcd.setTextColor(PRIMARY_COLOR);
-    M5.Lcd.setCursor((M5.Lcd.width() -M5.Lcd.textWidth(description1.c_str())) / 2, 46);
+    M5.Lcd.setCursor((M5.Lcd.width() -M5.Lcd.textWidth(description1.c_str())) / 2, top + 46);
     M5.Lcd.printf(description1.c_str());
 
     // Description 2
     M5.Lcd.setTextSize(1);
-    M5.Lcd.setCursor((M5.Lcd.width() -M5.Lcd.textWidth(description2.c_str())) / 2, 113);
+    M5.Lcd.setCursor((M5.Lcd.width() -M5.Lcd.textWidth(description2.c_str())) / 2, top + 113);
     M5.Lcd.printf(description2.c_str());
 
     // Option sélectionnée (nom)
     const std::string& option = options[selectedIndex];
-    M5.Lcd.fillRoundRect(37, 72, M5.Lcd.width() - 74, 50, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-    M5.Lcd.drawRoundRect(37, 72, M5.Lcd.width() - 74, 50, DEFAULT_ROUND_RECT, RECT_COLOR_LIGHT);
+    M5.Lcd.fillRoundRect(37, top + 72, M5.Lcd.width() - 74, 50, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
+    M5.Lcd.drawRoundRect(37, top + 72, M5.Lcd.width() - 74, 50, DEFAULT_ROUND_RECT, RECT_COLOR_LIGHT);
 
     M5.Lcd.setTextSize(2);
     M5.Lcd.setTextColor(TEXT_COLOR);
-    M5.Lcd.setCursor((M5.Lcd.width() -M5.Lcd.textWidth(option.c_str())) / 2, 90);
+    M5.Lcd.setCursor((M5.Lcd.width() -M5.Lcd.textWidth(option.c_str())) / 2, top + 90);
     M5.Lcd.printf(option.c_str());
 
     // Flèches gauche/droite
-    M5.Lcd.setCursor(15, 91);
+    M5.Lcd.setCursor(15, top + 91);
     M5.Lcd.printf("<");
-    M5.Lcd.setCursor(M5.Lcd.width() - 27, 91);
+    M5.Lcd.setCursor(M5.Lcd.width() - 27, top + 91);
     M5.Lcd.printf(">");
 }
 
 void M5DeviceView::welcomeSerial(const std::string& baudStr) {
     M5.Lcd.fillScreen(BACKGROUND_COLOR);
+    const int top = contentTop();
 
     // Top
-    M5.Lcd.setCursor(14, 28);
+    M5.Lcd.setCursor(14, top + 28);
     M5.Lcd.setTextSize(1.8);
     M5.Lcd.setTextColor(TEXT_COLOR);
     M5.Lcd.println("Open Serial (USB COM)");
 
     // Baud
     M5.Lcd.setTextSize(2);
-    M5.Lcd.fillRoundRect(8, 50, 220, 40, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-    M5.Lcd.drawRoundRect(8, 50, 220, 40, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
+    M5.Lcd.fillRoundRect(8, top + 50, 220, 40, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
+    M5.Lcd.drawRoundRect(8, top + 50, 220, 40, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
     M5.Lcd.setTextColor(TEXT_COLOR);
     auto baud = "Baudrate: " + baudStr;
     int16_t x = (M5.Lcd.width() - M5.Lcd.textWidth(baud.c_str())) / 2;
-    M5.Lcd.setCursor(x, 63);
+    M5.Lcd.setCursor(x, top + 63);
     M5.Lcd.printf(baud.c_str());
     
     // Sub
     M5.Lcd.setTextSize(1.5);
-    M5.Lcd.setCursor(10, 100);
+    M5.Lcd.setCursor(10, top + 100);
     M5.Lcd.println("Press any key in terminal");
 }
 
 void M5DeviceView::welcomeWeb(const std::string& ipStr) {
     M5.Lcd.fillScreen(BACKGROUND_COLOR);
 
-    M5.Lcd.setCursor(16, 34);
+    const int top = contentTop();
+    M5.Lcd.setCursor(16, top + 34);
     M5.Lcd.setTextSize(1.6);
     M5.Lcd.setTextColor(TEXT_COLOR);
     M5.Lcd.println("Open browser to connect");
 
     M5.Lcd.setTextSize(1.8);
-    M5.Lcd.fillRoundRect(8, 60, 220, 40, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
-    M5.Lcd.drawRoundRect(8, 60, 220, 40, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
+    M5.Lcd.fillRoundRect(8, top + 60, 220, 40, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
+    M5.Lcd.drawRoundRect(8, top + 60, 220, 40, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
 
     M5.Lcd.setTextColor(TEXT_COLOR);
     auto  ip = "http://" + ipStr;
     int16_t x = (M5.Lcd.width() - M5.Lcd.textWidth(ip.c_str())) / 2;
-    M5.Lcd.setCursor(x, 73);
+    M5.Lcd.setCursor(x, top + 73);
     M5.Lcd.printf( ip.c_str());
 
 }
@@ -212,7 +221,7 @@ void M5DeviceView::adapterMode(const std::string& adapterName, const std::string
 
     M5.Lcd.setTextSize(2);
     int16_t titleX = (M5.Lcd.width() - M5.Lcd.textWidth(adapterName.c_str())) / 2;
-    M5.Lcd.setCursor(titleX, 16);
+    M5.Lcd.setCursor(titleX, contentTop() + 16);
     M5.Lcd.println(adapterName.c_str());
 
     M5.Lcd.setTextSize(1);
@@ -222,7 +231,7 @@ void M5DeviceView::adapterMode(const std::string& adapterName, const std::string
         int col = i % 2;
         int row = i / 2;
         int boxX = 12 + (col * 112);
-        int boxY = 44 + (row * 16);
+        int boxY = contentTop() + 44 + (row * 16);
         int boxW = 104;
         M5.Lcd.fillRoundRect(boxX, boxY, boxW, 13, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
         M5.Lcd.drawRoundRect(boxX, boxY, boxW, 13, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
@@ -233,7 +242,7 @@ void M5DeviceView::adapterMode(const std::string& adapterName, const std::string
 
     M5.Lcd.setTextSize(1);
     int16_t descX = (M5.Lcd.width() - M5.Lcd.textWidth(description.c_str())) / 2;
-    int descY = detailRows > 2 ? 112 : 86;
+    int descY = contentTop() + (detailRows > 2 ? 112 : 86);
     M5.Lcd.setCursor(descX, descY);
     M5.Lcd.println(description.c_str());
     M5.Lcd.setTextColor(TEXT_COLOR_ALT, BACKGROUND_COLOR);
@@ -272,14 +281,14 @@ void M5DeviceView::showModeName(std::string& mode, int y) {
 
 void M5DeviceView::noMapping() {
     // Box frame
-    M5.Lcd.drawRoundRect(10, 28, M5.Lcd.width() - 20, 97, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
+    M5.Lcd.drawRoundRect(10, contentTop() + 28, M5.Lcd.width() - 20, 97, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
 
     // Description
     std::string map = "Nothing to display";
     M5.Lcd.setTextSize(1.5);
     M5.Lcd.setTextColor(TEXT_COLOR);
     int16_t titleX = (M5.Lcd.width() - M5.Lcd.textWidth(map.c_str())) / 2;
-    M5.Lcd.setCursor(titleX, 70);
+    M5.Lcd.setCursor(titleX, contentTop() + 70);
     M5.Lcd.printf(map.c_str());
 }
 
@@ -292,14 +301,14 @@ void M5DeviceView::showDetailedConfig(const PinoutConfig& config, int selectedIn
 
     uint8_t halfWidth = (M5.Lcd.width() - 20) / 2;
     uint8_t sizeY = 22;
-    uint8_t startY = 10;
+    uint8_t startY = contentTop() + 10;
     uint8_t stepY = 26;
     uint8_t margin = DEFAULT_MARGIN;
     uint8_t textOffsetY = 13;
     bool selected;
 
     M5.Lcd.setTextSize(2);
-    showModeName(mode, M5.Lcd.height() - 15);
+    showModeName(mode, M5.Lcd.height() - contentTop() - 15);
 
     M5.Lcd.setTextSize(1);
 
@@ -335,7 +344,7 @@ void M5DeviceView::loading() {
     M5.Lcd.fillRoundRect(20, 20, M5.Lcd.width() - 40, M5.Lcd.height() - 40, 5, RECT_COLOR_DARK);
     M5.Lcd.drawRoundRect(20, 20, M5.Lcd.width() - 40, M5.Lcd.height() - 40, 5, PRIMARY_COLOR);
     M5.Lcd.setTextColor(TEXT_COLOR);
-    M5.Lcd.drawString("Loading...", 75, 60);
+    M5.Lcd.drawString("Loading...", 75, contentTop() + 60);
 }
 
 void M5DeviceView::drawLogicTrace(uint8_t pin, const std::vector<uint8_t>& buffer, uint8_t step) {
@@ -372,7 +381,7 @@ void M5DeviceView::drawLogicTrace(uint8_t pin, const std::vector<uint8_t>& buffe
 
     // Center
     int x = (M5.Lcd.width() - canvasWidth) / 2;
-    int y = 60;  // vertical offset
+    int y = contentTop() + 60;
     canvas.pushSprite(x, y);
 
     canvas.deleteSprite();
@@ -401,7 +410,7 @@ void M5DeviceView::drawAnalogicTrace(uint8_t pin, const std::vector<uint8_t>& bu
     // Pin num
     canvas.drawString("GPIO " + String(pin), 5, 0);
 
-    canvas.pushSprite(0, 35);
+    canvas.pushSprite(0, contentTop() + 35);
     canvas.deleteSprite();
 }
 
