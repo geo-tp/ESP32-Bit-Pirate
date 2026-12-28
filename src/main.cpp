@@ -9,6 +9,7 @@
 #include <Boards/Cardputer/CardputerDeviceView.h>
 #include <Boards/Cardputer/CardputerInput.h>
 #include <Boards/Cardputer/CardputerTerminalView.h>
+#include <Boards/ChainCaptain/ChainCaptainBoard.h>
 #include <Boards/StickS3/StickS3Board.h>
 #include <Boards/StampS3/StampS3Board.h>
 #include <Boards/S3DevKit/S3DevKitBoard.h>
@@ -55,7 +56,7 @@ the main loop through the ActionDispatcher.
     * WebTerminalInput     -> keystrokes/events from a browser WebSocket.
 
 - Device Input: physical buttons on the device.
-    * StickInput, TEmbedInput, StampS3Input, DefaultInput -> button/encoders.
+    * M5ButtonInput, TEmbedInput, StampS3Input, DefaultInput -> button/encoders.
 
 - ActionDispatcher: the central loop that reads user actions,
   dispatches them to controllers/services, and keeps the system running.
@@ -99,6 +100,12 @@ void setup() {
 
     #if defined(DEVICE_STICKS3)
         StickS3Board board;
+        board.initialize();
+        IDeviceView& deviceView = board.getDeviceView();
+        IInput& deviceInput = board.getDeviceInput();
+        IHostSerial& hostSerial = board.getHostSerial();
+    #elif defined(DEVICE_CHAIN_CAPTAIN)
+        ChainCaptainBoard board;
         board.initialize();
         IDeviceView& deviceView = board.getDeviceView();
         IInput& deviceInput = board.getDeviceInput();
