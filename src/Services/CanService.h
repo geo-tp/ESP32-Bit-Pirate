@@ -4,11 +4,12 @@
 #include <vector>
 #include <mcp2515.h>
 #include <Arduino.h>
+#include "Boards/Common/BoardSpi.h"
 #include "Interfaces/ICanService.h"
 
 // Must be global to work, cs pin needs to be set at compile time
-#ifdef DEVICE_TEMBEDS3CC1101
-    MCP2515 mcp2515 = MCP2515(CAN_CS_PIN, 10000000, &SPI); // avoid screen conflicts
+#if defined(DEVICE_TEMBEDS3CC1101) || defined(DEVICE_SPI_HSPI)
+    MCP2515 mcp2515 = MCP2515(CAN_CS_PIN, 10000000, &boardSpi); // avoid screen conflicts
 #else 
     MCP2515 mcp2515 = MCP2515(CAN_CS_PIN);
 #endif

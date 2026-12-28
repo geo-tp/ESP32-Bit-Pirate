@@ -1,14 +1,15 @@
 #include "SdService.h"
+#include "Boards/Common/BoardSpi.h"
 
 SdService::SdService() {}
 
 bool SdService::configure(uint8_t clkPin, uint8_t misoPin, uint8_t mosiPin, uint8_t csPin) {
     if (sdCardMounted) return true;
 
-    SPI.begin(clkPin, misoPin, mosiPin, csPin);
+    boardSpi.begin(clkPin, misoPin, mosiPin, csPin);
     delay(10);
 
-    if (!SD.begin(csPin, SPI)) {
+    if (!SD.begin(csPin, boardSpi)) {
         sdCardMounted = false;
         return false;
     }
@@ -19,7 +20,7 @@ bool SdService::configure(uint8_t clkPin, uint8_t misoPin, uint8_t mosiPin, uint
 
 void SdService::end() {
     SD.end();
-    SPI.end();
+    boardSpi.end();
     sdCardMounted = false;
 }
 

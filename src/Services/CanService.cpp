@@ -15,9 +15,9 @@ void CanService::configure(uint8_t cs, uint8_t sck, uint8_t miso, uint8_t mosi, 
 }
 
 void CanService::reset() {
-    SPI.end();
+    boardSpi.end();
     delay(10);
-    SPI.begin(sckPin, misoPin, mosiPin, csPin);
+    boardSpi.begin(sckPin, misoPin, mosiPin, csPin);
     delay(50);
     mcp2515.reset();
     mcp2515.setBitrate(resolveBitrate(kbps));
@@ -25,7 +25,7 @@ void CanService::reset() {
 }
 
 void CanService::end() {
-    SPI.end();
+    boardSpi.end();
 }
 
 bool CanService::sendFrame(uint32_t id, const std::vector<uint8_t>& data) {

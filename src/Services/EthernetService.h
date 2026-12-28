@@ -1,7 +1,7 @@
 #pragma once
 #include <array>
 #include <string>
-#include <SPI.h>
+#include "Boards/Common/BoardSpi.h"
 #include <ETH.h>
 #include "Interfaces/IEthernetService.h"
 
@@ -17,7 +17,7 @@ public:
                  int8_t pinIRQ,
                  uint32_t spiHz,
                  const std::array<uint8_t,6>& chosenMac,
-                 SPIClass* spi = &SPI,
+                 SPIClass* spi = &boardSpi,
                  uint8_t phyAddr = 1) override;
 
   bool beginDHCP(unsigned long timeoutMs) override;

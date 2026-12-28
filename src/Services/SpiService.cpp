@@ -1,4 +1,5 @@
 #include "Services/SpiService.h"
+#include "Boards/Common/BoardSpi.h"
 #include "Data/FlashDatabase.h"
 #include <ESP32SPISlave.h>
 #include "driver/spi_slave.h"
@@ -13,7 +14,7 @@ void SpiService::configure(uint8_t mosi, uint8_t miso, uint8_t sclk, uint8_t cs,
     end();
     csPin = cs;
     spiFrequency = frequency;
-    SPI.begin(sclk, miso, mosi, cs);
+    boardSpi.begin(sclk, miso, mosi, cs);
     // Preload the output latch before enabling outputs (digitalWrite requires
     // pinMode first on Arduino-ESP32 3.x). Keep CS inactive before WP/HOLD.
     gpio_set_level(static_cast<gpio_num_t>(cs), HIGH);
@@ -32,7 +33,7 @@ void SpiService::configure(uint8_t mosi, uint8_t miso, uint8_t sclk, uint8_t cs,
 }
 
 void SpiService::end() {
-    SPI.end();
+    boardSpi.end();
     for (int8_t pin : {wpPin, holdPin}) {
         if (pin >= 0) pinMode(pin, INPUT);
     }
@@ -40,26 +41,26 @@ void SpiService::end() {
 }
 
 void SpiService::beginTransaction() {
-    SPI.beginTransaction(SPISettings(spiFrequency, MSBFIRST, SPI_MODE0));
+    boardSpi.beginTransaction(SPISettings(spiFrequency, MSBFIRST, SPI_MODE0));
     digitalWrite(csPin, LOW);
 }
 
 void SpiService::endTransaction() {
     digitalWrite(csPin, HIGH);
-    SPI.endTransaction();
+    boardSpi.endTransaction();
 }
 
 uint8_t SpiService::transfer(uint8_t data) {
-    return SPI.transfer(data);
+    return boardSpi.transfer(data);
 }
 
 std::string SpiService::readFlashID() {
     uint8_t id[3] = {0};
 
     beginTransaction();
-    SPI.transfer(0x9F);  // JEDEC ID command
+    boardSpi.transfer(0x9F);  // JEDEC ID command
     for (uint8_t& byte : id) {
-        byte = SPI.transfer(0x00);
+        byte = boardSpi.transfer(0x00);
     }
     endTransaction();
 
@@ -70,9 +71,9 @@ std::string SpiService::readFlashID() {
 
 void SpiService::readFlashIdRaw(uint8_t* buffer) {
     beginTransaction();
-    SPI.transfer(0x9F);  // JEDEC ID command
+    boardSpi.transfer(0x9F);  // JEDEC ID command
     for (int i = 0; i < 3; ++i) {
-        buffer[i] = SPI.transfer(0x00);
+        buffer[i] = boardSpi.transfer(0x00);
     }
     endTransaction();
 }
@@ -113,20 +114,20 @@ bool SpiService::writeFlashPatch(uint32_t address, const std::vector<uint8_t>& d
 // #### SPI FLASH PROTOCOL ######
 // Dedicated transaction at the caller's frequency; independent of the configured bus speed.
 void SpiService::flashBeginTransaction(uint32_t frequency) {
-    SPI.beginTransaction(SPISettings(frequency, MSBFIRST, SPI_MODE0));
+    boardSpi.beginTransaction(SPISettings(frequency, MSBFIRST, SPI_MODE0));
     digitalWrite(csPin, LOW);
 }
 
 void SpiService::flashEndTransaction() {
     digitalWrite(csPin, HIGH);
-    SPI.endTransaction();
+    boardSpi.endTransaction();
 }
 
 void SpiService::flashSendAddress(uint32_t address, bool fourByte) {
-    if (fourByte) SPI.transfer((address >> 24) & 0xFF);
-    SPI.transfer((address >> 16) & 0xFF);
-    SPI.transfer((address >> 8) & 0xFF);
-    SPI.transfer(address & 0xFF);
+    if (fourByte) boardSpi.transfer((address >> 24) & 0xFF);
+    boardSpi.transfer((address >> 16) & 0xFF);
+    boardSpi.transfer((address >> 8) & 0xFF);
+    boardSpi.transfer(address & 0xFF);
 }
 
 // Dedicated 0x13 addresses the entire large chip without changing its address mode.
@@ -135,9 +136,9 @@ bool SpiService::flashReadAt(const FlashChipInfo* chip, uint32_t frequency, uint
     if (!buffer || !flashRangeSupported(chip, address, length)) return false;
     const bool fourByte = chip->capacityBytes > flashAddressLimit;
     flashBeginTransaction(frequency);
-    SPI.transfer(fourByte ? 0x13 : 0x03);
+    boardSpi.transfer(fourByte ? 0x13 : 0x03);
     flashSendAddress(address, fourByte);
-    for (size_t i = 0; i < length; ++i) buffer[i] = SPI.transfer(0x00);
+    for (size_t i = 0; i < length; ++i) buffer[i] = boardSpi.transfer(0x00);
     flashEndTransaction();
     return true;
 }
@@ -152,14 +153,14 @@ void SpiService::flashCooperate(uint32_t& lastYield) {
 
 void SpiService::flashCommand(uint32_t frequency, uint8_t opcode) {
     flashBeginTransaction(frequency);
-    SPI.transfer(opcode);
+    boardSpi.transfer(opcode);
     flashEndTransaction();
 }
 
 uint8_t SpiService::flashReadStatus(uint32_t frequency) {
     flashBeginTransaction(frequency);
-    SPI.transfer(0x05);
-    const uint8_t value = SPI.transfer(0);
+    boardSpi.transfer(0x05);
+    const uint8_t value = boardSpi.transfer(0);
     flashEndTransaction();
     return value;
 }
@@ -230,9 +231,9 @@ bool SpiService::flashProgramAt(const FlashChipInfo* chip, uint32_t frequency, u
         const size_t count = std::min<size_t>(256 - current % 256, length - offset);
         if (!flashWriteEnable(frequency)) return false;
         flashBeginTransaction(frequency);
-        SPI.transfer(fourByte ? 0x12 : 0x02);
+        boardSpi.transfer(fourByte ? 0x12 : 0x02);
         flashSendAddress(current, fourByte);
-        for (size_t i = 0; i < count; ++i) SPI.transfer(data[offset + i]);
+        for (size_t i = 0; i < count; ++i) boardSpi.transfer(data[offset + i]);
         flashEndTransaction();
         if (!flashWaitReady(frequency, flashProgramTimeoutMs) ||
             !flashVerify(chip, frequency, current, data + offset, count)) return false;
@@ -260,7 +261,7 @@ bool SpiService::flashEraseBlockAt(const FlashChipInfo* chip, uint32_t frequency
     bool success = flashWriteEnable(frequency);
     if (success) {
         flashBeginTransaction(frequency);
-        SPI.transfer(chip->eraseOpcode);
+        boardSpi.transfer(chip->eraseOpcode);
         flashSendAddress(addr, chip->capacityBytes > flashAddressLimit);
         flashEndTransaction();
         success = flashWaitReady(frequency, flashBlockEraseTimeoutMs);
@@ -395,7 +396,7 @@ void SpiService::startSlave(int sclk, int miso, int mosi, int cs) {
     spiSlave.setDataMode(SPI_MODE0);
     spiSlave.setQueueSize(1);
     spiSlave.setUserPostTransCbAndArg(slaveTransactionCallback, nullptr);
-    spiSlave.begin(FSPI, sclk, miso, mosi, cs);
+    spiSlave.begin(boardSpiBus, sclk, miso, mosi, cs);
     
     spiSlave.queue(slave_tx_buf, slave_rx_buf, SLAVE_BUFFER_SIZE);
     spiSlave.trigger();    
@@ -416,7 +417,7 @@ void SpiService::stopSlave(int sclk, int miso, int mosi, int cs) {
     memset(slave_tx_buf, 0, SLAVE_BUFFER_SIZE);
 
     spiSlave.end();
-    spi_slave_free(SPI2_HOST);   // FSPI
+    spi_slave_free(boardSpiBus == HSPI ? SPI3_HOST : SPI2_HOST);
 }
 
 bool SpiService::isSlave() const {
@@ -455,10 +456,10 @@ bool SpiService::initEeprom(
     bool small) 
 {
     if (eepromInitialized) return true;
-    SPI.end();
+    boardSpi.end();
 
    // Crée l'objet au moment de l'init (comme tu veux)
-    eeprom = new EEPROM_SPI_WE(&SPI, cs, wp, eepromFrequency);
+    eeprom = new EEPROM_SPI_WE(&boardSpi, cs, wp, eepromFrequency);
 
     // Init eeprom
     if (!eeprom->init(sclk, miso, mosi, cs, wp)) return false;

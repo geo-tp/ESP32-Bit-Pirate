@@ -636,6 +636,9 @@ public:
         #ifdef ETHERNET_IRQ_PIN
             ethernetIrqPin = ETHERNET_IRQ_PIN;
         #endif
+        #ifdef ETHERNET_RST_PIN
+            ethernetRstPin = ETHERNET_RST_PIN;
+        #endif
         #ifdef SUBGHZ_SCK_PIN
             subGhzSckPin = SUBGHZ_SCK_PIN;
         #endif

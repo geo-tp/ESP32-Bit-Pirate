@@ -4,7 +4,7 @@
 EthernetService* EthernetService::s_self = nullptr;
 
 EthernetService::EthernetService()
-: _spi(&SPI),
+: _spi(&boardSpi),
   _pinCS(-1), _pinRST(-1), _pinSCK(-1), _pinMISO(-1), _pinMOSI(-1), _pinIRQ(-1),
   _spiHz(8000000),
   _phyAddr(1),
@@ -24,7 +24,7 @@ bool EthernetService::configure(int8_t pinCS, int8_t pinRST, int8_t pinSCK, int8
   _pinMOSI = pinMOSI;
   _pinIRQ = pinIRQ;
   _spiHz = spiHz;
-  _spi = spi ? spi : &SPI;
+  _spi = spi ? spi : &boardSpi;
   _phyAddr = phyAddr;
   _mac = chosenMac;
 
