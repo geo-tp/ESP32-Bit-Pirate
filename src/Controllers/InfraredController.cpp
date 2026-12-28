@@ -184,6 +184,7 @@ void InfraredController::handleCommand(const TerminalCommand& command) {
     if (command.getRoot() == "config")            handleConfig();
     else if (command.getRoot() == "send")         handleSend(command);
     else if (command.getRoot() == "receive")      handleReceive();
+    else if (command.getRoot() == "read")      handleReceive();
     else if (command.getRoot() == "devicebgone")  handleDeviceBgone();
     else if (command.getRoot() == "remote")       handleRemote();
     else if (command.getRoot() == "replay")       handleReplay(command);
