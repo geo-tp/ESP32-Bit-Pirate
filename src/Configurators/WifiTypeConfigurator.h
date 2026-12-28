@@ -2,7 +2,7 @@
 
 #include <Enums/TerminalTypeEnum.h>
 #include <Boards/Cardputer/CardWifiSetup.h>
-#include <Boards/StickS3/StickWifiSetup.h>
+#include <Boards/Common/Wifi/M5WifiSetup.h>
 #include <Boards/Common/Wifi/DefaultWifiSetup.h>
 #include <Boards/TEmbed/TembedWifiSetup.h>
 #include <Boards/TDisplayS3/TdisplayWifiSetup.h>
