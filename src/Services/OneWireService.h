@@ -1,6 +1,7 @@
 #pragma once
 
-#include <OneWire.h>
+// OneWireNg also ships a OneWire.h compatibility layer.
+#include "../../lib/OneWire/OneWire.h"
 #include <vector>
 #include "Interfaces/IOneWireService.h"
 #include "OneWireNg_CurrentPlatform.h"
