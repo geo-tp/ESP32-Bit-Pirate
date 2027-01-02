@@ -393,6 +393,7 @@ void HelpShell::cmdCan() {
     printHeader("CAN (MCP2515)");
     static const char* const lines[] = {
         "sniff                - Print all received frames",
+        "record [file]        - Record frames to GVRET CSV",
         "send [id]            - Send frame with given ID",
         "receive [id]         - Capture frames with ID",
         "status               - State of the CAN controller",

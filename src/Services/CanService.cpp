@@ -43,15 +43,35 @@ bool CanService::readFrame(struct can_frame& outFrame) {
     return mcp2515.readMessage(&outFrame) == MCP2515::ERROR_OK;
 }
 
+bool CanService::readFrame(CanFrame& outFrame) {
+    struct can_frame raw{};
+    if (!readFrame(raw)) return false;
+
+    outFrame = CanFrame{};
+    outFrame.extended = (raw.can_id & CAN_EFF_FLAG) != 0;
+    outFrame.remoteRequest = (raw.can_id & CAN_RTR_FLAG) != 0;
+    outFrame.id = raw.can_id & (outFrame.extended ? CAN_EFF_MASK : CAN_SFF_MASK);
+    outFrame.dlc = raw.can_dlc > 8 ? 8 : raw.can_dlc;
+    if (!outFrame.remoteRequest && outFrame.dlc > 0) {
+        memcpy(outFrame.data, raw.data, outFrame.dlc);
+    }
+    return true;
+}
+
 std::string CanService::readFrameAsString() {
-    struct can_frame frame;
+    CanFrame frame;
     if (!readFrame(frame)) return "";
 
     char buffer[64];
-    snprintf(buffer, sizeof(buffer), "| ID: 0x%03X | DLC: %d | Data:", frame.can_id, frame.can_dlc);
+    snprintf(buffer, sizeof(buffer),
+             frame.extended ? "| ID: 0x%08lX | DLC: %u |" : "| ID: 0x%03lX | DLC: %u |",
+             static_cast<unsigned long>(frame.id),
+             static_cast<unsigned>(frame.dlc));
 
     std::string result = buffer;
-    for (int i = 0; i < frame.can_dlc; ++i) {
+    if (frame.remoteRequest) return result + " RTR";
+    result += " Data:";
+    for (uint8_t i = 0; i < frame.dlc; ++i) {
         snprintf(buffer, sizeof(buffer), " %02X", frame.data[i]);
         result += buffer;
     }

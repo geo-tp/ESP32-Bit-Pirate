@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "Models/CanFrame.h"
+
 class ICanService {
 public:
     virtual ~ICanService() = default;
@@ -17,6 +19,7 @@ public:
     virtual void flush() = 0;
 
     virtual bool sendFrame(uint32_t id, const std::vector<uint8_t>& data) = 0;
+    virtual bool readFrame(CanFrame& outFrame) = 0;
     virtual std::string readFrameAsString() = 0;
 
     virtual uint32_t closestSupportedBitrate(uint32_t kbps) = 0;

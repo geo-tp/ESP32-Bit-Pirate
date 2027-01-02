@@ -3,6 +3,7 @@
 #include "Controllers/CanController.h"
 #include "../Inputs/FakeInput.h"
 #include "../Services/FakeCanService.h"
+#include "../Services/FakeLittleFsService.h"
 #include "../Services/FakeUtilityService.h"
 #include "../Views/FakeTerminalView.h"
 
@@ -13,6 +14,7 @@ struct CanControllerFixture {
     FakeInput input;
     FakeUtilityService utility;
     FakeCanService canService;
+    FakeLittleFsService littleFs;
     ArgTransformer transformer;
     UserInputManager userInput{view, input, transformer};
     HelpShell helpShell{view, input, userInput};
@@ -22,6 +24,7 @@ struct CanControllerFixture {
         userInput,
         utility,
         canService,
+        littleFs,
         transformer,
         helpShell
     };
@@ -263,7 +266,167 @@ void test_unknown_command_displays_can_help() {
 
     TEST_ASSERT_TRUE(fixture.view.contains("Unknown command. Available CAN commands"));
     TEST_ASSERT_TRUE(fixture.view.contains("CAN (MCP2515)"));
+    TEST_ASSERT_TRUE(fixture.view.contains("record [file]"));
     TEST_ASSERT_TRUE(fixture.view.contains("send [id]"));
+}
+
+void test_record_writes_gvret_csv_header_and_standard_frame() {
+    CanControllerFixture fixture;
+    fixture.utility.useMicrosecondClock = true;
+    fixture.utility.currentNowUs = 123456;
+    fixture.canService.receivedCanFrames.push_back(
+        CanFrame{0x5EB, false, 8, {0xE8, 0x45, 0x85, 0x4B, 0x4A, 0x28, 0x36, 0x69}});
+    fixture.input.queueReadChar('\n');
+
+    fixture.controller.handleCommand(TerminalCommand("record", "can_test"));
+
+    TEST_ASSERT_TRUE(fixture.littleFs.exists("/can_test.csv"));
+    std::string content;
+    TEST_ASSERT_TRUE(fixture.littleFs.readAll("/can_test.csv", content));
+    const std::string expected =
+        "Time Stamp,ID,Extended,Dir,Bus,LEN,D1,D2,D3,D4,D5,D6,D7,D8\n"
+        "123456,000005EB,false,Rx,0,8,E8,45,85,4B,4A,28,36,69,\n";
+    TEST_ASSERT_EQUAL_STRING(expected.c_str(), content.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.canService.resetCalls);
+    TEST_ASSERT_TRUE(fixture.view.contains("/can_test.csv"));
+    TEST_ASSERT_TRUE(fixture.view.contains("web file manager"));
+    TEST_ASSERT_TRUE(fixture.view.contains("File -> Load Logs -> GVRET/CSV"));
+}
+
+void test_record_preserves_extended_frame_pads_payload_and_uses_default_filename() {
+    CanControllerFixture fixture;
+    fixture.utility.currentNowMs = 4200;
+    fixture.utility.useMicrosecondClock = true;
+    fixture.utility.currentNowUs = 987654;
+    fixture.canService.receivedCanFrames.push_back(
+        CanFrame{0x18DAF110, true, 3, {0x02, 0x01, 0x0C, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}});
+    fixture.input.queueReadChar('\r');
+
+    fixture.controller.handleCommand(TerminalCommand("record"));
+
+    TEST_ASSERT_TRUE(fixture.littleFs.exists("/can_4200.csv"));
+    std::string content;
+    TEST_ASSERT_TRUE(fixture.littleFs.readAll("/can_4200.csv", content));
+    const std::string expected =
+        "Time Stamp,ID,Extended,Dir,Bus,LEN,D1,D2,D3,D4,D5,D6,D7,D8\n"
+        "987654,18DAF110,true,Rx,0,3,02,01,0C,00,00,00,00,00,\n";
+    TEST_ASSERT_EQUAL_STRING(expected.c_str(), content.c_str());
+}
+
+void test_record_timestamps_span_32_bit_microsecond_boundary() {
+    CanControllerFixture fixture;
+    fixture.utility.queueNowMs(4294967);
+    fixture.utility.queueNowMs(4294967);
+    fixture.utility.queueNowMs(4294967);
+    fixture.utility.queueNowMs(4294968);
+    fixture.canService.receivedCanFrames.push_back(CanFrame{1});
+    fixture.canService.receivedCanFrames.push_back(CanFrame{2});
+    fixture.input.queueReadChar('\0');
+    fixture.input.queueReadChar('\n');
+
+    fixture.controller.handleCommand(TerminalCommand("record", "wrap"));
+    std::string content;
+    TEST_ASSERT_TRUE(fixture.littleFs.readAll("/wrap.csv", content));
+    TEST_ASSERT_TRUE(content.find("\n4294967000,00000001,") != std::string::npos);
+    TEST_ASSERT_TRUE(content.find("\n4294968000,00000002,") != std::string::npos);
+}
+
+void test_record_skips_remote_requests() {
+    CanControllerFixture fixture;
+    fixture.canService.receivedCanFrames.push_back(CanFrame{0x123, false, 8, {}, true});
+    fixture.input.queueReadChar('\n');
+
+    fixture.controller.handleCommand(TerminalCommand("record", "remote"));
+    std::string content;
+    TEST_ASSERT_TRUE(fixture.littleFs.readAll("/remote.csv", content));
+    TEST_ASSERT_EQUAL_STRING("Time Stamp,ID,Extended,Dir,Bus,LEN,D1,D2,D3,D4,D5,D6,D7,D8\n",
+                             content.c_str());
+    TEST_ASSERT_TRUE(fixture.view.contains("Skipped 1 remote request"));
+    TEST_ASSERT_TRUE(fixture.view.contains("Saved 0 frame(s)"));
+}
+
+void test_record_rejects_unmounted_littlefs() {
+    CanControllerFixture fixture;
+    fixture.littleFs.mountedFlag = false;
+    fixture.littleFs.beginResult = false;
+
+    fixture.controller.handleCommand(TerminalCommand("record", "can_test"));
+
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.littleFs.beginCalls);
+    TEST_ASSERT_TRUE(fixture.littleFs.files.empty());
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.canService.resetCalls);
+    TEST_ASSERT_TRUE(fixture.view.contains("LittleFS not mounted"));
+}
+
+void test_record_rejects_insufficient_littlefs_space() {
+    CanControllerFixture fixture;
+    fixture.littleFs.freeBytesValue = 1024;
+
+    fixture.controller.handleCommand(TerminalCommand("record", "can_test"));
+
+    TEST_ASSERT_TRUE(fixture.littleFs.files.empty());
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.canService.resetCalls);
+    TEST_ASSERT_TRUE(fixture.view.contains("Not enough LittleFS space"));
+}
+
+void test_record_rejects_invalid_filename() {
+    CanControllerFixture fixture;
+
+    fixture.controller.handleCommand(TerminalCommand("record", "../escape.csv"));
+
+    TEST_ASSERT_TRUE(fixture.littleFs.files.empty());
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.canService.resetCalls);
+    TEST_ASSERT_TRUE(fixture.view.contains("Invalid filename"));
+}
+
+void test_record_batches_multiple_frames_and_resets_after_inactivity() {
+    CanControllerFixture fixture;
+    fixture.utility.useMicrosecondClock = true;
+    fixture.utility.currentNowUs = 1000;
+
+    for (int i = 0; i < 25; ++i) {
+        fixture.utility.queueNowMs(0);
+    }
+    fixture.utility.queueNowMs(3001);
+    fixture.utility.queueNowMs(3001);
+
+    for (uint8_t i = 0; i < 12; ++i) {
+        fixture.canService.receivedCanFrames.push_back(
+            CanFrame{static_cast<uint32_t>(0x100 + i), false, 2, {i, static_cast<uint8_t>(i + 1), 0, 0, 0, 0, 0, 0}});
+        fixture.input.queueReadChar('\0');
+    }
+    fixture.input.queueReadChar('\n');
+
+    fixture.controller.handleCommand(TerminalCommand("record", "batch_test.csv"));
+
+    TEST_ASSERT_EQUAL_UINT32(2, fixture.canService.resetCalls);
+    TEST_ASSERT_TRUE(fixture.littleFs.exists("/batch_test.csv"));
+    std::string content;
+    TEST_ASSERT_TRUE(fixture.littleFs.readAll("/batch_test.csv", content));
+    TEST_ASSERT_TRUE(content.find("1000,00000100,false,Rx,0,2,00,01,00,00,00,00,00,00,\n") != std::string::npos);
+    TEST_ASSERT_TRUE(content.find("1000,0000010B,false,Rx,0,2,0B,0C,00,00,00,00,00,00,\n") != std::string::npos);
+    TEST_ASSERT_TRUE(fixture.view.contains("Saved 12 frame(s)"));
+}
+
+void test_record_stops_when_littlefs_space_budget_reached() {
+    CanControllerFixture fixture;
+    fixture.littleFs.freeBytesValue = 4096;
+    fixture.utility.useMicrosecondClock = true;
+    fixture.utility.currentNowUs = 50000;
+
+    for (int i = 0; i < 50; ++i) {
+        fixture.canService.receivedCanFrames.push_back(
+            CanFrame{0x200, false, 8, {0xAA, 0xBB, 0xCC, 0xDD, 0x11, 0x22, 0x33, 0x44}});
+        fixture.input.queueReadChar('\0');
+    }
+
+    fixture.controller.handleCommand(TerminalCommand("record", "bounded"));
+
+    TEST_ASSERT_TRUE(fixture.littleFs.exists("/bounded.csv"));
+    const size_t fileSize = fixture.littleFs.getFileSize("/bounded.csv");
+    TEST_ASSERT_TRUE(fileSize > 58);
+    TEST_ASSERT_TRUE(fileSize <= 2048);
+    TEST_ASSERT_TRUE(fixture.view.contains("space limit reached"));
 }
 
 }  // namespace can_controller_tests
@@ -288,4 +451,13 @@ void runCanControllerTests() {
     RUN_TEST(test_ensure_configured_prompts_once_then_reapplies_configuration);
     RUN_TEST(test_ensure_configured_retries_after_probe_failure);
     RUN_TEST(test_unknown_command_displays_can_help);
+    RUN_TEST(test_record_writes_gvret_csv_header_and_standard_frame);
+    RUN_TEST(test_record_preserves_extended_frame_pads_payload_and_uses_default_filename);
+    RUN_TEST(test_record_timestamps_span_32_bit_microsecond_boundary);
+    RUN_TEST(test_record_skips_remote_requests);
+    RUN_TEST(test_record_rejects_unmounted_littlefs);
+    RUN_TEST(test_record_rejects_insufficient_littlefs_space);
+    RUN_TEST(test_record_rejects_invalid_filename);
+    RUN_TEST(test_record_batches_multiple_frames_and_resets_after_inactivity);
+    RUN_TEST(test_record_stops_when_littlefs_space_budget_reached);
 }
