@@ -15,7 +15,7 @@ public:
     mutable uint32_t lastSleepUs = 0;
     bool advanceTimeOnSleep = false;
     bool useMicrosecondClock = false;
-    mutable uint32_t currentNowUs = 0;
+    mutable uint64_t currentNowUs = 0;
     uint32_t randomValue = 0;
     int32_t randomRangeValue = 0;
 
@@ -28,6 +28,8 @@ public:
     }
 
     uint32_t nowUs() const override { return useMicrosecondClock ? currentNowUs : currentNowMs * 1000; }
+
+    uint64_t nowUs64() const override { return useMicrosecondClock ? currentNowUs : currentNowMs * 1000ULL; }
 
     void sleepMs(uint32_t durationMs) const override {
         ++sleepMsCalls;

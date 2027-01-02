@@ -1,10 +1,15 @@
 #include "CanController.h"
 
+#include <cctype>
+#include <cstdio>
+#include <cstring>
+
 CanController::CanController(ITerminalView& terminalView,
                              IInput& terminalInput,
                              UserInputManager& userInputManager,
                              IUtilityService& utilityService,
                              ICanService& canService,
+                             ILittleFsService& littleFsService,
                              ArgTransformer& argTransformer,
                              HelpShell& helpShell)
     : terminalView(terminalView),
@@ -12,6 +17,7 @@ CanController::CanController(ITerminalView& terminalView,
       userInputManager(userInputManager),
       utilityService(utilityService),
       canService(canService),
+      littleFsService(littleFsService),
       argTransformer(argTransformer),
       helpShell(helpShell) {}
 
@@ -20,6 +26,7 @@ Entry point for CAN commands
 */
 void CanController::handleCommand(const TerminalCommand& cmd) {
     if (cmd.getRoot() == "sniff")          handleSniff();
+    else if (cmd.getRoot() == "record")    handleRecord(cmd);
     else if (cmd.getRoot() == "send")      handleSend(cmd);
     else if (cmd.getRoot() == "receive")   handleReceive(cmd);
     else if (cmd.getRoot() == "status")    handleStatus();
@@ -58,6 +65,202 @@ void CanController::handleSniff() {
             break;
         }
     }
+}
+
+/*
+Resolve and validate a root LittleFS .csv filename for CAN recording
+*/
+bool CanController::resolveRecordPath(const std::string& requestedName, std::string& outPath) {
+    if (requestedName.empty()) {
+        outPath = "/can_" + std::to_string(utilityService.nowMs()) + ".csv";
+        return true;
+    }
+
+    std::string name = requestedName;
+    if (!name.empty() && name[0] == '/') {
+        name.erase(0, 1);
+    }
+
+    if (name.empty() || name[0] == '.' ||
+        name.find("..") != std::string::npos ||
+        name.find('/') != std::string::npos ||
+        name.find('\\') != std::string::npos ||
+        name.find('\0') != std::string::npos) {
+        return false;
+    }
+
+    for (char c : name) {
+        const unsigned char uc = static_cast<unsigned char>(c);
+        if (!(std::isalnum(uc) || c == '_' || c == '-' || c == '.')) {
+            return false;
+        }
+    }
+
+    const bool hasCsvExt = name.size() >= 4 &&
+                           argTransformer.toLower(name.substr(name.size() - 4)) == ".csv";
+    if (!hasCsvExt) {
+        name += ".csv";
+    }
+
+    outPath = "/" + name;
+    return true;
+}
+
+/*
+Record CAN frames to a SavvyCAN-compatible GVRET CSV file in LittleFS
+*/
+void CanController::handleRecord(const TerminalCommand& cmd) {
+    std::string path;
+    if (!cmd.getArgs().empty() || !resolveRecordPath(cmd.getSubcommand(), path)) {
+        terminalView.println("\n❌ CAN Record: Invalid filename. Use a root filename like 'can_log.csv'.");
+        return;
+    }
+
+    if (!littleFsService.mounted()) {
+        littleFsService.begin();
+        if (!littleFsService.mounted()) {
+            terminalView.println("CAN Record: LittleFS not mounted. Aborting.");
+            return;
+        }
+    }
+
+    constexpr size_t MIN_FREE_BYTES = 4096;
+    constexpr size_t RESERVE_FREE_BYTES = 2048;
+    const size_t initialFree = littleFsService.freeBytes();
+    if (initialFree < MIN_FREE_BYTES) {
+        terminalView.println(
+            "CAN Record: Not enough LittleFS space. Need >= 4KB free, have " +
+            std::to_string(initialFree) + " bytes."
+        );
+        return;
+    }
+    const size_t maxFileBytes = initialFree - RESERVE_FREE_BYTES;
+
+    constexpr char GVRET_CSV_HEADER[] =
+        "Time Stamp,ID,Extended,Dir,Bus,LEN,D1,D2,D3,D4,D5,D6,D7,D8\n";
+    constexpr size_t HEADER_LEN = sizeof(GVRET_CSV_HEADER) - 1;
+    if (!littleFsService.write(path,
+                               reinterpret_cast<const uint8_t*>(GVRET_CSV_HEADER),
+                               HEADER_LEN,
+                               false)) {
+        terminalView.println("CAN Record: Failed to create file: " + path);
+        return;
+    }
+
+    canService.reset();
+
+    terminalView.println("CAN Record: Recording to " + path + "... Press [ENTER] to stop.\n");
+
+    char rowBuf[96];
+    char batchBuf[512];
+    size_t batchLen = 0;
+    size_t bytesWritten = HEADER_LEN;
+    uint32_t skippedRemoteRequests = 0;
+    uint32_t savedFrames = 0;
+    uint32_t pendingFrames = 0;
+    bool writeFailed = false;
+
+    auto flushBatch = [&]() -> bool {
+        if (batchLen == 0) return true;
+        if (!littleFsService.write(path,
+                                   reinterpret_cast<const uint8_t*>(batchBuf),
+                                   batchLen,
+                                   true)) {
+            writeFailed = true;
+            return false;
+        }
+        bytesWritten += batchLen;
+        savedFrames += pendingFrames;
+        batchLen = 0;
+        pendingFrames = 0;
+        return true;
+    };
+
+    uint32_t lastFrameTime = utilityService.nowMs();
+    while (true) {
+        CanFrame frame;
+        const bool received = canService.readFrame(frame);
+        if (received) lastFrameTime = utilityService.nowMs();
+        if (received && frame.remoteRequest) {
+            ++skippedRemoteRequests;
+        } else if (received) {
+            const uint64_t timestampUs = utilityService.nowUs64();
+            const uint8_t dlc = frame.dlc > 8 ? 8 : frame.dlc;
+            const uint32_t maskedId = frame.id & (frame.extended ? 0x1FFFFFFFu : 0x7FFu);
+
+            const int written = snprintf(
+                rowBuf,
+                sizeof(rowBuf),
+                "%llu,%08lX,%s,Rx,0,%u,%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X,\n",
+                static_cast<unsigned long long>(timestampUs),
+                static_cast<unsigned long>(maskedId),
+                frame.extended ? "true" : "false",
+                static_cast<unsigned>(dlc),
+                static_cast<unsigned>(dlc > 0 ? frame.data[0] : 0),
+                static_cast<unsigned>(dlc > 1 ? frame.data[1] : 0),
+                static_cast<unsigned>(dlc > 2 ? frame.data[2] : 0),
+                static_cast<unsigned>(dlc > 3 ? frame.data[3] : 0),
+                static_cast<unsigned>(dlc > 4 ? frame.data[4] : 0),
+                static_cast<unsigned>(dlc > 5 ? frame.data[5] : 0),
+                static_cast<unsigned>(dlc > 6 ? frame.data[6] : 0),
+                static_cast<unsigned>(dlc > 7 ? frame.data[7] : 0));
+
+            if (written > 0 && static_cast<size_t>(written) < sizeof(rowBuf)) {
+                const size_t rowLen = static_cast<size_t>(written);
+                if (bytesWritten + batchLen + rowLen > maxFileBytes) {
+                    flushBatch();
+                    terminalView.println("\nCAN Record: LittleFS space limit reached, stopping.");
+                    break;
+                }
+                if (batchLen + rowLen > sizeof(batchBuf)) {
+                    if (!flushBatch()) {
+                        terminalView.println("\nCAN Record: Failed to append to " + path);
+                        break;
+                    }
+                }
+                memcpy(batchBuf + batchLen, rowBuf, rowLen);
+                batchLen += rowLen;
+                ++pendingFrames;
+            }
+        }
+
+        // Reset CAN if no frame for 3 seconds
+        if (utilityService.nowMs() - lastFrameTime > 3000) {
+            if (!flushBatch()) {
+                terminalView.println("\nCAN Record: Failed to append to " + path);
+                break;
+            }
+            canService.reset();
+            lastFrameTime = utilityService.nowMs();
+        }
+
+        // Abort if ENTER is pressed
+        char ch = terminalInput.readChar();
+        if (ch == '\n' || ch == '\r') {
+            terminalView.println("\nCAN Record: Stopped by user.");
+            break;
+        }
+    }
+
+    if (!writeFailed && !flushBatch()) {
+        terminalView.println("\nCAN Record: Failed to finalize " + path);
+    }
+
+    if (skippedRemoteRequests > 0) {
+        terminalView.println("CAN Record: Skipped " + std::to_string(skippedRemoteRequests) +
+                             " remote request(s) (RTR).");
+    }
+
+    if (writeFailed) {
+        terminalView.println("CAN Record: Write error after saving " +
+                             std::to_string(savedFrames) + " frame(s) to " + path);
+        return;
+    }
+
+    terminalView.println("CAN Record: Saved " + std::to_string(savedFrames) +
+                         " frame(s) (" + std::to_string(bytesWritten) + " bytes) to " + path);
+    terminalView.println("Download it from the web file manager and open in SavvyCAN:");
+    terminalView.println("  File -> Load Logs -> GVRET/CSV\n");
 }
 
 /*

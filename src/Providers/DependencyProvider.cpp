@@ -115,7 +115,7 @@ DependencyProvider::DependencyProvider(ITerminalView &terminalView, IDeviceView 
       bluetoothController(terminalView, terminalInput, deviceInput, utilityService, bluetoothService, argTransformer, userInputManager, helpShell, mouseShell),
       i2sController(terminalView, terminalInput, utilityService, i2sService, argTransformer, userInputManager, helpShell),
       wifiController(terminalView, deviceView, terminalInput, deviceInput, utilityService, wifiService, wifiScannerService, ethernetService, sshService, netcatService, nmapService, icmpService, nvsService, httpService, telnetService, argTransformer, jsonTransformer, userInputManager, modbusShell, helpShell),
-      canController(terminalView, terminalInput, userInputManager, utilityService, canService, argTransformer, helpShell),
+      canController(terminalView, terminalInput, userInputManager, utilityService, canService, littleFsService, argTransformer, helpShell),
       subGhzController(terminalView, terminalInput, deviceView, utilityService, subGhzService, pinService, i2sService, littleFsService, argTransformer, subGhzTransformer, userInputManager, subGhzAnalyzer, helpShell),
       rfidController(terminalView, terminalInput, utilityService, rfidService, userInputManager, argTransformer, helpShell),
       rf24Controller(terminalView, terminalInput, deviceView, utilityService, rf24Service, pinService, argTransformer, userInputManager, helpShell),

@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <esp_system.h>
+#include <esp_timer.h>
 
 uint32_t UtilityService::nowMs() const {
     return ::millis();
@@ -9,6 +10,10 @@ uint32_t UtilityService::nowMs() const {
 
 uint32_t UtilityService::nowUs() const {
     return ::micros();
+}
+
+uint64_t UtilityService::nowUs64() const {
+    return esp_timer_get_time();
 }
 
 void UtilityService::sleepMs(uint32_t durationMs) const {

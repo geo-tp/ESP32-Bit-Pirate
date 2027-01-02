@@ -23,6 +23,7 @@ public:
 
     bool sendFrame(uint32_t id, const std::vector<uint8_t>& data) override;
     bool readFrame(struct can_frame& outFrame);
+    bool readFrame(CanFrame& outFrame) override;
     std::string readFrameAsString() override;  // pour affichage
 
     void setBitrate(uint32_t bitrateKbps);

@@ -23,6 +23,7 @@ public:
 
     Configuration lastConfiguration;
     std::vector<SentFrame> sentFrames;
+    std::deque<CanFrame> receivedCanFrames;
     std::deque<std::string> receivedFrames;
     std::string status = "CAN ready";
     uint32_t supportedBitrate = 125;
@@ -51,6 +52,13 @@ public:
     bool sendFrame(uint32_t id, const std::vector<uint8_t>& data) override {
         sentFrames.push_back({id, data});
         return sendResult;
+    }
+
+    bool readFrame(CanFrame& outFrame) override {
+        if (receivedCanFrames.empty()) return false;
+        outFrame = receivedCanFrames.front();
+        receivedCanFrames.pop_front();
+        return true;
     }
 
     std::string readFrameAsString() override {
